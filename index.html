@@ -3046,9 +3046,7 @@
             <div id="home-week-grid" class="home-week-grid"></div>
         </section>
 
-        <hr class="home-section-divider">
-        <button id="btn-dashboard" class="btn-main btn-dashboard-home">📊 DASHBOARD</button>
-        <hr class="divider">
+        <hr class="home-section-divider">     
         <div id="sono-home-card" class="sono-home-card">
             <div class="sono-home-header">
                 <span class="sono-home-title">Sono — Health Connect + SH_2</span>
@@ -4055,23 +4053,65 @@
             Object.values(screens).forEach(s => s.classList.remove('active'));
             activeScreen.classList.add('active');
             atualizarBarraNavegacao(activeScreen);
+            if (activeScreen === screens.s1 && usuarioAtivo) {
+                atualizarFaixaDisposicaoHome();
+            }
             window.scrollTo({ top: 0, behavior: 'smooth' });
         }
 
+        window.TrackerAtualizarHome = () => {
+            if (usuarioAtivo && screens.s1.classList.contains('active')) {
+                atualizarFaixaDisposicaoHome();
+            }
+        };
+
+        // Atualiza a faixa da Home ao fechar os modais de sono (Health Connect+SH_2 ou Manual)
+        ['modal-sono-conferencia', 'modal-sono-manual'].forEach(modalId => {
+            const modalEl = document.getElementById(modalId);
+            if (!modalEl) return;
+            let estavaAberto = modalEl.classList.contains('open');
+            new MutationObserver(() => {
+                const abertoAgora = modalEl.classList.contains('open');
+                if (estavaAberto && !abertoAgora && usuarioAtivo && screens.s1.classList.contains('active')) {
+                    setTimeout(() => atualizarFaixaDisposicaoHome(), 250);
+                }
+                estavaAberto = abertoAgora;
+            }).observe(modalEl, { attributes: true, attributeFilter: ['class'] });
+        });
+
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible' && usuarioAtivo && screens.s1.classList.contains('active')) {
+                atualizarFaixaDisposicaoHome();
+            }
+        });
+        window.addEventListener('online', () => {
+            if (usuarioAtivo && screens.s1.classList.contains('active')) {
+                atualizarFaixaDisposicaoHome();
+            }
+        });
+
         mobileNavButtons.forEach(btn => {
-            btn.addEventListener('click', () => {
+            btn.addEventListener('click', async () => {
                 if (!usuarioAtivo) return;
                 const destino = btn.dataset.nav;
 
                 if (destino === 'home') {
                     if (screens.s2.classList.contains('active')) resetarEstadoTela2(false);
+                    modoTrocarRotinaFixa = false;
                     switchScreen(screens.s1);
                 } else if (destino === 'cronograma') {
                     if (screens.s2.classList.contains('active')) resetarEstadoTela2(false);
-                    carregarRotinasDoFirebase();
-                    switchScreen(screens.s3);
+                    modoTrocarRotinaFixa = false;
+                    const rotFixa = await carregarRotinaFixaUsuario();
+                    if (rotFixa) {
+                        abrirRotinaNaTela4(rotFixa);
+                    } else {
+                        carregarRotinasDoFirebase();
+                        switchScreen(screens.s3);
+                    }
                 } else if (destino === 'dashboard') {
                     if (screens.s2.classList.contains('active')) resetarEstadoTela2(false);
+                    modoTrocarRotinaFixa = false;
                     switchScreen(screens.s5);
                     carregarDadosDashboardBI();
                     carregarDadosSonoBI();
@@ -4082,6 +4122,13 @@
         let ultimoToqueVoltarMs = 0;
 
         window.TrackerHandleBack = () => {
+            // 0) Fecha menu lateral da Home se aberto
+            const drawerOverlay = document.getElementById('home-drawer-overlay');
+            if (drawerOverlay && drawerOverlay.classList.contains('open')) {
+                toggleHomeDrawer(false);
+                return true;
+            }
+
             // 1) Fecha bottom sheet numérico se aberto
             const numSheet = document.getElementById('number-picker-overlay');
             if (numSheet && numSheet.classList.contains('open')) {
@@ -4187,20 +4234,35 @@
             }
         });
 
-        onAuthStateChanged(auth, (user) => {
+        function atualizarCabecalhoUsuario(email) {
+            const nomeCurto = email ? email.split('@')[0] : '---';
+            if (displayUsername) displayUsername.textContent = nomeCurto;
+            const drawerEmailEl = document.getElementById('home-drawer-email');
+            if (drawerEmailEl) drawerEmailEl.textContent = email || '---';
+        }
+
+        onAuthStateChanged(auth, async (user) => {
             if (user) {
                 usuarioAtivo = user.uid;
                 usuarioEmail = user.email;
-                displayUsername.textContent = usuarioEmail;
+                atualizarCabecalhoUsuario(usuarioEmail);
                 
                 carregarExerciciosCustomizados();
+                await carregarRotinaFixaUsuario(true);
                 
                 if (screens.s0.classList.contains('active')) {
                     switchScreen(screens.s1);
+                } else if (screens.s1.classList.contains('active')) {
+                    atualizarFaixaDisposicaoHome();
                 }
             } else {
                 usuarioAtivo = "";
                 usuarioEmail = "";
+                rotinasUsuarioCache = [];
+                rotinasCacheUid = "";
+                rotinaFixaAtual = null;
+                atualizarCabecalhoUsuario("");
+                atualizarChipRotinaHome();
                 if (!screens.s0.classList.contains('active')) {
                     switchScreen(screens.s0);
                 }
@@ -4224,14 +4286,14 @@
                     const userCredential = await signInWithEmailAndPassword(auth, emailVal, passVal);
                     usuarioAtivo = userCredential.user.uid;
                     usuarioEmail = userCredential.user.email;
-                    displayUsername.textContent = usuarioEmail;
+                    atualizarCabecalhoUsuario(usuarioEmail);
                     showToast(`Bem-vindo de volta!`);
                     switchScreen(screens.s1);
                 } else {
                     const userCredential = await createUserWithEmailAndPassword(auth, emailVal, passVal);
                     usuarioAtivo = userCredential.user.uid;
                     usuarioEmail = userCredential.user.email;
-                    displayUsername.textContent = usuarioEmail;
+                    atualizarCabecalhoUsuario(usuarioEmail);
                     showToast(`Conta criada com sucesso!`);
                     switchScreen(screens.s1);
                 }
@@ -4252,6 +4314,25 @@
             } finally {
                 btnEntrar.disabled = false;
                 btnEntrar.textContent = isLoginMode ? 'ENTRAR' : 'CRIAR CONTA';
+            }
+        });
+
+        document.getElementById('btn-logout').addEventListener('click', async () => {
+            try {
+                await signOut(auth);
+                usuarioAtivo = "";
+                usuarioEmail = "";
+                rotinasUsuarioCache = [];
+                rotinasCacheUid = "";
+                rotinaFixaAtual = null;
+                atualizarCabecalhoUsuario("");
+                atualizarChipRotinaHome();
+                inputLoginUser.value = "";
+                inputLoginPass.value = "";
+                resetarEstadoTela2();
+                switchScreen(screens.s0);
+            } catch(error) {
+                showToast("Erro ao sair.");
             }
         });
 
@@ -4617,19 +4698,34 @@
             }
         });
 
-        document.getElementById('btn-cronograma').addEventListener('click', () => {
+        const homeDrawerOverlay = document.getElementById('home-drawer-overlay');
+        const btnOpenHomeDrawer = document.getElementById('btn-open-home-drawer');
+        const btnCloseHomeDrawer = document.getElementById('btn-close-home-drawer');
+
+        function toggleHomeDrawer(forceState) {
+            if (!homeDrawerOverlay) return;
+            const abrir = typeof forceState === 'boolean'
+                ? forceState
+                : !homeDrawerOverlay.classList.contains('open');
+            homeDrawerOverlay.classList.toggle('open', abrir);
+        }
+
+        btnOpenHomeDrawer?.addEventListener('click', () => toggleHomeDrawer(true));
+        btnCloseHomeDrawer?.addEventListener('click', () => toggleHomeDrawer(false));
+        homeDrawerOverlay?.addEventListener('click', (e) => {
+            if (e.target === homeDrawerOverlay || e.target.closest('.home-drawer-btn, .home-drawer-logout')) {
+                toggleHomeDrawer(false);
+            }
+        });
+
+        document.getElementById('back-to-home').addEventListener('click', () => switchScreen(screens.s1));
+        document.getElementById('back-to-menu').addEventListener('click', () => {
+            modoTrocarRotinaFixa = false;
             carregarRotinasDoFirebase();
             switchScreen(screens.s3);
         });
-        document.getElementById('back-to-home').addEventListener('click', () => switchScreen(screens.s1));
-        document.getElementById('back-to-menu').addEventListener('click', () => switchScreen(screens.s3));
-
-        document.getElementById('btn-dashboard').addEventListener('click', () => {
-            switchScreen(screens.s5);
-            carregarDadosDashboardBI();
-        });
         document.getElementById('back-from-s5').addEventListener('click', () => switchScreen(screens.s1));
-
+        
         // --- TELA 6: LISTAR ROTINAS DO USUÁRIO PARA EDIÇÃO ---
         const editRoutinesList = document.getElementById('edit-routines-list');
 
@@ -5074,6 +5170,7 @@
 
                     const docRef = doc(db, "rotinas", editRoutineDocId);
                     await salvarComSuporteOffline(updateDoc(docRef, payloadAtualizado));
+                    await carregarRotinaFixaUsuario(true);
 
                     showToast("Alterações salvas com sucesso!");
                     resetarEstadoTela2(false);
@@ -5109,6 +5206,7 @@
 
                 const novaRotinaRef = doc(collection(db, "rotinas"));
                 await salvarComSuporteOffline(setDoc(novaRotinaRef, pacoteRotina));
+                await carregarRotinaFixaUsuario(true);
                 showToast("Rotina salva no Firebase com sucesso!");
 
                 resetarEstadoTela2(false);
@@ -5122,28 +5220,113 @@
             }
         });
 
-        // --- TELA 3: ROTINAS DO FIREBASE ---
+        // --- ROTINA FIXA (LOCALSTORAGE) E TELA 3: ROTINAS DO FIREBASE ---
         const routinesListContainer = document.getElementById('routines-list');
+        const btnHomeRoutineChip = document.getElementById('btn-home-routine-chip');
+        const homeRoutineLabel = document.getElementById('home-routine-label');
+
+        let rotinasUsuarioCache = [];
+        let rotinasCacheUid = '';
+        let rotinaFixaAtual = null;
+        let modoTrocarRotinaFixa = false;
+
+        function obterChaveRotinaFixa() {
+            return `tracker_rotina_fixa_${usuarioAtivo || 'padrao'}`;
+        }
+
+        function atualizarChipRotinaHome() {
+            if (!homeRoutineLabel) return;
+            homeRoutineLabel.textContent = rotinaFixaAtual?.nomeRotina || 'Escolher rotina';
+        }
+
+        function salvarRotinaFixa(rotinaObj) {
+            rotinaFixaAtual = rotinaObj || null;
+            try {
+                if (rotinaFixaAtual?.id) {
+                    localStorage.setItem(obterChaveRotinaFixa(), rotinaFixaAtual.id);
+                } else {
+                    localStorage.removeItem(obterChaveRotinaFixa());
+                }
+            } catch (_) { /* ignore */ }
+            atualizarChipRotinaHome();
+            if (typeof atualizarFaixaDisposicaoHome === 'function') {
+                atualizarFaixaDisposicaoHome();
+            }
+        }
+
+        async function carregarRotinaFixaUsuario(forcarReload = false) {
+            if (!usuarioAtivo) {
+                rotinaFixaAtual = null;
+                atualizarChipRotinaHome();
+                return null;
+            }
+
+            if (forcarReload || rotinasCacheUid !== usuarioAtivo || rotinasUsuarioCache.length === 0) {
+                try {
+                    const q = query(collection(db, "rotinas"), where("usuario", "==", usuarioAtivo));
+                    const snap = await getDocs(q);
+                    rotinasUsuarioCache = [];
+                    snap.forEach(docSnap => {
+                        rotinasUsuarioCache.push({ id: docSnap.id, ...docSnap.data() });
+                    });
+                    rotinasCacheUid = usuarioAtivo;
+                } catch (err) {
+                    console.error("Erro ao carregar rotinas fixas:", err);
+                }
+            }
+
+            let idSalvo = null;
+            try {
+                idSalvo = localStorage.getItem(obterChaveRotinaFixa());
+            } catch (_) { /* ignore */ }
+
+            rotinaFixaAtual = idSalvo
+                ? (rotinasUsuarioCache.find(r => r.id === idSalvo) || null)
+                : null;
+
+            atualizarChipRotinaHome();
+            return rotinaFixaAtual;
+        }
+
+        btnHomeRoutineChip?.addEventListener('click', () => {
+            if (!usuarioAtivo) return;
+            modoTrocarRotinaFixa = true;
+            carregarRotinasDoFirebase();
+            switchScreen(screens.s3);
+        });
+
         async function carregarRotinasDoFirebase() {
+            const tituloS3 = document.querySelector('#screen-3 .screen-title');
+            if (tituloS3) {
+                tituloS3.textContent = modoTrocarRotinaFixa ? 'Escolher Rotina Fixa' : 'Suas Rotinas';
+            }
+
             routinesListContainer.innerHTML = `<p class="empty-msg">Buscando rotinas na base...</p>`;
 
             try {
-                const q = query(collection(db, "rotinas"), where("usuario", "==", usuarioAtivo));
-                const querySnapshot = await getDocs(q);
-                
+                await carregarRotinaFixaUsuario(true);
                 routinesListContainer.innerHTML = '';
 
-                if (querySnapshot.empty) {
+                if (rotinasUsuarioCache.length === 0) {
                     routinesListContainer.innerHTML = `<p class="empty-msg">Nenhuma rotina cadastrada para você ainda.</p>`;
                     return;
                 }
 
-                querySnapshot.forEach((docSnap) => {
-                    const dadosRotina = docSnap.data();
+                rotinasUsuarioCache.forEach((dadosRotina) => {
                     const btn = document.createElement('button');
-                    btn.className = 'btn-main';
-                    btn.textContent = dadosRotina.nomeRotina;
-                    btn.addEventListener('click', () => abrirRotinaNaTela4(dadosRotina));
+                    const isFixa = rotinaFixaAtual && rotinaFixaAtual.id === dadosRotina.id;
+                    btn.className = `btn-main${isFixa ? ' btn-secondary-action' : ''}`;
+                    btn.textContent = isFixa ? `★ ${dadosRotina.nomeRotina}` : dadosRotina.nomeRotina;
+                    btn.addEventListener('click', () => {
+                        salvarRotinaFixa(dadosRotina);
+                        if (modoTrocarRotinaFixa) {
+                            modoTrocarRotinaFixa = false;
+                            showToast(`Rotina fixa: ${dadosRotina.nomeRotina}`);
+                            switchScreen(screens.s1);
+                        } else {
+                            abrirRotinaNaTela4(dadosRotina);
+                        }
+                    });
                     routinesListContainer.appendChild(btn);
                 });
             } catch (error) {
@@ -5152,6 +5335,210 @@
             }
         }
 
+        // --- TELA 1: FAIXA DE 7 DIAS ("DISPOSIÇÃO PRA HOJE") ---
+        const homeMonthsRow = document.getElementById('home-months-row');
+        const homeWeekGrid = document.getElementById('home-week-grid');
+
+        const HOME_DIAS_SEMANA_CHAVE = ['DOMINGO', 'SEGUNDA', 'TERÇA', 'QUARTA', 'QUINTA', 'SEXTA', 'SÁBADO'];
+        const HOME_DIAS_SEMANA_ABREV = ['DOM.', 'SEG.', 'TER.', 'QUA.', 'QUI.', 'SEX.', 'SÁB.'];
+        const HOME_MESES_COMPLETOS = [
+            'JANEIRO', 'FEVEREIRO', 'MARÇO', 'ABRIL', 'MAIO', 'JUNHO',
+            'JULHO', 'AGOSTO', 'SETEMBRO', 'OUTUBRO', 'NOVEMBRO', 'DEZEMBRO'
+        ];
+
+        let homeReadinessSeq = 0;
+
+        function formatarIsoLocalHome(dateObj) {
+            const ano = dateObj.getFullYear();
+            const mes = String(dateObj.getMonth() + 1).padStart(2, '0');
+            const dia = String(dateObj.getDate()).padStart(2, '0');
+            return `${ano}-${mes}-${dia}`;
+        }
+
+        function obterJanela7DiasHome() {
+            const base = new Date();
+            base.setHours(12, 0, 0, 0);
+            const dias = [];
+
+            for (let offset = -3; offset <= 3; offset++) {
+                const dt = new Date(base.getFullYear(), base.getMonth(), base.getDate() + offset);
+                dias.push({
+                    offset,
+                    iso: formatarIsoLocalHome(dt),
+                    diaNum: String(dt.getDate()).padStart(2, '0'),
+                    mesNome: HOME_MESES_COMPLETOS[dt.getMonth()],
+                    dowChave: normalizarTexto(HOME_DIAS_SEMANA_CHAVE[dt.getDay()]),
+                    dowLabel: offset === 0 ? 'HOJE' : HOME_DIAS_SEMANA_ABREV[dt.getDay()]
+                });
+            }
+            return dias;
+        }
+
+        function classificarDisposicaoPeloSonoHome(regSono) {
+            if (!regSono) return '';
+            const real = Number(regSono.tempoRealMin);
+            const total = Number(regSono.tempoTotalMin);
+            const duracaoMin = (Number.isFinite(real) && real > 0)
+                ? Math.round(real)
+                : ((Number.isFinite(total) && total > 0) ? Math.round(total) : null);
+
+            const notaRaw = regSono.nota;
+            const nota = (notaRaw !== null && notaRaw !== undefined && notaRaw !== '' && Number.isFinite(Number(notaRaw)))
+                ? Number(notaRaw)
+                : null;
+
+            if ((duracaoMin !== null && duracaoMin < 360) || (nota !== null && nota < 60)) {
+                return 'mood-bad';
+            }
+            if ((duracaoMin !== null && duracaoMin >= 390) || (nota !== null && nota >= 70)) {
+                return 'mood-good';
+            }
+            return '';
+        }
+
+        async function atualizarFaixaDisposicaoHome() {
+            if (!homeMonthsRow || !homeWeekGrid || !usuarioAtivo) return;
+            const seqAtual = ++homeReadinessSeq;
+
+            const janela = obterJanela7DiasHome();
+            const datasSet = new Set(janela.map(d => d.iso));
+
+            // Cabeçalho de meses (com divisor vertical automático ao virar o mês)
+            const mesesUnicos = [];
+            janela.forEach(d => {
+                if (!mesesUnicos.includes(d.mesNome)) mesesUnicos.push(d.mesNome);
+            });
+            homeMonthsRow.innerHTML = mesesUnicos
+                .map(m => `<span>${m}</span>`)
+                .join('<span class="home-months-divider"></span>');
+
+            // Garante rotina fixa carregada para identificar dias Off
+            if (!rotinaFixaAtual && rotinasCacheUid !== usuarioAtivo) {
+                await carregarRotinaFixaUsuario();
+            }
+
+            const diasProgramadosSet = new Set();
+            if (rotinaFixaAtual && Array.isArray(rotinaFixaAtual.sessoes)) {
+                rotinaFixaAtual.sessoes.forEach(s => {
+                    if (s?.diaSessao) diasProgramadosSet.add(normalizarTexto(s.diaSessao));
+                });
+            }
+            const temRotinaFixa = Boolean(rotinaFixaAtual && diasProgramadosSet.size > 0);
+
+            // Busca treinos executados e registros de sono da janela (com cache offline)
+            const treinosPorDia = new Map();
+            const sonoPorDia = new Map();
+
+            try {
+                const qTreinos = query(collection(db, "treinos_executados"), where("usuario", "==", usuarioAtivo));
+                const qSono = query(collection(db, "registros_sono"), where("usuario", "==", usuarioAtivo));
+
+                const [snapTreinos, snapSono] = await Promise.all([
+                    getDocs(qTreinos).catch(() => null),
+                    getDocs(qSono).catch(() => null)
+                ]);
+
+                if (seqAtual !== homeReadinessSeq) return;
+
+                if (snapTreinos) {
+                    snapTreinos.forEach(docSnap => {
+                        const data = docSnap.data();
+                        if (!datasSet.has(data.dataExecucao) || !Array.isArray(data.series)) return;
+
+                        const validas = data.series.filter(s => {
+                            if (!s) return false;
+                            const nomeSerie = normalizarTexto(s.serie || '');
+                            if (nomeSerie.includes('reconhecimento') || nomeSerie.includes('aquecimento')) return false;
+                            return Number(s.reps) > 0;
+                        });
+                        if (validas.length === 0) return;
+
+                        if (!treinosPorDia.has(data.dataExecucao)) {
+                            treinosPorDia.set(data.dataExecucao, {
+                                exercicios: new Set(),
+                                series: 0,
+                                reps: 0
+                            });
+                        }
+
+                        const acc = treinosPorDia.get(data.dataExecucao);
+                        const nomeEx = normalizarTexto(data.exercicio || docSnap.id);
+                        if (nomeEx) acc.exercicios.add(nomeEx);
+                        acc.series += validas.length;
+                        validas.forEach(s => {
+                            acc.reps += Number(s.reps) || 0;
+                        });
+                    });
+                }
+
+                if (snapSono) {
+                    snapSono.forEach(docSnap => {
+                        const reg = docSnap.data();
+                        const dataIso = reg?.dataRegistro || reg?.data || '';
+                        if (!datasSet.has(dataIso)) return;
+
+                        const existente = sonoPorDia.get(dataIso);
+                        const temNotaNovo = reg.nota !== null && reg.nota !== undefined && reg.nota !== '';
+                        const temNotaAnt = existente && existente.nota !== null && existente.nota !== undefined && existente.nota !== '';
+                        const tsNovo = reg.atualizadoEm || reg.criadoEm || '';
+                        const tsAnt = existente ? (existente.atualizadoEm || existente.criadoEm || '') : '';
+
+                        if (!existente || (!temNotaAnt && temNotaNovo) || tsNovo >= tsAnt) {
+                            sonoPorDia.set(dataIso, reg);
+                        }
+                    });
+                }
+            } catch (err) {
+                console.warn("Aviso ao montar faixa de disposição da Home:", err);
+            }
+
+            if (seqAtual !== homeReadinessSeq) return;
+
+            // Renderiza as 7 colunas
+            homeWeekGrid.innerHTML = '';
+            janela.forEach(d => {
+                const resumoTreino = treinosPorDia.get(d.iso);
+                const treinou = Boolean(
+                    resumoTreino &&
+                    resumoTreino.exercicios.size >= 3 &&
+                    resumoTreino.series >= 6 &&
+                    resumoTreino.reps >= 36
+                );
+
+                const isDiaOff = temRotinaFixa && !diasProgramadosSet.has(d.dowChave);
+                const mostrarOff = isDiaOff && !treinou;
+
+                let moodClass = '';
+                if (d.offset <= 0 && !mostrarOff) {
+                    moodClass = classificarDisposicaoPeloSonoHome(sonoPorDia.get(d.iso));
+                }
+
+                let statusHtml = '';
+                if (treinou) {
+                    statusHtml = '<span class="home-day-status status-done" title="Treino concluído">✓</span>';
+                } else if (d.offset < 0) {
+                    if (!temRotinaFixa || isDiaOff) {
+                        statusHtml = '<span class="home-day-status status-off" title="Dia Off">—</span>';
+                    } else {
+                        statusHtml = '<span class="home-day-status status-missed" title="Treino não concluído">✗</span>';
+                    }
+                } else {
+                    statusHtml = '<span class="home-day-status"></span>';
+                }
+
+                const col = document.createElement('div');
+                col.className = `home-day-col${d.offset === 0 ? ' is-today' : ''}`;
+                col.innerHTML = `
+                    <span class="home-day-dow">${d.dowLabel}</span>
+                    <div class="home-day-pill${moodClass ? ' ' + moodClass : ''}">
+                        <span class="home-day-num">${d.diaNum}</span>
+                        ${mostrarOff ? '<span class="home-day-off">Off</span>' : ''}
+                    </div>
+                    ${statusHtml}
+                `;
+                homeWeekGrid.appendChild(col);
+            });
+        }
         // --- TELA 4: EXECUÇÃO E HISTÓRICO DO DIA ---
         const dayRefHeader = document.getElementById('exec-day-ref');
         const dateInput = document.getElementById('exec-date');
