@@ -680,10 +680,89 @@
             pointer-events: none; transition: opacity 0.3s ease; z-index: 1000; text-align: center;
         }
         #toast.show { opacity: 1; }
+        #offline-banner {
+            display: none;
+            position: sticky;
+            top: 0;
+            z-index: 950;
+            width: 100%;
+            max-width: 600px;
+            margin: 0 auto 12px auto;
+            padding: 8px 12px;
+            border-radius: 8px;
+            background: rgba(245, 158, 11, 0.16);
+            border: 1px solid rgba(245, 158, 11, 0.55);
+            color: #ffd54f;
+            font-size: 0.78rem;
+            font-weight: 700;
+            text-align: center;
+        }
+        #offline-banner.visible { display: block; }
 
         .nav-back { color: var(--text-secondary); cursor: pointer; margin-bottom: 24px; display: inline-block; font-size: 0.9rem; }
         .nav-back:hover { color: var(--accent-color); }
         .empty-msg { color: var(--text-secondary); text-align: center; margin-top: 16px; font-size: 0.95rem; }
+
+        /* ---- BARRA DE NAVEGAÇÃO FIXA NO RODAPÉ (MOBILE) ---- */
+        body.has-bottom-nav {
+            padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+        }
+        body.has-bottom-nav #toast {
+            bottom: calc(82px + env(safe-area-inset-bottom, 0px));
+        }
+        .mobile-bottom-nav {
+            display: none;
+            position: fixed;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            z-index: 400;
+            background: rgba(24, 24, 24, 0.96);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border-top: 1px solid var(--border-color);
+            padding: 6px 8px calc(8px + env(safe-area-inset-bottom, 0px)) 8px;
+            box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.55);
+        }
+        .mobile-bottom-nav.visible {
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+        }
+        .mobile-nav-btn {
+            flex: 1;
+            max-width: 140px;
+            background: transparent;
+            border: none;
+            color: var(--text-secondary);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            padding: 6px 8px;
+            border-radius: 10px;
+            font-size: 0.72rem;
+            font-weight: 700;
+            letter-spacing: 0.4px;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: color 0.18s ease, background-color 0.18s ease;
+            user-select: none;
+        }
+        .mobile-nav-btn svg {
+            width: 21px;
+            height: 21px;
+            stroke: currentColor;
+            fill: none;
+            stroke-width: 2;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+        .mobile-nav-btn.active {
+            color: var(--accent-color);
+            background: rgba(187, 134, 252, 0.12);
+        }
 
         /* =========================================================
            TELA 5: DASHBOARD (CABEÇALHO E FILTRO GLOBAL)
@@ -1556,6 +1635,43 @@
             border-color: var(--secondary-accent);
             background: rgba(3, 218, 198, 0.07);
         }
+        .sono-upload-box.loading {
+            border-color: var(--accent-color);
+            opacity: 0.75;
+            pointer-events: none;
+        }
+        .sono-hc-settings-btn {
+            background: transparent;
+            border: 1px solid var(--border-color);
+            color: var(--text-secondary);
+            padding: 3px 9px;
+            border-radius: 999px;
+            font-size: 0.72rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: border-color 0.2s, color 0.2s;
+        }
+        .sono-hc-settings-btn:hover {
+            border-color: var(--secondary-accent);
+            color: var(--secondary-accent);
+        }
+        .sono-hc-preview {
+            display: none;
+            background: var(--bg-color);
+            border: 1px solid rgba(3, 218, 198, 0.35);
+            border-left: 3px solid var(--secondary-accent);
+            border-radius: 8px;
+            padding: 9px 12px;
+            font-size: 0.76rem;
+            color: var(--text-secondary);
+            line-height: 1.45;
+        }
+        .sono-hc-preview.visible {
+            display: block;
+        }
+        .sono-hc-preview strong {
+            color: var(--text-primary);
+        }
         .sono-upload-tag {
             font-size: 0.95rem;
             font-weight: 800;
@@ -2126,10 +2242,304 @@
             color: var(--text-secondary);
             text-align: center;
         }
+        /* =========================================================
+           TELA 1 (MOBILE): CABEÇALHO, MENU LATERAL E DISPOSIÇÃO 7D
+           ========================================================= */
+        #screen-1 {
+            justify-content: flex-start;
+            align-items: stretch;
+            padding-top: 6px;
+            gap: 18px;
+        }
+        .home-top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 12px;
+            width: 100%;
+        }
+        .home-greeting-wrap {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            min-width: 0;
+        }
+        .home-greeting {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .home-routine-chip {
+            align-self: flex-start;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: rgba(187, 134, 252, 0.12);
+            border: 1px solid rgba(187, 134, 252, 0.45);
+            color: var(--accent-color);
+            padding: 5px 12px;
+            border-radius: 999px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: background-color 0.2s, transform 0.15s;
+        }
+        .home-routine-chip:hover {
+            background: rgba(187, 134, 252, 0.22);
+        }
+        .home-routine-chip:active {
+            transform: scale(0.97);
+        }
+        .home-menu-btn {
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            background: var(--surface-color);
+            border: 1.5px solid var(--border-color);
+            color: var(--text-primary);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            cursor: pointer;
+            flex-shrink: 0;
+            transition: border-color 0.2s, background-color 0.2s;
+        }
+        .home-menu-btn:hover {
+            border-color: var(--accent-color);
+            background: var(--surface-highlight);
+        }
+        .home-menu-btn span {
+            width: 18px;
+            height: 2px;
+            background: currentColor;
+            border-radius: 2px;
+        }
+
+        /* Menu Lateral Deslizante (Drawer) */
+        .home-drawer-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.65);
+            z-index: 600;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.22s ease;
+            display: flex;
+            justify-content: flex-end;
+        }
+        .home-drawer-overlay.open {
+            opacity: 1;
+            pointer-events: auto;
+        }
+        .home-drawer {
+            width: 260px;
+            max-width: 80vw;
+            height: 100%;
+            background: var(--surface-color);
+            border-left: 1px solid var(--border-color);
+            padding: 20px 16px calc(24px + env(safe-area-inset-bottom, 0px)) 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            transform: translateX(100%);
+            transition: transform 0.24s ease;
+            box-shadow: -8px 0 24px rgba(0, 0, 0, 0.65);
+        }
+        .home-drawer-overlay.open .home-drawer {
+            transform: translateX(0);
+        }
+        .home-drawer-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-bottom: 12px;
+            border-bottom: 1px solid var(--border-color);
+        }
+        .home-drawer-title {
+            font-size: 0.9rem;
+            font-weight: 800;
+            color: var(--accent-color);
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+        }
+        .home-drawer-btn {
+            width: 100%;
+            background: var(--bg-color);
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+            padding: 14px 16px;
+            border-radius: 10px;
+            font-size: 0.92rem;
+            font-weight: 700;
+            text-align: left;
+            cursor: pointer;
+            transition: border-color 0.2s, background-color 0.2s, color 0.2s;
+        }
+        .home-drawer-btn:hover {
+            border-color: var(--accent-color);
+            background: var(--surface-highlight);
+            color: var(--accent-color);
+        }
+        .home-drawer-footer {
+            margin-top: auto;
+            padding-top: 12px;
+            border-top: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .home-drawer-email {
+            font-size: 0.72rem;
+            color: var(--text-secondary);
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .home-drawer-logout {
+            width: 100%;
+            background: transparent;
+            border: 1px solid rgba(207, 102, 121, 0.45);
+            color: var(--danger-color);
+            padding: 10px 14px;
+            border-radius: 8px;
+            font-size: 0.82rem;
+            font-weight: 700;
+            cursor: pointer;
+            text-align: center;
+            transition: background-color 0.2s;
+        }
+        .home-drawer-logout:hover {
+            background: rgba(207, 102, 121, 0.14);
+        }
+
+        /* Faixa de 7 Dias — Disposição pra Hoje */
+        .home-readiness-section {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .home-readiness-title {
+            text-align: center;
+            font-size: 1rem;
+            font-weight: 700;
+            color: var(--text-primary);
+            letter-spacing: 0.3px;
+        }
+        .home-months-row {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            font-size: 0.74rem;
+            font-weight: 700;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+        }
+        .home-months-divider {
+            width: 1px;
+            height: 12px;
+            background: var(--text-secondary);
+            opacity: 0.6;
+        }
+        .home-week-grid {
+            display: grid;
+            grid-template-columns: repeat(7, minmax(0, 1fr));
+            gap: 6px;
+            width: 100%;
+        }
+        .home-day-col {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 5px;
+        }
+        .home-day-dow {
+            font-size: 0.66rem;
+            font-weight: 700;
+            color: var(--text-secondary);
+            letter-spacing: 0.3px;
+        }
+        .home-day-col.is-today .home-day-dow {
+            color: var(--accent-color);
+        }
+        .home-day-pill {
+            width: 100%;
+            max-width: 46px;
+            height: 56px;
+            border-radius: 22px;
+            border: 1.5px solid #444444;
+            background: var(--surface-color);
+            color: var(--text-primary);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 1px;
+            transition: transform 0.15s ease;
+        }
+        .home-day-num {
+            font-size: 0.92rem;
+            font-weight: 800;
+            line-height: 1.1;
+        }
+        .home-day-off {
+            font-size: 0.62rem;
+            font-weight: 700;
+            color: var(--text-secondary);
+            line-height: 1;
+        }
+        .home-day-pill.mood-good {
+            background: #5b7cfa;
+            border-color: #8ea6ff;
+            color: #ffffff;
+        }
+        .home-day-pill.mood-good .home-day-off {
+            color: rgba(255, 255, 255, 0.85);
+        }
+        .home-day-pill.mood-bad {
+            background: #e05260;
+            border-color: #ff8591;
+            color: #ffffff;
+        }
+        .home-day-pill.mood-bad .home-day-off {
+            color: rgba(255, 255, 255, 0.85);
+        }
+        .home-day-col.is-today .home-day-pill {
+            box-shadow: 0 0 0 2px rgba(187, 134, 252, 0.55);
+        }
+        .home-day-status {
+            height: 18px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.95rem;
+            font-weight: 900;
+            line-height: 1;
+        }
+        .home-day-status.status-done { color: #4ade80; }
+        .home-day-status.status-missed { color: #ef4444; }
+        .home-day-status.status-off { color: var(--text-secondary); }
+
+        .home-section-divider {
+            width: 72%;
+            margin: 4px auto;
+            border: 0;
+            border-top: 1px solid var(--border-color);
+        }
     </style>
 </head>
 <body>
 
+    <div id="offline-banner">Modo Offline — alterações salvas no celular e sincronizadas ao reconectar</div>
     <div id="toast">Salvo com sucesso!</div>
 
     <!-- Bottom Sheet Modal: Seletor de Números -->
@@ -2607,46 +3017,65 @@
             <div class="auth-toggle">
                 <a href="#" id="toggle-auth-mode">Não tem uma conta? Crie aqui.</a>
             </div>
+            <div class="auth-toggle" id="forgot-pass-wrap" style="margin-top: -6px;">
+                <a href="#" id="btn-forgot-password" style="color: var(--text-secondary); font-size: 0.85rem; font-weight: 500;">Esqueci a senha</a>
+            </div>
         </div>
     </div>
 
     <!-- TELA 1: Home -->
     <div id="screen-1" class="screen">
-        <button type="button" id="btn-add-global-ex" class="btn-add-global-ex" title="Adicionar Novo Exercício">+</button>
-        <div class="user-badge">Perfil ativo: <strong id="display-username">---</strong></div>
-        <button id="btn-nova-rotina" class="btn-main">+ NOVA ROTINA</button>
-        <button id="btn-alterar-rotina" class="btn-main">ALTERAR ROTINA</button>
-        <hr class="divider">
-        <button id="btn-cronograma" class="btn-main">CRONOGRAMA</button>
-        <hr class="divider">
+        <div class="home-top-bar">
+            <div class="home-greeting-wrap">
+                <div class="home-greeting">Olá, <span id="display-username">---</span></div>
+                <button type="button" id="btn-home-routine-chip" class="home-routine-chip" title="Trocar rotina fixa">
+                    <span id="home-routine-label">Escolher rotina</span>
+                    <span>▾</span>
+                </button>
+            </div>
+            <button type="button" id="btn-open-home-drawer" class="home-menu-btn" aria-label="Abrir menu">
+                <span></span>
+                <span></span>
+                <span></span>
+            </button>
+        </div>
+
+        <section id="home-readiness-section" class="home-readiness-section">
+            <div class="home-readiness-title">Disposição pra hoje</div>
+            <div id="home-months-row" class="home-months-row"></div>
+            <div id="home-week-grid" class="home-week-grid"></div>
+        </section>
+
+        <hr class="home-section-divider">
         <button id="btn-dashboard" class="btn-main btn-dashboard-home">📊 DASHBOARD</button>
         <hr class="divider">
         <div id="sono-home-card" class="sono-home-card">
             <div class="sono-home-header">
-                <span class="sono-home-title">Sono — Samsung Health</span>
-                <span class="sono-home-sub">Leitura local (sem salvar fotos)</span>
+                <span class="sono-home-title">Sono — Health Connect + SH_2</span>
+                <button type="button" id="btn-hc-settings" class="sono-hc-settings-btn" title="Configurações do Health Connect">⚙ Permissões</button>
             </div>
 
             <div class="sono-upload-grid">
-                <div id="sono-drop-sh1" class="sono-upload-box">
-                    <button type="button" id="sono-clear-sh1" class="sono-clear-file" title="Remover SH_1">✕</button>
-                    <input type="file" id="sono-input-sh1" accept="image/*" hidden>
-                    <span class="sono-upload-tag">SH_1</span>
-                    <span class="sono-upload-desc">Fases & Tempo Total</span>
-                    <span id="sono-status-sh1" class="sono-upload-status">Toque para escolher</span>
+                <div id="sono-hc-box" class="sono-upload-box">
+                    <button type="button" id="sono-clear-hc" class="sono-clear-file" title="Limpar leitura">✕</button>
+                    <span class="sono-upload-tag">HEALTH CONNECT</span>
+                    <span class="sono-upload-desc">Fases & Horários (Auto)</span>
+                    <span id="sono-status-hc" class="sono-upload-status">Toque para sincronizar</span>
                 </div>
 
                 <div id="sono-drop-sh2" class="sono-upload-box">
                     <button type="button" id="sono-clear-sh2" class="sono-clear-file" title="Remover SH_2">✕</button>
                     <input type="file" id="sono-input-sh2" accept="image/*" hidden>
                     <span class="sono-upload-tag">SH_2</span>
-                    <span class="sono-upload-desc">Nota & 5 Fatores</span>
+                    <span class="sono-upload-desc">Nota & 5 Fatores (1 print)</span>
                     <span id="sono-status-sh2" class="sono-upload-status">Toque para escolher</span>
                 </div>
             </div>
 
+            <div id="sono-hc-preview" class="sono-hc-preview"></div>
+
             <button type="button" id="btn-extrair-sono" class="sono-extract-btn" disabled>
-                EXTRAIR DADOS DO SONO
+                SINCRONIZE OU ESCOLHA SH_2
             </button>
             <button type="button" id="btn-abrir-sono-manual" class="sono-manual-trigger">
                 + Registrar só horário (sem relógio)
@@ -2659,8 +3088,25 @@
                 <span id="sono-progress-label" class="sono-progress-label">Preparando leitura...</span>
             </div>
         </div>
-        <div class="nav-back" id="btn-logout" style="margin-top: 24px;">← Trocar Perfil / Sair</div>
     </div>
+
+    <!-- Menu Lateral da Home (≡) -->
+    <div id="home-drawer-overlay" class="home-drawer-overlay">
+        <aside class="home-drawer" aria-label="Menu de opções">
+            <div class="home-drawer-header">
+                <span class="home-drawer-title">Menu</span>
+                <button type="button" id="btn-close-home-drawer" class="bottom-sheet-close" title="Fechar">✕</button>
+            </div>
+            <button type="button" id="btn-nova-rotina" class="home-drawer-btn">+ Nova Rotina</button>
+            <button type="button" id="btn-alterar-rotina" class="home-drawer-btn">✎ Alterar Rotina</button>
+            <button type="button" id="btn-add-global-ex" class="home-drawer-btn">＋ Add Exerc.</button>
+            <div class="home-drawer-footer">
+                <div id="home-drawer-email" class="home-drawer-email">---</div>
+                <button type="button" id="btn-logout" class="home-drawer-logout">← Trocar Perfil / Sair</button>
+            </div>
+        </aside>
+    </div>
+    
 
     <!-- TELA 2: Cadastro e Edição de Rotina -->
     <div id="screen-2" class="screen">
@@ -2761,6 +3207,7 @@
             <div class="nav-back" id="back-from-s5" style="margin-bottom: 0;">← Voltar à Home</div>
             <div class="bi-top-actions">
                 <button type="button" id="btn-open-pdf-modal" class="btn-bi-pdf">Gerar PDF</button>
+                <button type="button" id="btn-export-json" class="btn-bi-clear">Backup JSON</button>
                 <button type="button" id="btn-refresh-bi" class="btn-bi-clear">↻ Atualizar Dados</button>
             </div>
         </div>
@@ -3293,11 +3740,27 @@
         <div id="edit-sessions-list" style="width: 100%; display: flex; flex-direction: column; align-items: center;"></div>
     </div>
 
+    <!-- BARRA DE NAVEGAÇÃO FIXA NO RODAPÉ (MOBILE) -->
+    <nav id="mobile-bottom-nav" class="mobile-bottom-nav" aria-label="Navegação principal">
+        <button type="button" class="mobile-nav-btn" data-nav="home">
+            <svg viewBox="0 0 24 24"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"/></svg>
+            <span>Início</span>
+        </button>
+        <button type="button" class="mobile-nav-btn" data-nav="cronograma">
+            <svg viewBox="0 0 24 24"><path d="M6.5 6.5v11"/><path d="M17.5 6.5v11"/><path d="M3.5 9v6"/><path d="M20.5 9v6"/><path d="M6.5 12h11"/></svg>
+            <span>Treinar</span>
+        </button>
+        <button type="button" class="mobile-nav-btn" data-nav="dashboard">
+            <svg viewBox="0 0 24 24"><path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M22 20H2"/></svg>
+            <span>Dashboard</span>
+        </button>
+    </nav>
+
     <!-- INTEGRAÇÃO COM FIREBASE E AUTH -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-        import { getFirestore, collection, addDoc, updateDoc, setDoc, doc, getDocs, query, where } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
-        import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { initializeFirestore, getFirestore, persistentLocalCache, persistentMultipleTabManager, collection, addDoc, updateDoc, setDoc, doc, getDocs as _getDocs, getDocsFromCache, query, where } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
 
         const firebaseConfig = {
             apiKey: "AIzaSyDTyVjHdTo5vmRhqGzpyPGlLXolzu31dYo",
@@ -3310,7 +3773,70 @@
         };
 
         const app = initializeApp(firebaseConfig);
-        const db = getFirestore(app);
+        let db;
+        try {
+            db = initializeFirestore(app, {
+                localCache: persistentLocalCache({
+                    tabManager: persistentMultipleTabManager()
+                })
+            });
+        } catch (err) {
+            console.warn("Fallback cache Firestore:", err);
+            try {
+                db = initializeFirestore(app, { localCache: persistentLocalCache() });
+            } catch (_) {
+                db = getFirestore(app);
+            }
+        }
+
+        // Leitura com fallback automático para cache local quando sem internet
+        async function getDocs(q) {
+            if (!navigator.onLine) {
+                return await getDocsFromCache(q);
+            }
+            try {
+                return await _getDocs(q);
+            } catch (err) {
+                console.warn("Firestore sem rede, lendo cache local:", err);
+                return await getDocsFromCache(q);
+            }
+        }
+
+        // Escrita não-bloqueante: garante resposta imediata quando offline ou com sinal instável
+        async function salvarComSuporteOffline(writePromise, timeoutMs = 2500) {
+            if (!navigator.onLine) {
+                writePromise.catch(err => console.warn("Sync pendente no Firestore:", err));
+                return { offline: true };
+            }
+            let timer;
+            const resultado = await Promise.race([
+                writePromise.then(() => ({ offline: false })),
+                new Promise(resolve => {
+                    timer = setTimeout(() => resolve({ offline: true }), timeoutMs);
+                })
+            ]);
+            clearTimeout(timer);
+            if (resultado.offline) {
+                writePromise.catch(err => console.warn("Sync pendente no Firestore:", err));
+            }
+            return resultado;
+        }
+
+        const offlineBannerEl = document.getElementById('offline-banner');
+        function atualizarBannerConexao() {
+            if (offlineBannerEl) {
+                offlineBannerEl.classList.toggle('visible', !navigator.onLine);
+            }
+        }
+        window.addEventListener('offline', () => {
+            atualizarBannerConexao();
+            showToast('Sem internet: modo offline ativado.');
+        });
+        window.addEventListener('online', () => {
+            atualizarBannerConexao();
+            showToast('Conexão restabelecida — sincronizando dados...');
+        });
+        atualizarBannerConexao();
         const auth = getAuth(app);
         
         let usuarioAtivo = "";
@@ -3507,11 +4033,114 @@
             s7: document.getElementById('screen-7')
         };
 
+        const mobileBottomNav = document.getElementById('mobile-bottom-nav');
+        const mobileNavButtons = mobileBottomNav ? Array.from(mobileBottomNav.querySelectorAll('.mobile-nav-btn')) : [];
+
+        function atualizarBarraNavegacao(activeScreen) {
+            if (!mobileBottomNav) return;
+            const mostrar = activeScreen !== screens.s0;
+            mobileBottomNav.classList.toggle('visible', mostrar);
+            document.body.classList.toggle('has-bottom-nav', mostrar);
+
+            let abaAtiva = 'home';
+            if (activeScreen === screens.s3 || activeScreen === screens.s4) abaAtiva = 'cronograma';
+            else if (activeScreen === screens.s5) abaAtiva = 'dashboard';
+
+            mobileNavButtons.forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.nav === abaAtiva);
+            });
+        }
+
         function switchScreen(activeScreen) {
             Object.values(screens).forEach(s => s.classList.remove('active'));
             activeScreen.classList.add('active');
+            atualizarBarraNavegacao(activeScreen);
             window.scrollTo({ top: 0, behavior: 'smooth' });
         }
+
+        mobileNavButtons.forEach(btn => {
+            btn.addEventListener('click', () => {
+                if (!usuarioAtivo) return;
+                const destino = btn.dataset.nav;
+
+                if (destino === 'home') {
+                    if (screens.s2.classList.contains('active')) resetarEstadoTela2(false);
+                    switchScreen(screens.s1);
+                } else if (destino === 'cronograma') {
+                    if (screens.s2.classList.contains('active')) resetarEstadoTela2(false);
+                    carregarRotinasDoFirebase();
+                    switchScreen(screens.s3);
+                } else if (destino === 'dashboard') {
+                    if (screens.s2.classList.contains('active')) resetarEstadoTela2(false);
+                    switchScreen(screens.s5);
+                    carregarDadosDashboardBI();
+                    carregarDadosSonoBI();
+                }
+            });
+        });
+
+        let ultimoToqueVoltarMs = 0;
+
+        window.TrackerHandleBack = () => {
+            // 1) Fecha bottom sheet numérico se aberto
+            const numSheet = document.getElementById('number-picker-overlay');
+            if (numSheet && numSheet.classList.contains('open')) {
+                closeNumberPicker();
+                return true;
+            }
+
+            // 2) Fecha qualquer modal aberto (último empilhado primeiro)
+            const modaisAbertos = Array.from(document.querySelectorAll('.modal-overlay.open'));
+            if (modaisAbertos.length > 0) {
+                modaisAbertos[modaisAbertos.length - 1].classList.remove('open');
+                return true;
+            }
+
+            // 3) Fecha dropdowns de exercícios abertos
+            const dd2 = document.getElementById('dropdown-menu');
+            if (dd2 && dd2.classList.contains('open')) {
+                toggleDropdown(false);
+                return true;
+            }
+            const dd4 = document.getElementById('exec-dropdown-menu');
+            if (dd4 && dd4.classList.contains('open')) {
+                toggleDropdownTela4(false);
+                return true;
+            }
+
+            // 4) Volta entre as telas internas do app
+            if (screens.s4.classList.contains('active')) {
+                switchScreen(screens.s3);
+                return true;
+            }
+            if (screens.s3.classList.contains('active') || screens.s5.classList.contains('active')) {
+                switchScreen(screens.s1);
+                return true;
+            }
+            if (screens.s7.classList.contains('active')) {
+                carregarRotinasParaEdicaoTela6();
+                switchScreen(screens.s6);
+                return true;
+            }
+            if (screens.s6.classList.contains('active')) {
+                resetarEstadoTela2(false);
+                switchScreen(screens.s1);
+                return true;
+            }
+            if (screens.s2.classList.contains('active')) {
+                document.getElementById('back-from-s2')?.click();
+                return true;
+            }
+
+            // 5) Na Home ou Login: exige duplo toque em 2s para sair
+            const agora = Date.now();
+            if (agora - ultimoToqueVoltarMs < 2000) {
+                return false;
+            }
+            ultimoToqueVoltarMs = agora;
+            showToast('Toque novamente em Voltar para sair');
+            return true;
+        };
 
         // --- LÓGICA DE LOGIN CLÁSSICO E CADASTRO COM FIREBASE AUTH ---
         const inputLoginUser = document.getElementById('login-user');
@@ -3523,12 +4152,39 @@
         
         let isLoginMode = true;
 
+        const btnForgotPassword = document.getElementById('btn-forgot-password');
+        const forgotPassWrap = document.getElementById('forgot-pass-wrap');
+
         toggleAuthMode.addEventListener('click', (e) => {
             e.preventDefault();
             isLoginMode = !isLoginMode;
             authTitle.textContent = isLoginMode ? 'Acesso ao Tracker' : 'Criar Nova Conta';
             btnEntrar.textContent = isLoginMode ? 'ENTRAR' : 'CRIAR CONTA';
             toggleAuthMode.textContent = isLoginMode ? 'Não tem uma conta? Crie aqui.' : 'Já tem uma conta? Faça login.';
+            if (forgotPassWrap) forgotPassWrap.style.display = isLoginMode ? 'block' : 'none';
+        });
+
+        btnForgotPassword?.addEventListener('click', async (e) => {
+            e.preventDefault();
+            const emailVal = inputLoginUser.value.trim();
+            if (!emailVal) {
+                showToast('Digite seu e-mail no campo acima primeiro!');
+                inputLoginUser.focus();
+                return;
+            }
+            try {
+                await sendPasswordResetEmail(auth, emailVal);
+                showToast('E-mail de redefinição enviado! Verifique sua caixa de entrada.');
+            } catch (err) {
+                console.error('Erro ao enviar redefinição de senha:', err);
+                if (err.code === 'auth/user-not-found' || err.code === 'auth/invalid-credential') {
+                    showToast('E-mail não encontrado.');
+                } else if (err.code === 'auth/invalid-email') {
+                    showToast('Formato de e-mail inválido.');
+                } else {
+                    showToast('Não foi possível enviar o e-mail agora.');
+                }
+            }
         });
 
         onAuthStateChanged(auth, (user) => {
@@ -3868,7 +4524,8 @@
             try {
                 btnSaveNewEx.disabled = true;
                 btnSaveNewEx.textContent = "SALVANDO...";
-                await addDoc(collection(db, "exercicios_customizados"), novoExercicioFirestore);
+                const exCustomRef = doc(collection(db, "exercicios_customizados"));
+                await salvarComSuporteOffline(setDoc(exCustomRef, novoExercicioFirestore));
             } catch (err) {
                 console.error("Erro ao salvar exercício no Firebase:", err);
             } finally {
@@ -4022,13 +4679,51 @@
                 editSessionsList.innerHTML = `<p class="empty-msg">Nenhum treino cadastrado nesta rotina.</p>`;
             } else {
                 sessoes.forEach((sessao, index) => {
+                    const rowWrap = document.createElement('div');
+                    rowWrap.style.cssText = 'width: 100%; display: flex; gap: 8px; align-items: stretch; margin-bottom: 16px;';
+
                     const btn = document.createElement('button');
                     btn.className = 'btn-main';
+                    btn.style.marginBottom = '0';
+                    btn.style.flex = '1';
                     const nomeTreino = sessao.nomeSessao || `SESSÃO ${index + 1}`;
                     const diaRef = sessao.diaSessao ? ` (${sessao.diaSessao})` : '';
                     btn.textContent = `${nomeTreino}${diaRef}`;
                     btn.addEventListener('click', () => abrirEdicaoDeTreinoNaTela2(index));
-                    editSessionsList.appendChild(btn);
+
+                    const btnDup = document.createElement('button');
+                    btnDup.type = 'button';
+                    btnDup.className = 'btn-secondary';
+                    btnDup.style.cssText = 'padding: 0 14px; font-size: 0.78rem; white-space: nowrap;';
+                    btnDup.title = 'Duplicar este treino';
+                    btnDup.textContent = 'Duplicar';
+                    btnDup.addEventListener('click', async (ev) => {
+                        ev.stopPropagation();
+                        const copia = JSON.parse(JSON.stringify(sessao));
+                        copia.nomeSessao = `${nomeTreino} (CÓPIA)`;
+                        editRoutineObj.sessoes.splice(index + 1, 0, copia);
+                        try {
+                            btnDup.disabled = true;
+                            btnDup.textContent = '...';
+                            await salvarComSuporteOffline(
+                                updateDoc(doc(db, 'rotinas', editRoutineDocId), {
+                                    sessoes: editRoutineObj.sessoes,
+                                    atualizadoEm: new Date().toISOString()
+                                })
+                            );
+                            showToast(`"${nomeTreino}" duplicado!`);
+                            abrirSelecaoDeTreinosTela7(editRoutineDocId, editRoutineObj);
+                        } catch (err) {
+                            console.error('Erro ao duplicar treino:', err);
+                            showToast('Erro ao duplicar treino.');
+                            btnDup.disabled = false;
+                            btnDup.textContent = 'Duplicar';
+                        }
+                    });
+
+                    rowWrap.appendChild(btn);
+                    rowWrap.appendChild(btnDup);
+                    editSessionsList.appendChild(rowWrap);
                 });
             }
 
@@ -4378,7 +5073,7 @@
                     btnConcluirRotina.textContent = "ATUALIZANDO NO BANCO...";
 
                     const docRef = doc(db, "rotinas", editRoutineDocId);
-                    await updateDoc(docRef, payloadAtualizado);
+                    await salvarComSuporteOffline(updateDoc(docRef, payloadAtualizado));
 
                     showToast("Alterações salvas com sucesso!");
                     resetarEstadoTela2(false);
@@ -4412,7 +5107,8 @@
                 btnConcluirRotina.disabled = true;
                 btnConcluirRotina.textContent = "SALVANDO NO BANCO...";
 
-                await addDoc(collection(db, "rotinas"), pacoteRotina);
+                const novaRotinaRef = doc(collection(db, "rotinas"));
+                await salvarComSuporteOffline(setDoc(novaRotinaRef, pacoteRotina));
                 showToast("Rotina salva no Firebase com sucesso!");
 
                 resetarEstadoTela2(false);
@@ -4689,13 +5385,14 @@
                         const existingDocId = card.dataset.firestoreId;
 
                         if (!existingDocId) {
-                            const docRef = await addDoc(collection(db, "treinos_executados"), dadosExercicio);
+                            const docRef = doc(collection(db, "treinos_executados"));
                             card.dataset.firestoreId = docRef.id;
-                            showToast(`${ex.nome} registrado!`);
+                            const res = await salvarComSuporteOffline(setDoc(docRef, dadosExercicio));
+                            showToast(res.offline ? `${ex.nome} salvo offline!` : `${ex.nome} registrado!`);
                         } else {
                             const docRef = doc(db, "treinos_executados", existingDocId);
-                            await updateDoc(docRef, dadosExercicio);
-                            showToast(`${ex.nome} atualizado!`);
+                            const res = await salvarComSuporteOffline(updateDoc(docRef, dadosExercicio));
+                            showToast(res.offline ? `${ex.nome} atualizado offline!` : `${ex.nome} atualizado!`);
                         }
 
                         card.classList.add('card-salvo');
@@ -10244,10 +10941,19 @@
 
                 const nomeArquivoRotina = pRotina.toLowerCase().replace(/[^a-z0-9]+/g, '_');
                 const dataHojeArq = obterHojeIsoLocal();
-                pdf.save(`relatorio_tatico_${nomeArquivoRotina}_${dataHojeArq}.pdf`);
+                const nomeArqPdf = `relatorio_tatico_${nomeArquivoRotina}_${dataHojeArq}.pdf`;
+
+                let compartilhouNativo = false;
+                if (typeof window.TrackerHealth?.shareFile === 'function') {
+                    const base64Pdf = pdf.output('datauristring').split(',')[1];
+                    compartilhouNativo = await window.TrackerHealth.shareFile(nomeArqPdf, base64Pdf, true);
+                }
+                if (!compartilhouNativo) {
+                    pdf.save(nomeArqPdf);
+                }
 
                 fecharModalExportPdf();
-                showToast('PDF tático gerado com sucesso!');
+                showToast(compartilhouNativo ? 'PDF pronto para compartilhar!' : 'PDF tático gerado com sucesso!');
             } catch (error) {
                 console.error('Erro ao gerar PDF:', error);
                 showToast('Erro ao gerar o PDF. Veja o console para detalhes.');
@@ -10258,6 +10964,98 @@
         }
 
         btnConfirmGeneratePdf.addEventListener('click', gerarRelatorioTaticoPDF);
+
+        /* --- Backup Completo em JSON (Nativo no Android / Download na Web) --- */
+        const btnExportJson = document.getElementById('btn-export-json');
+
+        async function exportarBackupJsonCompleto() {
+            if (!usuarioAtivo) {
+                showToast('Faça login antes de exportar.');
+                return;
+            }
+            if (btnExportJson) {
+                btnExportJson.disabled = true;
+                btnExportJson.textContent = 'EXPORTANDO...';
+            }
+            try {
+                const [snapRotinas, snapTreinos, snapSono, snapCustom] = await Promise.all([
+                    getDocs(query(collection(db, 'rotinas'), where('usuario', '==', usuarioAtivo))).catch(() => null),
+                    getDocs(query(collection(db, 'treinos_executados'), where('usuario', '==', usuarioAtivo))).catch(() => null),
+                    getDocs(query(collection(db, 'registros_sono'), where('usuario', '==', usuarioAtivo))).catch(() => null),
+                    getDocs(query(collection(db, 'exercicios_customizados'), where('criadoPor', '==', usuarioAtivo))).catch(() => null)
+                ]);
+
+                const extrair = (snap) => snap ? snap.docs.map(d => ({ id: d.id, ...d.data() })) : [];
+
+                const pacote = {
+                    app: 'Tracker de Treinos',
+                    versaoBackup: 1,
+                    exportadoEm: new Date().toISOString(),
+                    usuarioEmail,
+                    usuarioUid: usuarioAtivo,
+                    totais: {
+                        rotinas: snapRotinas ? snapRotinas.size : 0,
+                        treinos_executados: snapTreinos ? snapTreinos.size : 0,
+                        registros_sono: snapSono ? snapSono.size : 0,
+                        exercicios_customizados: snapCustom ? snapCustom.size : 0
+                    },
+                    dados: {
+                        rotinas: extrair(snapRotinas),
+                        treinos_executados: extrair(snapTreinos),
+                        registros_sono: extrair(snapSono),
+                        exercicios_customizados: extrair(snapCustom)
+                    }
+                };
+
+                const jsonStr = JSON.stringify(pacote, null, 2);
+                const nomeArqJson = `tracker_backup_${obterHojeIsoLocal()}.json`;
+
+                let compartilhouNativo = false;
+                if (typeof window.TrackerHealth?.shareFile === 'function') {
+                    compartilhouNativo = await window.TrackerHealth.shareFile(nomeArqJson, jsonStr, false);
+                }
+
+                if (!compartilhouNativo) {
+                    const blob = new Blob([jsonStr], { type: 'application/json;charset=utf-8' });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = nomeArqJson;
+                    document.body.appendChild(a);
+                    a.click();
+                    a.remove();
+                    URL.revokeObjectURL(url);
+                }
+
+                showToast(compartilhouNativo ? 'Backup JSON pronto para compartilhar!' : 'Backup JSON baixado!');
+            } catch (err) {
+                console.error('Erro ao exportar backup JSON:', err);
+                showToast('Erro ao gerar backup JSON.');
+            } finally {
+                if (btnExportJson) {
+                    btnExportJson.disabled = false;
+                    btnExportJson.textContent = 'Backup JSON';
+                }
+            }
+        }
+
+        btnExportJson?.addEventListener('click', exportarBackupJsonCompleto);
+
+        /* --- Auto-sync silencioso do Health Connect ao voltar do segundo plano --- */
+        window.TrackerOnAppResume = async () => {
+            if (!usuarioAtivo) return;
+            if (!screens.s1.classList.contains('active')) return;
+            if (sonoHcData) return;
+            try {
+                const res = await window.TrackerHealth?.silentSyncIfAuthorized?.();
+                if (res?.sleepTracker) {
+                    sonoHcData = res.sleepTracker;
+                    sonoAtualizarEstadoUploadHome();
+                }
+            } catch (err) {
+                console.warn('Auto-sync ao retomar ignorado:', err);
+            }
+        };
         /* =========================================================================
            MÓDULO DE SONO: OCR ZONAL (SAMSUNG HEALTH), MODO MANUAL, FIRESTORE E G8
            ========================================================================= */
@@ -10518,61 +11316,144 @@
             return canvas;
         }
 
-        /* --- Upload na Home (SH_1 e SH_2) --- */
-        const sonoDropSh1 = document.getElementById('sono-drop-sh1');
+        /* --- Upload Híbrido na Home (Health Connect + SH_2) --- */
+        const sonoHcBox = document.getElementById('sono-hc-box');
+        const sonoStatusHc = document.getElementById('sono-status-hc');
+        const sonoClearHc = document.getElementById('sono-clear-hc');
+        const sonoHcPreview = document.getElementById('sono-hc-preview');
+        const btnHcSettings = document.getElementById('btn-hc-settings');
+
         const sonoDropSh2 = document.getElementById('sono-drop-sh2');
-        const sonoInputSh1 = document.getElementById('sono-input-sh1');
         const sonoInputSh2 = document.getElementById('sono-input-sh2');
-        const sonoStatusSh1 = document.getElementById('sono-status-sh1');
         const sonoStatusSh2 = document.getElementById('sono-status-sh2');
-        const sonoClearSh1 = document.getElementById('sono-clear-sh1');
         const sonoClearSh2 = document.getElementById('sono-clear-sh2');
         const btnExtrairSono = document.getElementById('btn-extrair-sono');
         const sonoProgressWrap = document.getElementById('sono-progress-wrap');
         const sonoProgressBar = document.getElementById('sono-progress-bar');
         const sonoProgressLabel = document.getElementById('sono-progress-label');
 
-        let sonoFileSh1 = null;
+        let sonoHcData = null;
         let sonoFileSh2 = null;
         let sonoLastDateMismatch = false;
 
+        function sonoParseDataComHoje(texto) {
+            const parsed = sonoParseData(texto);
+            if (parsed) return parsed;
+            const norm = normalizarTexto(texto);
+            if (norm.includes('hoje')) return sonoHojeIso();
+            if (norm.includes('ontem')) {
+                const d = new Date();
+                d.setDate(d.getDate() - 1);
+                return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+            }
+            return '';
+        }
+
         function sonoAtualizarEstadoUploadHome() {
-            if (sonoFileSh1) {
-                sonoDropSh1.classList.add('loaded');
-                sonoStatusSh1.textContent = `✓ ${sonoFileSh1.name}`;
+            if (sonoHcData) {
+                sonoHcBox.classList.add('loaded');
+                sonoStatusHc.textContent = '✓ ' + sonoFormatarDataCurta(sonoHcData.data) + ' · ' + sonoFormatarMinutos(sonoHcData.tempoTotalMin);
+
+                const f = sonoHcData.fases;
+                const bio = sonoHcData.biometria || {};
+                const fcTxt = bio.fcSonoMedia
+                    ? ' · FC sono: ' + bio.fcSonoMedia + ' bpm' + (bio.fcSonoMin ? ' (mín ' + bio.fcSonoMin + ')' : '')
+                    : '';
+                sonoHcPreview.innerHTML =
+                    '<strong>Health Connect (' + sonoFormatarDataBR(sonoHcData.data) + '):</strong> ' +
+                    sonoHcData.horaInicio + '–' + sonoHcData.horaFim +
+                    ' · Real: <strong>' + sonoFormatarMinutos(sonoHcData.tempoRealMin) + '</strong><br>' +
+                    'Profundo: ' + sonoFormatarMinutos(f.profundo.minutos) + ' (' + f.profundo.pct + '%) · ' +
+                    'REM: ' + sonoFormatarMinutos(f.rem.minutos) + ' (' + f.rem.pct + '%) · ' +
+                    'Leve: ' + sonoFormatarMinutos(f.leve.minutos) + ' (' + f.leve.pct + '%) · ' +
+                    'Acordado: ' + sonoFormatarMinutos(f.acordado.minutos) + ' (' + f.acordado.pct + '%)' + fcTxt;
+                sonoHcPreview.classList.add('visible');
             } else {
-                sonoDropSh1.classList.remove('loaded');
-                sonoStatusSh1.textContent = 'Toque para escolher';
+                sonoHcBox.classList.remove('loaded');
+                sonoStatusHc.textContent = 'Toque para sincronizar';
+                sonoHcPreview.classList.remove('visible');
+                sonoHcPreview.innerHTML = '';
             }
 
             if (sonoFileSh2) {
                 sonoDropSh2.classList.add('loaded');
-                sonoStatusSh2.textContent = `✓ ${sonoFileSh2.name}`;
+                sonoStatusSh2.textContent = '✓ ' + sonoFileSh2.name;
             } else {
                 sonoDropSh2.classList.remove('loaded');
                 sonoStatusSh2.textContent = 'Toque para escolher';
             }
 
-            btnExtrairSono.disabled = !(sonoFileSh1 && sonoFileSh2);
+            if (sonoHcData && sonoFileSh2) {
+                btnExtrairSono.disabled = false;
+                btnExtrairSono.textContent = 'EXTRAIR SH_2 E CONFERIR';
+            } else if (sonoHcData) {
+                btnExtrairSono.disabled = false;
+                btnExtrairSono.textContent = 'CONFERIR SONO (SEM PRINT SH_2)';
+            } else if (sonoFileSh2) {
+                btnExtrairSono.disabled = false;
+                btnExtrairSono.textContent = 'EXTRAIR SH_2 (COMPLETAR MANUAL)';
+            } else {
+                btnExtrairSono.disabled = true;
+                btnExtrairSono.textContent = 'SINCRONIZE OU ESCOLHA SH_2';
+            }
         }
 
         function sonoLimparUploadsHome() {
-            sonoFileSh1 = null;
+            sonoHcData = null;
             sonoFileSh2 = null;
-            sonoInputSh1.value = '';
-            sonoInputSh2.value = '';
+            sonoLastDateMismatch = false;
+            if (sonoInputSh2) sonoInputSh2.value = '';
             sonoAtualizarEstadoUploadHome();
         }
 
-        sonoDropSh1?.addEventListener('click', () => sonoInputSh1.click());
-        sonoDropSh2?.addEventListener('click', () => sonoInputSh2.click());
+        sonoHcBox?.addEventListener('click', async () => {
+            if (!window.TrackerHealth) {
+                showToast('Módulo Health Connect não carregado.');
+                return;
+            }
+            sonoHcBox.classList.add('loading');
+            sonoStatusHc.textContent = 'Sincronizando...';
+            try {
+                const res = await window.TrackerHealth.authorizeAndSync();
+                if (!res.available) {
+                    showToast('Health Connect funciona apenas no APK Android.');
+                    sonoAtualizarEstadoUploadHome();
+                    return;
+                }
+                if (!res.sleepTracker) {
+                    showToast('Nenhum sono nas últimas 48h no Health Connect.');
+                    sonoAtualizarEstadoUploadHome();
+                    return;
+                }
+                sonoHcData = res.sleepTracker;
+                sonoAtualizarEstadoUploadHome();
+                showToast('Sono sincronizado (' + sonoFormatarMinutos(sonoHcData.tempoTotalMin) + ')!');
+            } catch (err) {
+                console.error('Erro Health Connect:', err);
+                showToast('Erro ao ler Health Connect.');
+                sonoAtualizarEstadoUploadHome();
+            } finally {
+                sonoHcBox.classList.remove('loading');
+            }
+        });
 
-        sonoClearSh1?.addEventListener('click', (e) => {
+        sonoClearHc?.addEventListener('click', (e) => {
             e.stopPropagation();
-            sonoFileSh1 = null;
-            sonoInputSh1.value = '';
+            sonoHcData = null;
             sonoAtualizarEstadoUploadHome();
         });
+
+        btnHcSettings?.addEventListener('click', async () => {
+            try {
+                const ok = await window.TrackerHealth?.openSettings();
+                if (!ok) showToast('Configurações disponíveis apenas no APK Android.');
+            } catch (_) {
+                showToast('Não foi possível abrir o Health Connect.');
+            }
+        });
+
+        sonoDropSh2?.addEventListener('click', () => sonoInputSh2.click());
+
         sonoClearSh2?.addEventListener('click', (e) => {
             e.stopPropagation();
             sonoFileSh2 = null;
@@ -10580,91 +11461,104 @@
             sonoAtualizarEstadoUploadHome();
         });
 
-        sonoInputSh1?.addEventListener('change', (e) => {
-            sonoFileSh1 = e.target.files?.[0] || null;
-            sonoAtualizarEstadoUploadHome();
-        });
         sonoInputSh2?.addEventListener('change', (e) => {
             sonoFileSh2 = e.target.files?.[0] || null;
             sonoAtualizarEstadoUploadHome();
         });
 
-        /* --- Execução sequencial do OCR Zonal --- */
+        /* --- Execução Híbrida (Health Connect + OCR Zonal apenas no SH_2) --- */
         btnExtrairSono?.addEventListener('click', async () => {
-            if (!sonoFileSh1 || !sonoFileSh2) return;
+            if (!sonoHcData && !sonoFileSh2) return;
+
+            // Caso 1: só Health Connect (abre conferência na hora para digitar a Nota/Fatores se quiser)
+            if (sonoHcData && !sonoFileSh2) {
+                sonoLastDateMismatch = false;
+                const def = sonoHcData.defaultsFatores;
+                sonoAbrirModalConferencia({
+                    data: sonoHcData.data,
+                    nota: 0,
+                    horaInicio: sonoHcData.horaInicio,
+                    horaFim: sonoHcData.horaFim,
+                    tempoTotalMin: sonoHcData.tempoTotalMin,
+                    tempoRealMin: sonoHcData.tempoRealMin,
+                    fases: sonoHcData.fases,
+                    fatores: {
+                        tempoSono: def.tempoSono,
+                        recuperacaoFisica: { valor: 0, status: 'Insuficiente' },
+                        descanso: def.descanso,
+                        recuperacaoMental: { valor: 0, status: 'Insuficiente' },
+                        ciclosSono: { valor: 0, status: 'Insuficiente' }
+                    }
+                });
+                return;
+            }
+
+            // Caso 2: lê apenas SH_2 via OCR e mescla com os dados exatos do Health Connect
             if (!window.Tesseract) {
                 showToast('Biblioteca de OCR não carregada. Verifique sua conexão.');
                 return;
             }
 
             btnExtrairSono.disabled = true;
-            btnExtrairSono.textContent = 'LENDO PRINTS...';
+            btnExtrairSono.textContent = 'LENDO SH_2...';
             sonoProgressWrap.classList.add('visible');
-            sonoProgressBar.style.width = '5%';
-            sonoProgressLabel.textContent = 'Inicializando motor de leitura (OCR)...';
+            sonoProgressBar.style.width = '8%';
+            sonoProgressLabel.textContent = 'Inicializando leitura do SH_2...';
 
             let worker = null;
             try {
-                const [img1, img2] = await Promise.all([
-                    sonoCarregarImagem(sonoFileSh1),
-                    sonoCarregarImagem(sonoFileSh2)
-                ]);
-
+                const img2 = await sonoCarregarImagem(sonoFileSh2);
                 worker = await window.Tesseract.createWorker('por');
 
-                const totalPassos = SONO_ZONES.SH_1.length + SONO_ZONES.SH_2.length;
-                let passoAtual = 0;
-                const raw1 = {};
+                const zonasSh2 = sonoHcData
+                    ? SONO_ZONES.SH_2.filter((z) => z.key !== 'horario' && z.key !== 'tempoReal')
+                    : SONO_ZONES.SH_2;
+
                 const raw2 = {};
+                for (let i = 0; i < zonasSh2.length; i++) {
+                    const z = zonasSh2[i];
+                    const pct = Math.round(((i + 1) / zonasSh2.length) * 100);
+                    sonoProgressBar.style.width = pct + '%';
+                    sonoProgressLabel.textContent = 'Lendo SH_2 (' + (i + 1) + '/' + zonasSh2.length + ')...';
 
-                async function lerListaZonas(img, zonas, destino, prefixo) {
-                    for (const z of zonas) {
-                        passoAtual++;
-                        const pct = Math.round((passoAtual / totalPassos) * 100);
-                        sonoProgressBar.style.width = `${pct}%`;
-                        sonoProgressLabel.textContent = `Lendo ${prefixo} (${passoAtual}/${totalPassos})...`;
+                    await worker.setParameters({
+                        tessedit_pageseg_mode: String(z.psm || 7),
+                        tessedit_char_whitelist: z.whitelist || ''
+                    });
 
-                        await worker.setParameters({
-                            tessedit_pageseg_mode: String(z.psm || 7),
-                            tessedit_char_whitelist: z.whitelist || ''
-                        });
-
-                        const recorte = sonoRecortarETratar(img, z.bbox, z.targetH || 90);
-                        const { data } = await worker.recognize(recorte);
-                        destino[z.key] = (data?.text || '').trim();
-                    }
+                    const recorte = sonoRecortarETratar(img2, z.bbox, z.targetH || 90);
+                    const { data } = await worker.recognize(recorte);
+                    raw2[z.key] = (data?.text || '').trim();
                 }
 
-                await lerListaZonas(img1, SONO_ZONES.SH_1, raw1, 'SH_1');
-                await lerListaZonas(img2, SONO_ZONES.SH_2, raw2, 'SH_2');
+                const dataSh2 = sonoParseDataComHoje(raw2.data);
+                const dataHc = sonoHcData?.data || '';
+                sonoLastDateMismatch = Boolean(dataHc && dataSh2 && dataHc !== dataSh2);
 
-                const dataSh1 = sonoParseData(raw1.data);
-                const dataSh2 = sonoParseData(raw2.data);
-                sonoLastDateMismatch = Boolean(dataSh1 && dataSh2 && dataSh1 !== dataSh2);
-
-                const tempoTotalMin = sonoParseDuracao(raw1.tempoTotal);
-                const tempoRealMin = sonoParseDuracao(raw2.tempoReal);
-                const acordado = sonoParseFase(raw1.acordado);
-                const rem = sonoParseFase(raw1.rem);
-                const leve = sonoParseFase(raw1.leve);
-                const profundo = sonoParseFase(raw1.profundo);
                 const nota = sonoParseNota(raw2.nota);
-                const horario = sonoParseHorario(raw2.horario);
-
                 const fTempo = sonoParseCardFator(raw2.cardTempoSono, 'horas');
                 const fFisica = sonoParseCardFator(raw2.cardRecupFisica, 'pct');
                 const fDescanso = sonoParseCardFator(raw2.cardDescanso, 'pct');
                 const fMental = sonoParseCardFator(raw2.cardRecupMental, 'pct');
                 const fCiclos = sonoParseCardFator(raw2.cardCiclos, 'vezes');
 
+                if (sonoHcData) {
+                    if (!fTempo.valor) fTempo.valor = sonoHcData.defaultsFatores.tempoSono.valor;
+                    if (!fDescanso.valor) fDescanso.valor = sonoHcData.defaultsFatores.descanso.valor;
+                }
+
+                const horarioOcr = sonoHcData ? null : sonoParseHorario(raw2.horario);
+                const tempoRealOcr = sonoHcData ? 0 : sonoParseDuracao(raw2.tempoReal);
+                const faseVazia = { minutos: 0, pct: 0 };
+
                 sonoAbrirModalConferencia({
-                    data: dataSh2 || dataSh1 || sonoHojeIso(),
+                    data: dataHc || dataSh2 || sonoHojeIso(),
                     nota,
-                    horaInicio: horario.inicio,
-                    horaFim: horario.fim,
-                    tempoTotalMin,
-                    tempoRealMin,
-                    fases: { acordado, rem, leve, profundo },
+                    horaInicio: sonoHcData ? sonoHcData.horaInicio : horarioOcr.inicio,
+                    horaFim: sonoHcData ? sonoHcData.horaFim : horarioOcr.fim,
+                    tempoTotalMin: sonoHcData ? sonoHcData.tempoTotalMin : (sonoDiferencaHorarioMin(horarioOcr.inicio, horarioOcr.fim) || 0),
+                    tempoRealMin: sonoHcData ? sonoHcData.tempoRealMin : tempoRealOcr,
+                    fases: sonoHcData ? sonoHcData.fases : { acordado: faseVazia, rem: faseVazia, leve: faseVazia, profundo: faseVazia },
                     fatores: {
                         tempoSono: fTempo,
                         recuperacaoFisica: fFisica,
@@ -10674,15 +11568,14 @@
                     }
                 });
             } catch (err) {
-                console.error('Erro na leitura OCR do sono:', err);
-                showToast('Erro ao ler os prints. Tente novamente.');
+                console.error('Erro na leitura OCR do SH_2:', err);
+                showToast('Erro ao ler o print SH_2. Tente novamente.');
             } finally {
                 if (worker) {
                     try { await worker.terminate(); } catch (_) {}
                 }
                 sonoProgressWrap.classList.remove('visible');
                 sonoProgressBar.style.width = '0%';
-                btnExtrairSono.textContent = 'EXTRAIR DADOS DO SONO';
                 sonoAtualizarEstadoUploadHome();
             }
         });
@@ -10769,6 +11662,8 @@
                     recuperacaoMental: { valor: Number(sConf.fMentalVal.value) || 0, status: sConf.fMentalStatus.value },
                     ciclosSono: { valor: Number(sConf.fCiclosVal.value) || 0, status: sConf.fCiclosStatus.value }
                 },
+                origem: sonoHcData ? (sonoFileSh2 ? 'health_connect_sh2' : 'health_connect_manual_sh2') : 'ocr_sh2',
+                biometria: sonoHcData?.biometria || null,
                 atualizadoEm: new Date().toISOString()
             };
         }
@@ -10784,7 +11679,7 @@
             const alertas = [];
 
             if (sonoLastDateMismatch) {
-                alertas.push('Datas lidas em SH_1 e SH_2 divergiram — confirme a Data do Registro.');
+                alertas.push('Datas do Health Connect e do print SH_2 divergiram — confirme a Data do Registro.');
                 sConf.data.classList.add('sono-suspect');
             }
             if (!dados.dataRegistro) {
@@ -10909,7 +11804,7 @@
             btnSaveSonoConf.textContent = 'SALVANDO...';
             try {
                 const docId = `${usuarioAtivo}_${payload.dataRegistro}`;
-                await setDoc(doc(db, 'registros_sono', docId), payload);
+                const resSono = await salvarComSuporteOffline(setDoc(doc(db, 'registros_sono', docId), payload));
 
                 const idx = rawRegistrosSono.findIndex(r => r.dataRegistro === payload.dataRegistro);
                 if (idx >= 0) rawRegistrosSono[idx] = { id: docId, ...payload };
@@ -10917,7 +11812,7 @@
 
                 sonoLimparUploadsHome();
                 sonoFecharModalConferencia();
-                showToast(`Sono de ${sonoFormatarDataBR(payload.dataRegistro)} salvo com sucesso!`);
+                showToast(resSono.offline ? `Sono de ${sonoFormatarDataBR(payload.dataRegistro)} salvo offline!` : `Sono de ${sonoFormatarDataBR(payload.dataRegistro)} salvo com sucesso!`);
             } catch (err) {
                 console.error('Erro ao salvar sono no Firestore:', err);
                 showToast('Erro ao salvar no Firestore. Verifique as regras de permissão.');
@@ -11007,14 +11902,14 @@
             btnSaveSonoManual.textContent = 'SALVANDO...';
             try {
                 const docId = `${usuarioAtivo}_${dataRegistro}`;
-                await setDoc(doc(db, 'registros_sono', docId), payload);
+                const resSonoManual = await salvarComSuporteOffline(setDoc(doc(db, 'registros_sono', docId), payload));
 
                 const idx = rawRegistrosSono.findIndex(r => r.dataRegistro === dataRegistro);
                 if (idx >= 0) rawRegistrosSono[idx] = { id: docId, ...payload };
                 else rawRegistrosSono.push({ id: docId, ...payload });
 
                 sonoFecharModalManual();
-                showToast(`Sono manual (${sonoFormatarMinutos(tempoTotalMin)}) salvo!`);
+                showToast(resSonoManual.offline ? `Sono manual salvo offline!` : `Sono manual (${sonoFormatarMinutos(tempoTotalMin)}) salvo!`);
             } catch (err) {
                 console.error('Erro ao salvar sono manual:', err);
                 showToast('Erro ao salvar no Firestore.');
@@ -11475,5 +12370,6 @@
             setTimeout(renderizarGrafico8Sono, 0);
         });
     </script>
+<script type="module" src="./health.js"></script>
 </body>
 </html>
