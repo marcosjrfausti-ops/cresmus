@@ -4157,10 +4157,13 @@
 
             // 4) Volta entre as telas internas do app
             if (screens.s4.classList.contains('active')) {
+                modoTrocarRotinaFixa = false;
+                carregarRotinasDoFirebase();
                 switchScreen(screens.s3);
                 return true;
             }
             if (screens.s3.classList.contains('active') || screens.s5.classList.contains('active')) {
+                modoTrocarRotinaFixa = false;
                 switchScreen(screens.s1);
                 return true;
             }
@@ -4327,20 +4330,6 @@
                 rotinaFixaAtual = null;
                 atualizarCabecalhoUsuario("");
                 atualizarChipRotinaHome();
-                inputLoginUser.value = "";
-                inputLoginPass.value = "";
-                resetarEstadoTela2();
-                switchScreen(screens.s0);
-            } catch(error) {
-                showToast("Erro ao sair.");
-            }
-        });
-
-        document.getElementById('btn-logout').addEventListener('click', async () => {
-            try {
-                await signOut(auth);
-                usuarioAtivo = "";
-                usuarioEmail = "";
                 inputLoginUser.value = "";
                 inputLoginPass.value = "";
                 resetarEstadoTela2();
