@@ -4514,7 +4514,7 @@
             s4: document.getElementById('screen-4'),
             s5: document.getElementById('screen-5'),
             s6: document.getElementById('screen-6'),
-            ss7: document.getElementById('screen-7'),
+            s7: document.getElementById('screen-7'),
             sCheckin: document.getElementById('screen-checkin')
         };
 
@@ -4826,21 +4826,7 @@
                 showToast("Erro ao sair.");
             }
         });
-
-        document.getElementById('btn-logout').addEventListener('click', async () => {
-            try {
-                await signOut(auth);
-                usuarioAtivo = "";
-                usuarioEmail = "";
-                inputLoginUser.value = "";
-                inputLoginPass.value = "";
-                resetarEstadoTela2();
-                switchScreen(screens.s0);
-            } catch(error) {
-                showToast("Erro ao sair.");
-            }
-        });
-
+       
         // --- BOTTOM SHEET DE NÚMEROS (TECLADO CLÁSSICO 1-9 E 0) ---
         const numberPickerOverlay = document.getElementById('number-picker-overlay');
         const numberPickerTitle = document.getElementById('number-picker-title');
@@ -5935,6 +5921,8 @@
             if ((duracaoMin !== null && duracaoMin >= 420) || (nota !== null && nota >= 75)) {
                 return 'mood-good';
             }
+            return '';
+        }
 
         async function atualizarFaixaDisposicaoHome() {
             if (!homeMonthsRow || !homeWeekGrid || !usuarioAtivo) return;
