@@ -2791,6 +2791,156 @@
             opacity: 0.5;
             cursor: not-allowed;
         }
+        /* =========================================================
+           TELA 4: AJUSTE TÁTICO (BANNER DA SESSÃO + BADGES POR CARD)
+           ========================================================= */
+        .exec-tactical-banner {
+            display: none;
+            flex-direction: column;
+            gap: 10px;
+            background: var(--surface-color);
+            border: 1px solid var(--border-color);
+            border-left: 4px solid var(--accent-color);
+            border-radius: var(--border-radius);
+            padding: 14px 16px;
+            margin-bottom: 20px;
+        }
+        .exec-tactical-banner.visible {
+            display: flex;
+        }
+        .exec-tactical-banner.tatico-verde {
+            background: rgba(16, 185, 129, 0.08);
+            border-color: rgba(16, 185, 129, 0.35);
+            border-left-color: #10b981;
+        }
+        .exec-tactical-banner.tatico-ambar {
+            background: rgba(245, 158, 11, 0.10);
+            border-color: rgba(245, 158, 11, 0.40);
+            border-left-color: #f59e0b;
+        }
+        .exec-tactical-banner.tatico-vermelho {
+            background: rgba(239, 68, 68, 0.11);
+            border-color: rgba(239, 68, 68, 0.45);
+            border-left-color: #ef4444;
+        }
+        .exec-tactical-banner.tatico-neutro {
+            background: var(--surface-color);
+            border-color: var(--border-color);
+            border-left-color: var(--text-secondary);
+        }
+        .tatico-top-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .tatico-verdict-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-size: 0.75rem;
+            font-weight: 800;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+        }
+        .tatico-verde .tatico-verdict-pill {
+            color: #10b981;
+            background: rgba(16, 185, 129, 0.16);
+            border: 1px solid rgba(16, 185, 129, 0.45);
+        }
+        .tatico-ambar .tatico-verdict-pill {
+            color: #ffd54f;
+            background: rgba(245, 158, 11, 0.18);
+            border: 1px solid rgba(245, 158, 11, 0.5);
+        }
+        .tatico-vermelho .tatico-verdict-pill {
+            color: #fca5a5;
+            background: rgba(239, 68, 68, 0.20);
+            border: 1px solid rgba(239, 68, 68, 0.55);
+        }
+        .tatico-neutro .tatico-verdict-pill {
+            color: var(--text-secondary);
+            background: var(--bg-color);
+            border: 1px solid var(--border-color);
+        }
+        .tatico-shortcut-btn {
+            background: transparent;
+            border: 1px solid rgba(96, 165, 250, 0.55);
+            color: #60a5fa;
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-size: 0.72rem;
+            font-weight: 700;
+            cursor: pointer;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+        }
+        .tatico-shortcut-btn:hover {
+            background: rgba(96, 165, 250, 0.14);
+        }
+        .tatico-guidance {
+            font-size: 0.84rem;
+            line-height: 1.45;
+            color: var(--text-primary);
+        }
+        .tatico-chips-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+        .tatico-meta-chip {
+            font-size: 0.72rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            background: rgba(18, 18, 18, 0.75);
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            padding: 3px 8px;
+        }
+        .tatico-meta-chip strong {
+            color: var(--text-primary);
+        }
+        .exec-card-tactical-badges {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            margin-top: -6px;
+        }
+        .exec-card-tactical-badges:empty {
+            display: none;
+        }
+        .exec-card-tatico-badge {
+            font-size: 0.75rem;
+            line-height: 1.35;
+            font-weight: 600;
+            padding: 7px 10px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            border-left-width: 3px;
+            background: var(--bg-color);
+            color: var(--text-primary);
+        }
+        .exec-card-tatico-badge.badge-danger {
+            background: rgba(239, 68, 68, 0.13);
+            border-color: rgba(239, 68, 68, 0.40);
+            border-left-color: #ef4444;
+            color: #fecaca;
+        }
+        .exec-card-tatico-badge.badge-warn {
+            background: rgba(245, 158, 11, 0.12);
+            border-color: rgba(245, 158, 11, 0.40);
+            border-left-color: #f59e0b;
+            color: #fde68a;
+        }
+        .exec-card-tatico-badge.badge-info {
+            background: rgba(96, 165, 250, 0.11);
+            border-color: rgba(96, 165, 250, 0.35);
+            border-left-color: #60a5fa;
+            color: #bfdbfe;
+        }
     </style>
 </head>
 <body>
@@ -3442,7 +3592,7 @@
             <h2 id="exec-routine-name">NOME ROTINA</h2>
             <span id="exec-day-ref">DIA</span>
         </div>
-
+        <div id="exec-tactical-banner" class="exec-tactical-banner" aria-live="polite"></div>
         <div class="exec-controls">
             <div class="date-wrapper">
                 <label for="exec-date">Data de Execução:</label>
@@ -5774,14 +5924,17 @@
                 ? Number(notaRaw)
                 : null;
 
-            if ((duracaoMin !== null && duracaoMin < 360) || (nota !== null && nota < 60)) {
+            const recFisica = extrairRecuperacaoFisicaSonoG7(regSono);
+            if (
+                (duracaoMin !== null && duracaoMin < 360) ||
+                (nota !== null && nota < 60) ||
+                (recFisica !== null && recFisica < 60)
+            ) {
                 return 'mood-bad';
             }
-            if ((duracaoMin !== null && duracaoMin >= 390) || (nota !== null && nota >= 70)) {
+            if ((duracaoMin !== null && duracaoMin >= 420) || (nota !== null && nota >= 75)) {
                 return 'mood-good';
             }
-            return '';
-        }
 
         async function atualizarFaixaDisposicaoHome() {
             if (!homeMonthsRow || !homeWeekGrid || !usuarioAtivo) return;
@@ -6385,6 +6538,7 @@
             card.innerHTML = `
                 <button type="button" class="btn-remove-card" title="Remover exercício deste treino">✕</button>
                 <h4 class="exec-card-title">${ex.nome}</h4>
+                <div class="exec-card-tactical-badges"></div>
                 <div class="exec-sets-wrapper" style="display: flex; flex-direction: column; gap: 12px;"></div>
                 <div class="card-controls">
                     <button type="button" class="btn-control btn-minus" title="Remover última série válida">-</button>
@@ -6432,6 +6586,7 @@
                     execContainer.innerHTML = `<p class="empty-msg">Todos os exercícios foram removidos desta execução. Selecione a sessão novamente acima se quiser restaurá-los.</p>`;
                 }
                 showToast(`"${ex.nome}" removido apenas deste treino!`);
+                renderizarAjusteTaticoTela4();
             });
 
             btnAction.addEventListener('click', async () => {
@@ -6523,6 +6678,7 @@
             if (!exerciseName) return;
             const sessaoAtual = obterSessaoAtualTela4();
             criarCardExercicioTela4({ nome: exerciseName, series: ['Reconhecimento', '1ª Válida'] }, sessaoAtual, true);
+            renderizarAjusteTaticoTela4();
             showToast(`"${exerciseName}" adicionado ao treino!`);
         }
 
@@ -6679,7 +6835,11 @@
             const novoDiaSemana = diasDaSemana[dateObj.getDay()];
 
             dayRefHeader.textContent = novoDiaSemana;
-            await sincronizarSessaoPeloDia(novoDiaSemana);
+            await Promise.all([
+                sincronizarSessaoPeloDia(novoDiaSemana),
+                carregarContextoTaticoTela4(val, false)
+            ]);
+            renderizarAjusteTaticoTela4();
         });
 
         function setTodayDate() {
@@ -6702,6 +6862,7 @@
             });
 
             await recuperarDadosExecutadosNoDia();
+            renderizarAjusteTaticoTela4();
         }
 
         async function abrirRotinaNaTela4(rotina) {
@@ -6720,17 +6881,549 @@
                 sessionSelect.appendChild(opt);
             });
 
-            await sincronizarSessaoPeloDia(diaHoje);
+            await Promise.all([
+                sincronizarSessaoPeloDia(diaHoje),
+                carregarContextoTaticoTela4(dateInput.value, true)
+            ]);
+            renderizarAjusteTaticoTela4();
         }
 
         sessionSelect.addEventListener('change', async (e) => {
             if (e.target.value === '') {
                 exibirEstadoVazioTela4(dayRefHeader.textContent);
+                renderizarAjusteTaticoTela4();
                 return;
             }
             await renderSession(rotinaAtivaAtual.sessoes[e.target.value]);
         });
 
+        // =========================================================================
+        // MOTOR DE AJUSTE TÁTICO — TELA 4 (SONO + CHECK-IN + MM 3 + FILTRO ARTICULAR)
+        // =========================================================================
+        const execTacticalBanner = document.getElementById('exec-tactical-banner');
+
+        const TATICO_LABELS_ARTICULACAO = {
+            ombro: 'Ombro',
+            cotovelo: 'Cotovelo',
+            punho: 'Punho',
+            coluna: 'Coluna',
+            quadril: 'Quadril',
+            joelho: 'Joelho',
+            tornozelo: 'Tornozelo'
+        };
+
+        const TATICO_LABELS_MUSCULO = {
+            ombro: 'Ombro',
+            costas: 'Costas',
+            quadriceps: 'Quadríceps',
+            peito: 'Peito',
+            abdomen: 'Abdômen',
+            quadril: 'Quadril/Glúteo',
+            posterior_coxa: 'Posterior de coxa',
+            biceps: 'Bíceps',
+            triceps: 'Tríceps'
+        };
+
+        let taticoCacheUid = '';
+        let taticoCacheSonoMap = new Map();
+        let taticoCacheTreinos = [];
+        let taticoContextoAtual = null;
+        let taticoLoadSeq = 0;
+
+        function escaparHtmlTatico(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function formatarMinutosTatico(min) {
+            if (!Number.isFinite(min) || min <= 0) return '--';
+            const h = Math.floor(min / 60);
+            const m = Math.round(min % 60);
+            return `${h}h${String(m).padStart(2, '0')}`;
+        }
+
+        function extrairMetricasSonoTatico(reg) {
+            if (!reg) return null;
+            const real = Number(reg.tempoRealMin);
+            const total = Number(reg.tempoTotalMin);
+            const duracaoMin = (Number.isFinite(real) && real > 0)
+                ? Math.round(real)
+                : ((Number.isFinite(total) && total > 0) ? Math.round(total) : null);
+
+            const notaRaw = reg.nota;
+            const nota = (notaRaw !== null && notaRaw !== undefined && notaRaw !== '' && Number.isFinite(Number(notaRaw)))
+                ? Math.round(Number(notaRaw))
+                : null;
+
+            let recFisica = null;
+            const candidatos = [
+                reg?.fatores?.recuperacaoFisica?.valor,
+                reg?.fatores?.recuperacaoFisica?.val,
+                reg?.fatores?.recuperacaoFisica,
+                reg?.fatores?.fisica?.valor,
+                reg?.fatores?.fisica?.val,
+                reg?.fatores?.fisica,
+                reg?.recuperacaoFisica?.valor,
+                reg?.recuperacaoFisica,
+                reg?.recuperacaoFisicaPct
+            ];
+            for (const c of candidatos) {
+                if (c !== null && c !== undefined && c !== '' && typeof c !== 'object') {
+                    const n = Number(c);
+                    if (Number.isFinite(n) && n >= 0 && n <= 100) {
+                        recFisica = Math.round(n);
+                        break;
+                    }
+                }
+            }
+
+            if (duracaoMin === null && nota === null && recFisica === null) return null;
+
+            const isDeficit = (duracaoMin !== null && duracaoMin < 360) ||
+                (nota !== null && nota < 60) ||
+                (recFisica !== null && recFisica < 60);
+            const isPleno = !isDeficit && (
+                (duracaoMin !== null && duracaoMin >= 420) ||
+                (nota !== null && nota >= 75)
+            );
+
+            return {
+                duracaoMin,
+                nota,
+                recFisica,
+                status: isDeficit ? 'deficit' : (isPleno ? 'pleno' : 'moderado')
+            };
+        }
+
+        function obterMediaSonoUltimos3DiasTatico(dataAlvoIso) {
+            if (!dataAlvoIso || taticoCacheSonoMap.size === 0) return null;
+            const [ano, mes, dia] = dataAlvoIso.split('-').map(Number);
+            const duracoes = [];
+
+            for (let offset = 0; offset <= 2; offset++) {
+                const dt = new Date(ano, mes - 1, dia - offset);
+                const iso = formatarIsoLocalHome(dt);
+                const reg = taticoCacheSonoMap.get(iso);
+                const met = extrairMetricasSonoTatico(reg);
+                if (met && met.duracaoMin !== null) {
+                    duracoes.push(met.duracaoMin);
+                }
+            }
+
+            if (duracoes.length < 2) return null;
+            return Math.round(duracoes.reduce((a, b) => a + b, 0) / duracoes.length);
+        }
+
+        function calcularProntidaoPreSessaoTatico(dataAlvoIso) {
+            const porExercicio = new Map();
+
+            taticoCacheTreinos.forEach(docItem => {
+                const dataIso = docItem.dataExecucao || '';
+                if (!dataIso || dataIso >= dataAlvoIso) return; // Apenas histórico anterior à data selecionada
+                if (!docItem.exercicio || !Array.isArray(docItem.series)) return;
+
+                const validas = docItem.series.filter(isSerieValidaE1RM);
+                if (validas.length === 0) return;
+
+                const primeira = validas.find(s => /^1[ªa]/.test(normalizarTexto(s.serie))) || validas[0];
+                const e1rm = calcularEpley(Number(primeira.kg), Number(primeira.reps));
+                if (!Number.isFinite(e1rm) || e1rm <= 0) return;
+
+                const exNorm = normalizarParaClassificacao(docItem.exercicio);
+                if (!porExercicio.has(exNorm)) porExercicio.set(exNorm, new Map());
+                if (!porExercicio.get(exNorm).has(dataIso)) {
+                    porExercicio.get(exNorm).set(dataIso, e1rm);
+                }
+            });
+
+            const ultimoDeltaPorExercicio = new Map();
+            const deltasPorData = new Map();
+
+            porExercicio.forEach((mapaDatas, exNorm) => {
+                const entradas = Array.from(mapaDatas.entries()).sort((a, b) => a[0].localeCompare(b[0]));
+                if (entradas.length < 2) return;
+
+                for (let i = 1; i < entradas.length; i++) {
+                    const [dataIso, e1rmAtual] = entradas[i];
+                    const janela = entradas.slice(Math.max(0, i - 3), i);
+                    const mm3 = janela.reduce((acc, item) => acc + item[1], 0) / janela.length;
+                    if (mm3 <= 0) continue;
+
+                    const deltaPct = ((e1rmAtual - mm3) / mm3) * 100;
+
+                    if (!deltasPorData.has(dataIso)) deltasPorData.set(dataIso, []);
+                    deltasPorData.get(dataIso).push(deltaPct);
+
+                    if (i === entradas.length - 1) {
+                        ultimoDeltaPorExercicio.set(exNorm, {
+                            deltaPct,
+                            dataIso,
+                            baseSessoes: janela.length
+                        });
+                    }
+                }
+            });
+
+            const datasOrdenadas = Array.from(deltasPorData.keys()).sort((a, b) => a.localeCompare(b));
+            let quedasSeguidas = 0;
+            for (let i = datasOrdenadas.length - 1; i >= 0; i--) {
+                const lista = deltasPorData.get(datasOrdenadas[i]);
+                const mediaDia = lista.reduce((a, b) => a + b, 0) / lista.length;
+                if (mediaDia < -5) quedasSeguidas++;
+                else break;
+            }
+
+            const ultimaData = datasOrdenadas.length > 0 ? datasOrdenadas[datasOrdenadas.length - 1] : null;
+            const ultimoDeltaGeral = ultimaData
+                ? deltasPorData.get(ultimaData).reduce((a, b) => a + b, 0) / deltasPorData.get(ultimaData).length
+                : null;
+
+            return {
+                quedasSeguidas,
+                ultimoDeltaGeral,
+                ultimaData,
+                ultimoDeltaPorExercicio
+            };
+        }
+
+        function obterArticulacoesExercicioTatico(nomeExercicio) {
+            const norm = normalizarParaClassificacao(nomeExercicio);
+            const grupo = classificarGrupoMuscularExercicio(nomeExercicio);
+            const arts = new Set();
+
+            if (grupo === 'PEITO') {
+                arts.add('ombro');
+                if (/supino|flexao|mergulho|paralela/.test(norm)) {
+                    arts.add('cotovelo');
+                    arts.add('punho');
+                } else if (/cross|crucifixo/.test(norm)) {
+                    arts.add('punho');
+                }
+            } else if (grupo === 'COSTAS') {
+                arts.add('ombro');
+                arts.add('cotovelo');
+                arts.add('punho');
+                if (/baixa|curvada|cavalinho|serrote|aberta/.test(norm)) {
+                    arts.add('coluna');
+                }
+            } else if (grupo === 'OMBRO') {
+                arts.add('ombro');
+                arts.add('punho');
+                if (/desenvolvimento/.test(norm)) arts.add('cotovelo');
+            } else if (grupo === 'TRÍCEPS') {
+                arts.add('cotovelo');
+                arts.add('punho');
+                if (/frances|testa|mergulho|paralela/.test(norm)) arts.add('ombro');
+            } else if (grupo === 'BÍCEPS' || grupo === 'ANTEBRAÇO') {
+                arts.add('cotovelo');
+                arts.add('punho');
+            } else if (grupo === 'PANTURRILHA' || /gemeos|panturrilha/.test(norm)) {
+                arts.add('tornozelo');
+            } else if (grupo === 'LOMBAR' || grupo === 'ABDÔMEN') {
+                arts.add('coluna');
+                if (grupo === 'LOMBAR') arts.add('quadril');
+            } else if (grupo === 'PERNAS' || grupo === 'POSTERIOR DE COXA' || grupo === 'ADUTORES/ABDUTORES') {
+                if (/extensora|flexora/.test(norm)) {
+                    arts.add('joelho');
+                } else if (/stiff|rdl|terra/.test(norm)) {
+                    arts.add('quadril');
+                    arts.add('coluna');
+                    arts.add('punho');
+                } else if (/elevacao pelvica|adutora|abdutora/.test(norm)) {
+                    arts.add('quadril');
+                } else if (/banco romano/.test(norm)) {
+                    arts.add('quadril');
+                    arts.add('coluna');
+                } else if (/agachamento|bulgaro|afundo|passada|hack|leg press/.test(norm)) {
+                    arts.add('joelho');
+                    arts.add('quadril');
+                    arts.add('tornozelo');
+                    if (/livre|smith|taca/.test(norm)) arts.add('coluna');
+                } else {
+                    arts.add('joelho');
+                    arts.add('quadril');
+                }
+            }
+
+            return Array.from(arts);
+        }
+
+        function obterRegioesMuscularesExercicioTatico(nomeExercicio) {
+            const norm = normalizarParaClassificacao(nomeExercicio);
+            const grupo = classificarGrupoMuscularExercicio(nomeExercicio);
+            const meta = obterMetadadosExercicio(nomeExercicio);
+            const protagNorm = normalizarParaClassificacao(meta?.mme?.protagonista || '');
+            const regioes = new Set();
+
+            if (grupo === 'PEITO' || protagNorm.includes('peitoral')) regioes.add('peito');
+            if (grupo === 'COSTAS' || protagNorm.includes('dorsal') || protagNorm.includes('romboide')) regioes.add('costas');
+            if (grupo === 'OMBRO' || protagNorm.includes('deltoide')) regioes.add('ombro');
+            if (grupo === 'BÍCEPS' || protagNorm.includes('biceps')) regioes.add('biceps');
+            if (grupo === 'TRÍCEPS' || protagNorm.includes('triceps')) regioes.add('triceps');
+            if (grupo === 'ABDÔMEN' || protagNorm.includes('abdom')) regioes.add('abdomen');
+            if (protagNorm.includes('quadriceps') || /extensora|agachamento|bulgaro|leg press|hack/.test(norm)) {
+                regioes.add('quadriceps');
+            }
+            if (protagNorm.includes('isquiotibiais') || grupo === 'POSTERIOR DE COXA' || /flexora|stiff/.test(norm)) {
+                regioes.add('posterior_coxa');
+            }
+            if (protagNorm.includes('gluteo') || protagNorm.includes('adutor') || /pelvica|adutora|abdutora/.test(norm)) {
+                regioes.add('quadril');
+            }
+
+            return Array.from(regioes);
+        }
+
+        async function carregarContextoTaticoTela4(dataAlvoIso, forcarReloadBase = false) {
+            if (!usuarioAtivo || !dataAlvoIso) return;
+            const seq = ++taticoLoadSeq;
+
+            const precisaBase = forcarReloadBase || taticoCacheUid !== usuarioAtivo;
+            const docCheckinId = `${usuarioAtivo}_${dataAlvoIso}`;
+
+            try {
+                const promessas = [
+                    getDoc(doc(db, 'checkins_diarios', docCheckinId)).catch(() => null)
+                ];
+
+                if (precisaBase) {
+                    promessas.push(
+                        getDocs(query(collection(db, 'registros_sono'), where('usuario', '==', usuarioAtivo))).catch(() => null),
+                        getDocs(query(collection(db, 'treinos_executados'), where('usuario', '==', usuarioAtivo))).catch(() => null)
+                    );
+                }
+
+                const [snapCheckin, snapSono, snapTreinos] = await Promise.all(promessas);
+                if (seq !== taticoLoadSeq) return;
+
+                if (precisaBase) {
+                    taticoCacheUid = usuarioAtivo;
+                    taticoCacheSonoMap = new Map();
+                    if (snapSono) {
+                        snapSono.forEach(d => {
+                            const reg = d.data();
+                            const dtIso = reg?.dataRegistro || reg?.data || '';
+                            if (!dtIso) return;
+                            const ant = taticoCacheSonoMap.get(dtIso);
+                            const tsNovo = reg.atualizadoEm || reg.criadoEm || '';
+                            const tsAnt = ant ? (ant.atualizadoEm || ant.criadoEm || '') : '';
+                            if (!ant || (ant.nota == null && reg.nota != null) || tsNovo >= tsAnt) {
+                                taticoCacheSonoMap.set(dtIso, reg);
+                            }
+                        });
+                    }
+
+                    taticoCacheTreinos = [];
+                    if (snapTreinos) {
+                        snapTreinos.forEach(d => taticoCacheTreinos.push(d.data()));
+                    }
+                }
+
+                let checkinDados = snapCheckin && snapCheckin.exists() ? snapCheckin.data() : null;
+                const hojeIso = formatarIsoLocalHome(new Date());
+                if (!checkinDados && dataAlvoIso === hojeIso && checkinHojeDados) {
+                    checkinDados = checkinHojeDados;
+                }
+
+                const regSonoDia = taticoCacheSonoMap.get(dataAlvoIso) || null;
+                const sonoDia = extrairMetricasSonoTatico(regSonoDia);
+                const mediaSono3dMin = obterMediaSonoUltimos3DiasTatico(dataAlvoIso);
+                const prontidao = calcularProntidaoPreSessaoTatico(dataAlvoIso);
+
+                taticoContextoAtual = {
+                    dataIso: dataAlvoIso,
+                    isHoje: dataAlvoIso === hojeIso,
+                    sonoDia,
+                    mediaSono3dMin,
+                    checkin: checkinDados,
+                    prontidao
+                };
+            } catch (err) {
+                console.warn('Aviso ao carregar contexto tático da Tela 4:', err);
+            }
+        }
+
+        function renderizarAjusteTaticoTela4() {
+            if (!execTacticalBanner) return;
+            const ctx = taticoContextoAtual;
+
+            const cards = Array.from(execContainer.querySelectorAll('.carousel-card'));
+            cards.forEach(card => {
+                const box = card.querySelector('.exec-card-tactical-badges');
+                if (box) box.innerHTML = '';
+            });
+
+            if (!ctx) {
+                execTacticalBanner.className = 'exec-tactical-banner';
+                execTacticalBanner.innerHTML = '';
+                return;
+            }
+
+            const dorArticular = ctx.checkin?.dorArticular || {};
+            const dorMuscular = ctx.checkin?.dorMuscular || {};
+            const sensacao = ctx.checkin?.sensacao || null;
+
+            let cardsComArticularForte = 0;
+            let cardsComArticularLeve = 0;
+
+            // 1) Avalia cada card carregado na Tela 4 individualmente
+            cards.forEach(card => {
+                const nomeEx = card.dataset.exerciseName || card.querySelector('.exec-card-title')?.textContent?.trim() || '';
+                const badgesBox = card.querySelector('.exec-card-tactical-badges');
+                if (!nomeEx || !badgesBox) return;
+
+                const badgesHtml = [];
+
+                // A. Filtro Articular (Leve / Forte)
+                const artsDoExercicio = obterArticulacoesExercicioTatico(nomeEx);
+                const fortes = [];
+                const leves = [];
+
+                artsDoExercicio.forEach(artKey => {
+                    const nivel = dorArticular[artKey];
+                    const label = TATICO_LABELS_ARTICULACAO[artKey] || artKey;
+                    if (nivel === 'Forte') fortes.push(label);
+                    else if (nivel === 'Leve') leves.push(label);
+                });
+
+                if (fortes.length > 0) {
+                    cardsComArticularForte++;
+                    badgesHtml.push(
+                        `<div class="exec-card-tatico-badge badge-danger">⚠ Dor articular forte (${escaparHtmlTatico(fortes.join(', '))}): considere reduzir carga, limitar amplitude ou suspender hoje.</div>`
+                    );
+                } else if (leves.length > 0) {
+                    cardsComArticularLeve++;
+                    badgesHtml.push(
+                        `<div class="exec-card-tatico-badge badge-warn">⚠ Atenção articular (${escaparHtmlTatico(leves.join(', '))} leve): priorize controle excêntrico e RIR 1–2.</div>`
+                    );
+                }
+
+                // B. Dor Muscular (DMT) — apenas "Forte" gera nota informativa ("Força acima da Dor")
+                const regioesMusc = obterRegioesMuscularesExercicioTatico(nomeEx);
+                const dmtFortes = regioesMusc
+                    .filter(mKey => dorMuscular[mKey] === 'Forte')
+                    .map(mKey => TATICO_LABELS_MUSCULO[mKey] || mKey);
+
+                if (dmtFortes.length > 0) {
+                    badgesHtml.push(
+                        `<div class="exec-card-tatico-badge badge-info">ℹ DMT forte (${escaparHtmlTatico(dmtFortes.join(', '))}): não bloqueia o treino — use a força da 1ª série como termômetro.</div>`
+                    );
+                }
+
+                // C. Queda específica desse exercício na última sessão vs. MM 3
+                const exNorm = normalizarParaClassificacao(nomeEx);
+                const histEx = ctx.prontidao?.ultimoDeltaPorExercicio?.get(exNorm);
+                if (histEx && histEx.deltaPct < -5) {
+                    badgesHtml.push(
+                        `<div class="exec-card-tatico-badge badge-warn">↘ Última sessão deste exercício ficou em ${formatarNumeroBR(histEx.deltaPct, 1)}% vs. MM 3 — consolide carga sem forçar recorde.</div>`
+                    );
+                }
+
+                badgesBox.innerHTML = badgesHtml.join('');
+            });
+
+            // 2) Classifica o veredito geral da sessão (Banner do Topo)
+            const temSono = Boolean(ctx.sonoDia);
+            const temCheckin = Boolean(ctx.checkin);
+            const temHistoricoMM3 = ctx.prontidao && ctx.prontidao.ultimoDeltaGeral !== null;
+
+            const sonoDeficit = ctx.sonoDia?.status === 'deficit';
+            const sonoModerado = ctx.sonoDia?.status === 'moderado';
+            const mediaSono3dDeficit = ctx.mediaSono3dMin !== null && ctx.mediaSono3dMin < 360;
+
+            const alertaSNC = (ctx.prontidao?.quedasSeguidas || 0) >= 2;
+            const quedaIsoladaMM3 = (ctx.prontidao?.quedasSeguidas || 0) === 1;
+            const diaPesado = sensacao === 'Pesado';
+
+            const doresArticularesForaSessao = Object.entries(dorArticular)
+                .filter(([, val]) => val === 'Forte')
+                .map(([k]) => TATICO_LABELS_ARTICULACAO[k] || k);
+
+            let nivelClasse = 'tatico-neutro';
+            let tituloPill = 'Sem dados táticos';
+            let orientacao = 'Registre o Check-in ou o Sono na Home para ativar a recomendação desta sessão.';
+
+            if (temSono || temCheckin || temHistoricoMM3) {
+                const motivosReduzido = [];
+                const motivosCautela = [];
+
+                if (sonoDeficit) motivosReduzido.push('sono em déficit');
+                if (alertaSNC) motivosReduzido.push(`${ctx.prontidao.quedasSeguidas} quedas seguidas na MM 3`);
+                if (cardsComArticularForte > 0) {
+                    motivosReduzido.push(`dor articular forte em ${cardsComArticularForte} ${cardsComArticularForte === 1 ? 'exercício' : 'exercícios'} desta sessão`);
+                }
+                if (diaPesado && (sonoModerado || quedaIsoladaMM3 || mediaSono3dDeficit)) {
+                    motivosReduzido.push('sensação pesada somada a recuperação incompleta');
+                }
+
+                if (sonoModerado) motivosCautela.push('sono moderado');
+                if (mediaSono3dDeficit && !sonoDeficit) motivosCautela.push('média de sono 3d abaixo de 6h');
+                if (diaPesado && motivosReduzido.length === 0) motivosCautela.push('sensação pesada');
+                if (quedaIsoladaMM3) motivosCautela.push('queda isolada na última sessão (MM 3)');
+                if (cardsComArticularLeve > 0) {
+                    motivosCautela.push(`atenção articular leve em ${cardsComArticularLeve} ${cardsComArticularLeve === 1 ? 'card' : 'cards'}`);
+                }
+                if (cardsComArticularForte === 0 && doresArticularesForaSessao.length > 0) {
+                    motivosCautela.push(`dor articular forte fora da sessão (${doresArticularesForaSessao.join(', ')})`);
+                }
+
+                if (motivosReduzido.length > 0) {
+                    nivelClasse = 'tatico-vermelho';
+                    tituloPill = 'Plano Reduzido';
+                    orientacao = `Motivo: ${motivosReduzido.join(' + ')}. Mantenha apenas o piso de séries (sem extras, ref. −20% a −30%), evite falha absoluta (RIR 1–2) e siga os avisos dos cards marcados.`;
+                } else if (motivosCautela.length > 0) {
+                    nivelClasse = 'tatico-ambar';
+                    tituloPill = 'Cautela / Ajuste Pontual';
+                    orientacao = `Motivo: ${motivosCautela.join(' + ')}. Mantenha as cargas de referência sem forçar recordes, preserve RIR 1–2 e monitore os cards sinalizados.`;
+                } else {
+                    nivelClasse = 'tatico-verde';
+                    tituloPill = 'Força Total';
+                    orientacao = 'Recuperação e prontidão alinhadas. Siga a ficha normalmente com janela aberta para progressão (sem adicionar séries extras além do planejado).';
+                }
+            }
+
+            // 3) Chips compactos de contexto
+            const chips = [];
+            if (ctx.sonoDia) {
+                const partesSono = [];
+                if (ctx.sonoDia.duracaoMin !== null) partesSono.push(formatarMinutosTatico(ctx.sonoDia.duracaoMin));
+                if (ctx.sonoDia.nota !== null) partesSono.push(`Nota ${ctx.sonoDia.nota}`);
+                if (ctx.sonoDia.recFisica !== null) partesSono.push(`Rec. Fís. ${ctx.sonoDia.recFisica}%`);
+                chips.push(`<span class="tatico-meta-chip">Sono: <strong>${escaparHtmlTatico(partesSono.join(' · '))}</strong></span>`);
+            }
+            if (sensacao) {
+                chips.push(`<span class="tatico-meta-chip">Check-in: <strong>${escaparHtmlTatico(sensacao)}</strong></span>`);
+            }
+            if (temHistoricoMM3) {
+                const dVal = ctx.prontidao.ultimoDeltaGeral;
+                const sinal = dVal > 0 ? '+' : '';
+                chips.push(`<span class="tatico-meta-chip">Últ. MM 3: <strong>${sinal}${formatarNumeroBR(dVal, 1)}%</strong></span>`);
+            }
+
+            const btnCheckinHtml = (!temCheckin && ctx.isHoje)
+                ? `<button type="button" id="btn-tatico-ir-checkin" class="tatico-shortcut-btn">+ Check-in</button>`
+                : '';
+
+            execTacticalBanner.className = `exec-tactical-banner visible ${nivelClasse}`;
+            execTacticalBanner.innerHTML = `
+                <div class="tatico-top-row">
+                    <span class="tatico-verdict-pill">${escaparHtmlTatico(tituloPill)}</span>
+                    ${btnCheckinHtml}
+                </div>
+                <div class="tatico-guidance">${escaparHtmlTatico(orientacao)}</div>
+                ${chips.length > 0 ? `<div class="tatico-chips-row">${chips.join('')}</div>` : ''}
+            `;
+
+            const btnIrCheckin = document.getElementById('btn-tatico-ir-checkin');
+            if (btnIrCheckin) {
+                btnIrCheckin.addEventListener('click', () => {
+                    btnCheckinDetalhar?.click();
+                });
+            }
+        }
         /* =========================================================================
            BASE DE DADOS E FILTRO GLOBAL DO DASHBOARD (TELA 5)
            ========================================================================= */
