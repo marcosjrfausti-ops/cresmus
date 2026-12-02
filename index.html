@@ -658,7 +658,159 @@
             background: var(--bg-color); padding: 10px; border-radius: 6px;
             text-align: center; font-weight: 600; color: var(--text-primary);
         }
-        .card-controls { display: flex; justify-content: flex-end; gap: 12px; margin-top: auto; padding-top: 8px; }
+       .card-controls { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: auto; padding-top: 8px; }
+        .card-controls-btns { display: flex; align-items: center; gap: 12px; flex-shrink: 0; }
+        .card-telemetry {
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+            font-size: 0.74rem;
+            line-height: 1.25;
+            color: var(--text-secondary);
+            min-width: 0;
+        }
+        .card-telemetry:empty { display: none; }
+        .card-telemetry-item {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .card-telemetry-item strong { color: var(--text-primary); font-weight: 700; }
+        .card-telemetry-item.tel-hr strong { color: #ff758f; }
+        .card-telemetry-item.tel-rest strong { color: var(--secondary-accent); }
+
+        /* Card de Resumo Cardiovascular + Gráfico Interativo de FC (Tela 4) */
+        .exec-watch-card {
+            display: none;
+            flex-direction: column;
+            gap: 12px;
+            background: var(--surface-color);
+            border: 1px solid var(--border-color);
+            border-left: 4px solid var(--secondary-accent);
+            border-radius: var(--border-radius);
+            padding: 14px 16px;
+            margin-bottom: 24px;
+        }
+        .exec-watch-card.visible { display: flex; }
+        .exec-watch-card.is-empty-watch {
+            border-left-color: var(--border-color);
+            padding: 10px 14px;
+        }
+        .watch-top-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .watch-title-group {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+        .watch-badge {
+            font-size: 0.78rem;
+            font-weight: 800;
+            color: var(--secondary-accent);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .watch-time-range {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+        }
+        .watch-actions-row {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+        .watch-session-picker {
+            background: var(--bg-color);
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+            font-size: 0.74rem;
+            padding: 5px 8px;
+            border-radius: 8px;
+            max-width: 190px;
+        }
+        .watch-mini-btn {
+            background: var(--bg-color);
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+            padding: 6px 10px;
+            border-radius: 999px;
+            font-size: 0.74rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: border-color 0.2s, color 0.2s;
+            white-space: nowrap;
+        }
+        .watch-mini-btn:hover:not(:disabled) {
+            border-color: var(--secondary-accent);
+            color: var(--secondary-accent);
+        }
+        .watch-mini-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+        .watch-mini-btn.active {
+            background: rgba(3, 218, 198, 0.14);
+            border-color: var(--secondary-accent);
+            color: var(--secondary-accent);
+        }
+        .watch-kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 8px;
+        }
+        .watch-kpi-box {
+            background: var(--bg-color);
+            border: 1px solid #282828;
+            border-radius: 8px;
+            padding: 8px 6px;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+        .watch-kpi-val {
+            font-size: 0.92rem;
+            font-weight: 800;
+            color: var(--text-primary);
+        }
+        .watch-kpi-lbl {
+            font-size: 0.65rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+        }
+        .watch-chart-panel {
+            display: none;
+            flex-direction: column;
+            gap: 8px;
+            padding-top: 8px;
+            border-top: 1px dashed var(--border-color);
+        }
+        .watch-chart-panel.open { display: flex; }
+        .watch-chart-wrap {
+            position: relative;
+            width: 100%;
+            height: 215px;
+        }
+        .watch-chart-hint {
+            font-size: 0.71rem;
+            color: var(--text-secondary);
+            text-align: center;
+        }
+        .watch-empty-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.78rem;
+            color: var(--text-secondary);
+        }
         .btn-control {
             background: transparent; border: 1px solid var(--text-primary); color: var(--text-primary);
             width: 34px; height: 34px; border-radius: 50%; font-size: 1.2rem;
@@ -4038,11 +4190,14 @@
                     <input type="text" id="dropdown-search-input" placeholder="Pesquisar exercício..." autocomplete="off">
                 </div>
                 <div class="dropdown-add-fixed" id="btn-open-add-ex-modal">[+ Adicionar Exercício]</div>
-                <ul class="dropdown-options-list" id="dropdown-exercise-list"></ul>
+               <ul class="dropdown-options-list" id="exec-dropdown-exercise-list"></ul>
+                </div>
             </div>
         </div>
 
-        <div id="exercise-container"></div>
+        <div id="exec-watch-card" class="exec-watch-card" aria-live="polite"></div>
+
+        <div id="exec-container"></div>
 
         <div class="form-actions">
             <button type="button" id="btn-salvar-dia" class="btn-secondary">Salvar e Adicionar Outro Dia</button>
@@ -5349,6 +5504,16 @@
             const valorFinal = Number(keypadValue) || 0;
             activeNumberTriggerBtn.dataset.value = valorFinal;
             activeNumberTriggerBtn.textContent = valorFinal;
+
+            const setRow = activeNumberTriggerBtn.closest('.exec-set-row');
+            const card = activeNumberTriggerBtn.closest('.carousel-card');
+            if (setRow && card && card.dataset.modoCorrecao !== 'true') {
+                setRow.dataset.preenchidoEm = new Date().toISOString();
+                if (typeof atualizarTelemetriaCardTela4 === 'function') {
+                    atualizarTelemetriaCardTela4(card);
+                }
+            }
+
             closeNumberPicker();
         }
 
@@ -7735,10 +7900,13 @@
             };
         }
 
-        function criarLinhaSerieExecucao(serieLabel, kgInicial = 1, repsInicial = 1) {
+        function criarLinhaSerieExecucao(serieLabel, kgInicial = 1, repsInicial = 1, preenchidoEm = null) {
             const row = document.createElement('div');
             row.className = 'exec-set-row';
             row.setAttribute('data-serie', serieLabel);
+            if (preenchidoEm) {
+                row.dataset.preenchidoEm = preenchidoEm;
+            }
             row.innerHTML = `
                 <span class="exec-set-label">${serieLabel}</span>
                 <div class="exec-set-inputs">
@@ -7794,8 +7962,11 @@
                 <div class="exec-card-tactical-badges"></div>
                 <div class="exec-sets-wrapper" style="display: flex; flex-direction: column; gap: 12px;"></div>
                 <div class="card-controls">
-                    <button type="button" class="btn-control btn-minus" title="Remover última série válida">-</button>
-                    <button type="button" class="btn-control btn-plus" title="Adicionar série válida">+</button>
+                    <div class="card-telemetry" aria-live="polite"></div>
+                    <div class="card-controls-btns">
+                        <button type="button" class="btn-control btn-minus" title="Remover última série válida">-</button>
+                        <button type="button" class="btn-control btn-plus" title="Adicionar série válida">+</button>
+                    </div>
                 </div>
                 <div class="card-footer">
                     <button type="button" class="btn-card-action">SALVAR</button>
@@ -7829,6 +8000,9 @@
                 );
                 if (validRows.length > 0) {
                     validRows[validRows.length - 1].remove();
+                    if (typeof atualizarTelemetriaCardTela4 === 'function') {
+                        atualizarTelemetriaCardTela4(card);
+                    }
                 }
             });
 
@@ -7846,14 +8020,28 @@
                 const isSaved = card.classList.contains('card-salvo');
 
                 if (!isSaved) {
+                   const agoraIso = new Date().toISOString();
+                    if (!card.dataset.registradoEm) {
+                        card.dataset.registradoEm = agoraIso;
+                    }
+
                     const currentRows = card.querySelectorAll('.exec-set-row');
                     const seriesExecutadas = [];
                     currentRows.forEach(row => {
                         const nomeSerie = row.getAttribute('data-serie');
                         const kg = Number(row.querySelector('.select-kg').dataset.value);
                         const reps = Number(row.querySelector('.select-reps').dataset.value);
-                        seriesExecutadas.push({ serie: nomeSerie, kg, reps });
+                        seriesExecutadas.push({
+                            serie: nomeSerie,
+                            kg,
+                            reps,
+                            preenchidoEm: row.dataset.preenchidoEm || null
+                        });
                     });
+
+                    const telemetria = typeof calcularTelemetriaCardTela4 === 'function'
+                        ? calcularTelemetriaCardTela4(card)
+                        : null;
 
                     const sessaoParaSalvar = session || obterSessaoAtualTela4();
                     const dadosExercicio = {
@@ -7866,7 +8054,9 @@
                         musculo: muscle,
                         exercicio: ex.nome,
                         series: seriesExecutadas,
-                        atualizadoEm: new Date().toISOString()
+                        registradoEm: card.dataset.registradoEm,
+                        telemetriaCard: telemetria,
+                        atualizadoEm: agoraIso
                     };
 
                     const meta = obterMetadadosExercicio(ex.nome);
@@ -7895,9 +8085,17 @@
                         }
 
                         card.classList.add('card-salvo');
+                        card.dataset.modoCorrecao = 'false';
                         card.querySelectorAll('.num-picker-btn, .btn-control, .btn-remove-card').forEach(b => b.disabled = true);
                         btnAction.textContent = 'CORRIGIR';
                         btnAction.classList.add('btn-corrigir');
+
+                        if (typeof atualizarTelemetriaCardTela4 === 'function') {
+                            atualizarTelemetriaCardTela4(card);
+                        }
+                        if (typeof renderizarCardRelogioTela4 === 'function') {
+                            renderizarCardRelogioTela4();
+                        }
 
                     } catch (error) {
                         console.error("Erro ao gravar exercício no Firestore:", error);
@@ -7909,6 +8107,7 @@
 
                 } else {
                     card.classList.remove('card-salvo');
+                    card.dataset.modoCorrecao = 'true';
                     card.querySelectorAll('.num-picker-btn, .btn-control, .btn-remove-card').forEach(b => b.disabled = false);
                     btnAction.textContent = 'SALVAR';
                     btnAction.classList.remove('btn-corrigir');
@@ -7937,6 +8136,8 @@
 
         function aplicarEstadoSalvoNoCard(card, registroSalvo) {
             card.dataset.firestoreId = registroSalvo.id;
+            card.dataset.registradoEm = registroSalvo.registradoEm || registroSalvo.atualizadoEm || '';
+            card.dataset.modoCorrecao = 'false';
 
             if (Array.isArray(registroSalvo.series) && registroSalvo.series.length > 0) {
                 const setsWrapper = card.querySelector('.exec-sets-wrapper');
@@ -7946,11 +8147,16 @@
                         const row = criarLinhaSerieExecucao(
                             s.serie || 'Série',
                             s.kg !== undefined ? s.kg : 1,
-                            s.reps !== undefined ? s.reps : 1
+                            s.reps !== undefined ? s.reps : 1,
+                            s.preenchidoEm || null
                         );
                         setsWrapper.appendChild(row);
                     });
                 }
+            }
+
+            if (typeof atualizarTelemetriaCardTela4 === 'function') {
+                atualizarTelemetriaCardTela4(card);
             }
 
             card.classList.add('card-salvo');
@@ -8090,11 +8296,11 @@
             dayRefHeader.textContent = novoDiaSemana;
             await Promise.all([
                 sincronizarSessaoPeloDia(novoDiaSemana),
-                carregarContextoTaticoTela4(val, false)
+                carregarContextoTaticoTela4(val, false),
+                carregarSessaoRelogioTela4(val, false)
             ]);
             renderizarAjusteTaticoTela4();
         });
-
         function setTodayDate() {
             const hoje = new Date();
             const ano = hoje.getFullYear();
@@ -8115,6 +8321,8 @@
             });
 
             await recuperarDadosExecutadosNoDia();
+            atualizarTodosCardsTelemetriaTela4();
+            renderizarCardRelogioTela4();
             renderizarAjusteTaticoTela4();
         }
 
@@ -8136,7 +8344,8 @@
 
             await Promise.all([
                 sincronizarSessaoPeloDia(diaHoje),
-                carregarContextoTaticoTela4(dateInput.value, true)
+                carregarContextoTaticoTela4(dateInput.value, true),
+                carregarSessaoRelogioTela4(dateInput.value, true)
             ]);
             renderizarAjusteTaticoTela4();
         }
@@ -8144,12 +8353,611 @@
         sessionSelect.addEventListener('change', async (e) => {
             if (e.target.value === '') {
                 exibirEstadoVazioTela4(dayRefHeader.textContent);
+                renderizarCardRelogioTela4();
                 renderizarAjusteTaticoTela4();
                 return;
             }
             await renderSession(rotinaAtivaAtual.sessoes[e.target.value]);
         });
 
+        // =========================================================================
+        // FUSÃO TREINO MANUAL + RELÓGIO (HEALTH CONNECT) & GRÁFICO INTERATIVO DE FC
+        // =========================================================================
+        const execWatchCardEl = document.getElementById('exec-watch-card');
+        let watchSessoesDia = [];
+        let watchSessaoSelecionadaId = null;
+        let watchCurvaAtual = null; // { pontos: [{ sec, bpm, t }], inicioMs, fimMs }
+        let watchChartFCTela4 = null;
+        let watchChartAberto = true;
+        let watchUsuarioUsaRelogio = false;
+        let watchLoadSeq = 0;
+
+        function formatarDuracaoRelogioSeg(totalSeg) {
+            const s = Math.max(0, Math.round(Number(totalSeg) || 0));
+            const h = Math.floor(s / 3600);
+            const m = Math.floor((s % 3600) / 60);
+            const r = s % 60;
+            if (h > 0) return `${h}:${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
+            return `${m}m ${String(r).padStart(2, '0')}s`;
+        }
+
+        function formatarHoraMinutoIso(isoStr) {
+            if (!isoStr) return '--:--';
+            const dt = new Date(isoStr);
+            if (Number.isNaN(dt.getTime())) return '--:--';
+            return `${String(dt.getHours()).padStart(2, '0')}:${String(dt.getMinutes()).padStart(2, '0')}`;
+        }
+
+        function downsamplingCurvaFC(amostrasBrutas, inicioIso, fimIso, maxPontos = 1500) {
+            if (!Array.isArray(amostrasBrutas) || amostrasBrutas.length === 0) return [];
+            const ordenadas = amostrasBrutas
+                .map(a => ({
+                    ms: new Date(a.time || a.timestamp || a.t).getTime(),
+                    bpm: Math.round(Number(a.beatsPerMinute ?? a.bpm ?? 0))
+                }))
+                .filter(a => Number.isFinite(a.ms) && a.bpm > 25 && a.bpm < 240)
+                .sort((a, b) => a.ms - b.ms);
+
+            if (ordenadas.length === 0) return [];
+            const inicioMs = inicioIso ? new Date(inicioIso).getTime() : ordenadas[0].ms;
+            const fimMs = fimIso ? new Date(fimIso).getTime() : ordenadas[ordenadas.length - 1].ms;
+            const duracaoTotalSeg = Math.max(1, Math.round((fimMs - inicioMs) / 1000));
+            const larguraBlocoSeg = Math.max(5, Math.ceil(duracaoTotalSeg / maxPontos));
+
+            const buckets = new Map();
+            ordenadas.forEach(item => {
+                const secRel = Math.max(0, Math.round((item.ms - inicioMs) / 1000));
+                const idx = Math.floor(secRel / larguraBlocoSeg);
+                if (!buckets.has(idx)) {
+                    buckets.set(idx, { somaBpm: 0, qtd: 0, sec: idx * larguraBlocoSeg });
+                }
+                const b = buckets.get(idx);
+                b.somaBpm += item.bpm;
+                b.qtd += 1;
+            });
+
+            return Array.from(buckets.values())
+                .sort((a, b) => a.sec - b.sec)
+                .map(b => ({
+                    sec: b.sec,
+                    bpm: Math.round(b.somaBpm / b.qtd),
+                    t: new Date(inicioMs + b.sec * 1000).toISOString()
+                }));
+        }
+
+        // Helper global pronto para ser chamado pela sincronização nativa do Health Connect
+        window.TrackerSalvarSessaoRelogioHC = async function(sessaoHC) {
+            if (!usuarioAtivo || !sessaoHC?.inicioIso) return null;
+            const hcId = String(sessaoHC.hcSessionId || sessaoHC.id || sessaoHC.inicioIso.replace(/[^0-9]/g, ''));
+            const docKey = `${usuarioAtivo}_${hcId}`;
+            const dtInicio = new Date(sessaoHC.inicioIso);
+            const dataIso = sessaoHC.dataExecucao || formatarIsoLocalHome(dtInicio);
+
+            const pontosComprimidos = downsamplingCurvaFC(
+                sessaoHC.amostrasFC || [],
+                sessaoHC.inicioIso,
+                sessaoHC.fimIso,
+                1500
+            );
+
+            const bpms = pontosComprimidos.map(p => p.bpm);
+            const fcMediaCalc = bpms.length > 0
+                ? Math.round(bpms.reduce((a, b) => a + b, 0) / bpms.length)
+                : (Number(sessaoHC.fcMedia) || null);
+            const fcMaxCalc = bpms.length > 0
+                ? Math.max(...bpms)
+                : (Number(sessaoHC.fcMax) || null);
+
+            const duracaoSeg = sessaoHC.duracaoSeg ||
+                (sessaoHC.fimIso ? Math.max(60, Math.round((new Date(sessaoHC.fimIso).getTime() - dtInicio.getTime()) / 1000)) : 0);
+
+            const resumoPayload = {
+                usuario: usuarioAtivo,
+                hcSessionId: hcId,
+                dataExecucao: dataIso,
+                inicioIso: sessaoHC.inicioIso,
+                fimIso: sessaoHC.fimIso || new Date(dtInicio.getTime() + duracaoSeg * 1000).toISOString(),
+                duracaoSeg,
+                tituloAtividade: sessaoHC.tituloAtividade || 'Aparelhos musculação',
+                tipoExercicio: sessaoHC.tipoExercicio || 'STRENGTH_TRAINING',
+                caloriasAtivas: Number(sessaoHC.caloriasAtivas) || null,
+                caloriasTotais: Number(sessaoHC.caloriasTotais) || Number(sessaoHC.caloriasAtivas) || null,
+                fcMedia: fcMediaCalc,
+                fcMax: fcMaxCalc,
+                atualizadoEm: new Date().toISOString()
+            };
+
+            await salvarComSuporteOffline(
+                setDoc(doc(db, 'sessoes_relogio', docKey), resumoPayload, { merge: true })
+            );
+
+            if (pontosComprimidos.length > 0) {
+                await salvarComSuporteOffline(
+                    setDoc(doc(db, 'curvas_fc', docKey), {
+                        usuario: usuarioAtivo,
+                        hcSessionId: hcId,
+                        dataExecucao: dataIso,
+                        inicioIso: resumoPayload.inicioIso,
+                        fimIso: resumoPayload.fimIso,
+                        pontos: pontosComprimidos,
+                        atualizadoEm: new Date().toISOString()
+                    }, { merge: true })
+                );
+            }
+
+            watchUsuarioUsaRelogio = true;
+            if (screens.s4.classList.contains('active') && dateInput.value === dataIso) {
+                await carregarSessaoRelogioTela4(dataIso, false);
+            }
+            return resumoPayload;
+        };
+
+        function calcularTelemetriaCardTela4(card) {
+            if (!card) return null;
+
+            const validRows = Array.from(card.querySelectorAll('.exec-set-row')).filter(row => {
+                const label = (row.getAttribute('data-serie') || '').trim().toLowerCase();
+                return label !== 'reconhecimento' && !label.includes('aquecimento');
+            });
+
+            // 1. Duração média entre as séries válidas (diferença entre carimbos consecutivos)
+            const timestampsMs = validRows
+                .map(r => r.dataset.preenchidoEm ? new Date(r.dataset.preenchidoEm).getTime() : NaN)
+                .filter(ms => Number.isFinite(ms))
+                .sort((a, b) => a - b);
+
+            let duracaoMediaEntreSeriesSeg = null;
+            if (timestampsMs.length >= 2) {
+                let somaIntervalos = 0;
+                let intervalosValidos = 0;
+                for (let i = 1; i < timestampsMs.length; i++) {
+                    const diffSeg = Math.round((timestampsMs[i] - timestampsMs[i - 1]) / 1000);
+                    if (diffSeg >= 10 && diffSeg <= 900) {
+                        somaIntervalos += diffSeg;
+                        intervalosValidos++;
+                    }
+                }
+                if (intervalosValidos > 0) {
+                    duracaoMediaEntreSeriesSeg = Math.round(somaIntervalos / intervalosValidos);
+                }
+            }
+
+            // 2. Pico de batimento na janela de execução do exercício
+            let picoBpm = null;
+            let bpmNoRegistro = null;
+            let secNoTreino = null;
+            const regMs = card.dataset.registradoEm ? new Date(card.dataset.registradoEm).getTime() : NaN;
+
+            if (watchCurvaAtual && Array.isArray(watchCurvaAtual.pontos) && watchCurvaAtual.pontos.length > 0) {
+                const { inicioMs, fimMs, pontos } = watchCurvaAtual;
+                const refMs = Number.isFinite(regMs)
+                    ? regMs
+                    : (timestampsMs.length > 0 ? timestampsMs[timestampsMs.length - 1] : NaN);
+
+                if (Number.isFinite(refMs) && refMs >= (inicioMs - 300000) && refMs <= (fimMs + 600000)) {
+                    const inicioJanelaMs = timestampsMs.length > 0
+                        ? (timestampsMs[0] - 45000)
+                        : (refMs - 180000);
+                    const fimJanelaMs = Math.max(refMs, timestampsMs[timestampsMs.length - 1] || refMs) + 10000;
+
+                    const secIni = Math.max(0, Math.round((inicioJanelaMs - inicioMs) / 1000));
+                    const secFim = Math.max(secIni, Math.round((fimJanelaMs - inicioMs) / 1000));
+                    secNoTreino = Math.max(0, Math.round((refMs - inicioMs) / 1000));
+
+                    let amostras = pontos.filter(p => p.sec >= secIni && p.sec <= secFim);
+                    if (amostras.length === 0) {
+                        amostras = pontos.filter(p => Math.abs(p.sec - secNoTreino) <= 120);
+                    }
+
+                    if (amostras.length > 0) {
+                        picoBpm = Math.max(...amostras.map(p => p.bpm));
+                        const maisProxima = amostras.reduce((melhor, atual) =>
+                            Math.abs(atual.sec - secNoTreino) < Math.abs(melhor.sec - secNoTreino) ? atual : melhor
+                        , amostras[0]);
+                        bpmNoRegistro = maisProxima.bpm;
+                    }
+                }
+            }
+
+            return {
+                picoBpm,
+                bpmNoRegistro,
+                secNoTreino,
+                duracaoMediaEntreSeriesSeg
+            };
+        }
+
+        function atualizarTelemetriaCardTela4(card) {
+            if (!card) return;
+            const telBox = card.querySelector('.card-telemetry');
+            if (!telBox) return;
+
+            const tel = calcularTelemetriaCardTela4(card);
+            if (!tel || (tel.picoBpm === null && tel.duracaoMediaEntreSeriesSeg === null)) {
+                telBox.innerHTML = '';
+                return;
+            }
+
+            const linhas = [];
+            if (tel.picoBpm !== null) {
+                linhas.push(`<span class="card-telemetry-item tel-hr">♥ Pico: <strong>${tel.picoBpm} bpm</strong></span>`);
+            }
+            if (tel.duracaoMediaEntreSeriesSeg !== null) {
+                linhas.push(`<span class="card-telemetry-item tel-rest">⏱ Desc. méd: <strong>${formatarDuracaoRelogioSeg(tel.duracaoMediaEntreSeriesSeg)}</strong></span>`);
+            }
+            telBox.innerHTML = linhas.join('');
+        }
+
+        function atualizarTodosCardsTelemetriaTela4() {
+            execContainer.querySelectorAll('.carousel-card').forEach(card => {
+                atualizarTelemetriaCardTela4(card);
+            });
+        }
+
+        async function carregarCurvaFCSessaoSelecionada(sessaoObj) {
+            watchCurvaAtual = null;
+            if (!sessaoObj || !usuarioAtivo) return;
+
+            const docKey = `${usuarioAtivo}_${sessaoObj.hcSessionId}`;
+            try {
+                const snap = await getDoc(doc(db, 'curvas_fc', docKey));
+                if (snap.exists()) {
+                    const data = snap.data();
+                    watchCurvaAtual = {
+                        inicioMs: new Date(sessaoObj.inicioIso).getTime(),
+                        fimMs: new Date(sessaoObj.fimIso).getTime(),
+                        pontos: Array.isArray(data.pontos) ? data.pontos : []
+                    };
+                }
+            } catch (err) {
+                console.warn('Aviso ao carregar curva de FC:', err);
+            }
+        }
+
+        async function carregarSessaoRelogioTela4(dataAlvoIso, forcarReload = false) {
+            if (!usuarioAtivo || !dataAlvoIso) return;
+            const seq = ++watchLoadSeq;
+
+            try {
+                const q = query(
+                    collection(db, 'sessoes_relogio'),
+                    where('usuario', '==', usuarioAtivo),
+                    where('dataExecucao', '==', dataAlvoIso)
+                );
+                const snap = await getDocs(q);
+                if (seq !== watchLoadSeq) return;
+
+                watchSessoesDia = [];
+                snap.forEach(d => watchSessoesDia.push({ id: d.id, ...d.data() }));
+                watchSessoesDia.sort((a, b) => (a.inicioIso || '').localeCompare(b.inicioIso || ''));
+
+                if (watchSessoesDia.length > 0) {
+                    watchUsuarioUsaRelogio = true;
+                    // Prioriza sessão de musculação se houver mais de uma no dia
+                    const prefMusc = watchSessoesDia.find(s =>
+                        normalizarTexto(s.tituloAtividade || s.tipoExercicio || '').includes('muscul') ||
+                        normalizarTexto(s.tipoExercicio || '').includes('strength')
+                    );
+                    const aindaValida = watchSessoesDia.find(s => s.hcSessionId === watchSessaoSelecionadaId);
+                    const escolhida = aindaValida || prefMusc || watchSessoesDia[0];
+                    watchSessaoSelecionadaId = escolhida.hcSessionId;
+                    await carregarCurvaFCSessaoSelecionada(escolhida);
+                } else {
+                    watchSessaoSelecionadaId = null;
+                    watchCurvaAtual = null;
+                    if (forcarReload && !watchUsuarioUsaRelogio) {
+                        const qAny = query(collection(db, 'sessoes_relogio'), where('usuario', '==', usuarioAtivo));
+                        const snapAny = await getDocs(qAny).catch(() => null);
+                        if (snapAny && !snapAny.empty) watchUsuarioUsaRelogio = true;
+                    }
+                }
+            } catch (err) {
+                console.warn('Aviso ao carregar sessões do relógio:', err);
+            }
+
+            atualizarTodosCardsTelemetriaTela4();
+            renderizarCardRelogioTela4();
+        }
+
+        function coletarMarcosExerciciosParaGraficoFC() {
+            if (!watchCurvaAtual || !Array.isArray(watchCurvaAtual.pontos) || watchCurvaAtual.pontos.length === 0) {
+                return [];
+            }
+
+            const { inicioMs, fimMs, pontos } = watchCurvaAtual;
+            const marcos = [];
+
+            execContainer.querySelectorAll('.carousel-card').forEach(card => {
+                const nomeEx = card.dataset.exerciseName || card.querySelector('.exec-card-title')?.textContent?.trim() || '';
+                const regIso = card.dataset.registradoEm;
+                if (!nomeEx || !regIso) return;
+
+                const regMs = new Date(regIso).getTime();
+                if (!Number.isFinite(regMs) || regMs < (inicioMs - 300000) || regMs > (fimMs + 600000)) return;
+
+                const sec = Math.max(0, Math.round((regMs - inicioMs) / 1000));
+                const maisProxima = pontos.reduce((melhor, atual) =>
+                    Math.abs(atual.sec - sec) < Math.abs(melhor.sec - sec) ? atual : melhor
+                , pontos[0]);
+
+                const seriesResumo = [];
+                card.querySelectorAll('.exec-set-row').forEach(row => {
+                    const label = (row.getAttribute('data-serie') || '').trim();
+                    if (label.toLowerCase() === 'reconhecimento') return;
+                    const kg = row.querySelector('.select-kg')?.dataset.value || '0';
+                    const reps = row.querySelector('.select-reps')?.dataset.value || '0';
+                    seriesResumo.push(`${kg}kg×${reps}`);
+                });
+
+                const tel = calcularTelemetriaCardTela4(card);
+                marcos.push({
+                    x: sec,
+                    y: maisProxima.bpm,
+                    exercicio: nomeEx,
+                    hora: formatarHoraMinutoIso(regIso),
+                    tempoTreino: formatarDuracaoRelogioSeg(sec),
+                    seriesTxt: seriesResumo.join(' | ') || 'Sem séries válidas',
+                    picoBpm: tel?.picoBpm ?? maisProxima.bpm,
+                    descansoMedio: tel?.duracaoMediaEntreSeriesSeg ? formatarDuracaoRelogioSeg(tel.duracaoMediaEntreSeriesSeg) : null
+                });
+            });
+
+            return marcos.sort((a, b) => a.x - b.x);
+        }
+
+        function renderizarGraficoInterativoFCTela4() {
+            const canvas = document.getElementById('chart-exec-fc');
+            if (!canvas) return;
+
+            if (watchChartFCTela4) {
+                watchChartFCTela4.destroy();
+                watchChartFCTela4 = null;
+            }
+
+            if (!watchCurvaAtual || !Array.isArray(watchCurvaAtual.pontos) || watchCurvaAtual.pontos.length === 0) {
+                return;
+            }
+
+            const { inicioMs, pontos } = watchCurvaAtual;
+            const pontosLinha = pontos.map(p => ({ x: p.sec, y: p.bpm }));
+            const marcos = coletarMarcosExerciciosParaGraficoFC();
+
+            const corPorBpm = (bpm) => {
+                if (bpm >= 160) return '#ef4444';
+                if (bpm >= 135) return '#f59e0b';
+                if (bpm >= 115) return '#10b981';
+                return '#60a5fa';
+            };
+
+            watchChartFCTela4 = new Chart(canvas, {
+                type: 'line',
+                data: {
+                    datasets: [
+                        {
+                            label: 'FC (bpm)',
+                            data: pontosLinha,
+                            borderWidth: 2.2,
+                            tension: 0.25,
+                            fill: true,
+                            backgroundColor: 'rgba(16, 185, 129, 0.10)',
+                            pointRadius: 0,
+                            pointHoverRadius: 5,
+                            pointHitRadius: 16,
+                            segment: {
+                                borderColor: ctx => corPorBpm(ctx.p1.parsed.y)
+                            }
+                        },
+                        {
+                            label: 'Exercícios anotados',
+                            data: marcos,
+                            showLine: false,
+                            pointRadius: 6,
+                            pointHoverRadius: 8,
+                            pointHitRadius: 18,
+                            pointBackgroundColor: '#bb86fc',
+                            pointBorderColor: '#ffffff',
+                            pointBorderWidth: 1.5
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: { mode: 'nearest', intersect: false },
+                    plugins: {
+                        legend: { display: false },
+                        datalabels: { display: false },
+                        tooltip: {
+                            backgroundColor: '#121212',
+                            borderColor: '#bb86fc',
+                            borderWidth: 1,
+                            titleColor: '#bb86fc',
+                            bodyColor: '#e0e0e0',
+                            padding: 10,
+                            displayColors: false,
+                            callbacks: {
+                                title: (items) => {
+                                    const raw = items[0]?.raw;
+                                    if (!raw) return '';
+                                    if (raw.exercicio) {
+                                        return `${raw.exercicio} (${raw.hora} • ${raw.tempoTreino})`;
+                                    }
+                                    const sec = Number(raw.x) || 0;
+                                    const horaPonto = formatarHoraMinutoIso(new Date(inicioMs + sec * 1000).toISOString());
+                                    return `${horaPonto} • ${formatarDuracaoRelogioSeg(sec)} de treino`;
+                                },
+                                label: (ctx) => {
+                                    const raw = ctx.raw;
+                                    if (raw?.exercicio) {
+                                        const linhas = [
+                                            `Séries: ${raw.seriesTxt}`,
+                                            `Batimento ao anotar: ${raw.y} bpm (Pico: ${raw.picoBpm} bpm)`
+                                        ];
+                                        if (raw.descansoMedio) {
+                                            linhas.push(`Descanso médio entre séries: ${raw.descansoMedio}`);
+                                        }
+                                        return linhas;
+                                    }
+                                    return `Batimento: ${raw.y} bpm`;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            type: 'linear',
+                            grid: { color: 'rgba(255,255,255,0.06)' },
+                            ticks: {
+                                color: '#a0a0a0',
+                                maxTicksLimit: 5,
+                                font: { size: 10 },
+                                callback: (val) => {
+                                    const s = Math.round(Number(val) || 0);
+                                    const m = Math.floor(s / 60);
+                                    const r = s % 60;
+                                    return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
+                                }
+                            }
+                        },
+                        y: {
+                            grid: { color: 'rgba(255,255,255,0.06)' },
+                            ticks: {
+                                color: '#a0a0a0',
+                                maxTicksLimit: 4,
+                                font: { size: 10 }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        function renderizarCardRelogioTela4() {
+            if (!execWatchCardEl) return;
+
+            if (watchChartFCTela4) {
+                watchChartFCTela4.destroy();
+                watchChartFCTela4 = null;
+            }
+
+            if (watchSessoesDia.length === 0) {
+                // Para quem não usa relógio, permanece oculto; para quem usa, exibe botão rápido de sincronizar
+                if (!watchUsuarioUsaRelogio && typeof window.TrackerSincronizarTreinosHC !== 'function') {
+                    execWatchCardEl.className = 'exec-watch-card';
+                    execWatchCardEl.innerHTML = '';
+                    return;
+                }
+
+                execWatchCardEl.className = 'exec-watch-card visible is-empty-watch';
+                execWatchCardEl.innerHTML = `
+                    <div class="watch-empty-bar">
+                        <span>⌚ Nenhuma sessão do relógio vinculada a esta data.</span>
+                        <button type="button" id="btn-sync-watch-t4" class="watch-mini-btn">↻ Sincronizar</button>
+                    </div>
+                `;
+                document.getElementById('btn-sync-watch-t4')?.addEventListener('click', acionarSincronizacaoRelogioTela4);
+                return;
+            }
+
+            const sessao = watchSessoesDia.find(s => s.hcSessionId === watchSessaoSelecionadaId) || watchSessoesDia[0];
+            const horaIni = formatarHoraMinutoIso(sessao.inicioIso);
+            const horaFim = formatarHoraMinutoIso(sessao.fimIso);
+            const duracaoTxt = formatarDuracaoRelogioSeg(sessao.duracaoSeg);
+            const kcalVal = sessao.caloriasAtivas ?? sessao.caloriasTotais;
+            const kcalTxt = kcalVal ? `${Math.round(kcalVal)} kcal` : '--';
+            const fcMedTxt = sessao.fcMedia ? `${Math.round(sessao.fcMedia)} bpm` : '--';
+            const fcMaxTxt = sessao.fcMax ? `${Math.round(sessao.fcMax)} bpm` : '--';
+            const temCurva = Boolean(watchCurvaAtual && watchCurvaAtual.pontos?.length > 0);
+
+            const seletorSessaoHtml = watchSessoesDia.length > 1
+                ? `<select id="select-watch-session-t4" class="watch-session-picker">
+                    ${watchSessoesDia.map(s => `
+                        <option value="${s.hcSessionId}" ${s.hcSessionId === sessao.hcSessionId ? 'selected' : ''}>
+                            ${s.tituloAtividade || 'Treino'} (${formatarHoraMinutoIso(s.inicioIso)})
+                        </option>
+                    `).join('')}
+                   </select>`
+                : '';
+
+            execWatchCardEl.className = 'exec-watch-card visible';
+            execWatchCardEl.innerHTML = `
+                <div class="watch-top-row">
+                    <div class="watch-title-group">
+                        <span class="watch-badge">⌚ ${sessao.tituloAtividade || 'Aparelhos musculação'}</span>
+                        <span class="watch-time-range">${horaIni} – ${horaFim}</span>
+                    </div>
+                    <div class="watch-actions-row">
+                        ${seletorSessaoHtml}
+                        ${temCurva ? `<button type="button" id="btn-toggle-watch-chart" class="watch-mini-btn ${watchChartAberto ? 'active' : ''}">${watchChartAberto ? 'Ocultar FC ▴' : 'Curva FC ▾'}</button>` : ''}
+                        <button type="button" id="btn-sync-watch-t4" class="watch-mini-btn" title="Sincronizar relógio">↻</button>
+                    </div>
+                </div>
+
+                <div class="watch-kpi-grid">
+                    <div class="watch-kpi-box">
+                        <span class="watch-kpi-val">${duracaoTxt}</span>
+                        <span class="watch-kpi-lbl">Duração</span>
+                    </div>
+                    <div class="watch-kpi-box">
+                        <span class="watch-kpi-val">${kcalTxt}</span>
+                        <span class="watch-kpi-lbl">Calorias</span>
+                    </div>
+                    <div class="watch-kpi-box">
+                        <span class="watch-kpi-val">${fcMedTxt}</span>
+                        <span class="watch-kpi-lbl">FC Média</span>
+                    </div>
+                    <div class="watch-kpi-box">
+                        <span class="watch-kpi-val">${fcMaxTxt}</span>
+                        <span class="watch-kpi-lbl">FC Máx</span>
+                    </div>
+                </div>
+
+                ${temCurva ? `
+                    <div id="watch-chart-panel" class="watch-chart-panel ${watchChartAberto ? 'open' : ''}">
+                        <div class="watch-chart-wrap">
+                            <canvas id="chart-exec-fc"></canvas>
+                        </div>
+                        <div class="watch-chart-hint">Toque na linha ou nos pontos roxos para ver horário, séries e BPM.</div>
+                    </div>
+                ` : ''}
+            `;
+
+            document.getElementById('btn-sync-watch-t4')?.addEventListener('click', acionarSincronizacaoRelogioTela4);
+
+            document.getElementById('select-watch-session-t4')?.addEventListener('change', async (ev) => {
+                watchSessaoSelecionadaId = ev.target.value;
+                const nova = watchSessoesDia.find(s => s.hcSessionId === watchSessaoSelecionadaId);
+                await carregarCurvaFCSessaoSelecionada(nova);
+                atualizarTodosCardsTelemetriaTela4();
+                renderizarCardRelogioTela4();
+            });
+
+            document.getElementById('btn-toggle-watch-chart')?.addEventListener('click', () => {
+                watchChartAberto = !watchChartAberto;
+                renderizarCardRelogioTela4();
+            });
+
+            if (temCurva && watchChartAberto) {
+                requestAnimationFrame(() => renderizarGraficoInterativoFCTela4());
+            }
+        }
+
+        async function acionarSincronizacaoRelogioTela4() {
+            const btn = document.getElementById('btn-sync-watch-t4');
+            if (btn) btn.disabled = true;
+            try {
+                if (typeof window.TrackerSincronizarTreinosHC === 'function') {
+                    await window.TrackerSincronizarTreinosHC(dateInput.value);
+                }
+                await carregarSessaoRelogioTela4(dateInput.value, true);
+                showToast(watchSessoesDia.length > 0 ? 'Dados do relógio atualizados!' : 'Nenhuma sessão encontrada nesta data.');
+            } catch (err) {
+                console.error('Erro ao sincronizar relógio na Tela 4:', err);
+                showToast('Não foi possível sincronizar o relógio agora.');
+            } finally {
+                if (btn) btn.disabled = false;
+            }
+        }
         // =========================================================================
         // MOTOR DE AJUSTE TÁTICO — TELA 4 (SONO + CHECK-IN + MM 3 + FILTRO ARTICULAR)
         // =========================================================================
@@ -15406,6 +16214,33 @@
         document.getElementById('btn-reset-global-filter')?.addEventListener('click', () => {
             setTimeout(renderizarGrafico8Sono, 0);
         });
+        // Ponte de leitura de treinos + FC do Health Connect (chamada pelo botão ↻ da Tela 4)
+        window.TrackerSincronizarTreinosHC = async function(dataAlvoIso) {
+            // 1. Define a janela de busca (dia selecionado com margem de 6h antes/depois para não cortar treinos noturnos)
+            const baseDate = dataAlvoIso ? new Date(`${dataAlvoIso}T00:00:00`) : new Date();
+            const inicioBusca = new Date(baseDate.getTime() - 6 * 60 * 60 * 1000).toISOString();
+            const fimBusca = new Date(baseDate.getTime() + 30 * 60 * 60 * 1000).toISOString();
+
+            // 2. Consulta as sessões de exercício no seu plugin do Health Connect
+            // (adapte esta linha para o mesmo plugin/método que você já usa no sono-hc-box)
+            const sessoesHC = await lerSessoesExercicioDoHealthConnect(inicioBusca, fimBusca);
+
+            // 3. Para cada treino encontrado no relógio, lê os batimentos do intervalo e salva no Tracker
+            for (const session of sessoesHC) {
+                const amostrasFC = await lerBatimentosDoHealthConnect(session.startTime, session.endTime);
+
+                await window.TrackerSalvarSessaoRelogioHC({
+                    hcSessionId: session.id,
+                    inicioIso: session.startTime,
+                    fimIso: session.endTime,
+                    tituloAtividade: session.title || 'Aparelhos musculação',
+                    tipoExercicio: session.exerciseType || 'STRENGTH_TRAINING',
+                    caloriasAtivas: session.activeCalories ?? null,
+                    caloriasTotais: session.totalCalories ?? null,
+                    amostrasFC: amostrasFC // Array [{ time, beatsPerMinute }]
+                });
+            }
+        };
     </script>
 <script type="module" src="./health.js"></script>
 </body>
