@@ -2451,12 +2451,23 @@
             opacity: 0.6;
         }
         .home-week-grid {
-            display: grid;
-            grid-template-columns: repeat(7, minmax(0, 1fr));
+            display: flex;
+            flex-wrap: nowrap;
+            overflow-x: auto;
             gap: 6px;
             width: 100%;
+            padding: 3px 0 4px 0;
+            scroll-snap-type: x proximity;
+            -webkit-overflow-scrolling: touch;
+            scrollbar-width: none;
+            touch-action: pan-x;
+        }
+        .home-week-grid::-webkit-scrollbar {
+            display: none;
         }
         .home-day-col {
+            flex: 0 0 calc((100% - 36px) / 7);
+            scroll-snap-align: center;
             display: flex;
             flex-direction: column;
             align-items: center;
@@ -2528,6 +2539,23 @@
         .home-day-status.status-done { color: #4ade80; }
         .home-day-status.status-missed { color: #ef4444; }
         .home-day-status.status-off { color: var(--text-secondary); }
+        .home-month-summary {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            margin-top: 2px;
+            font-size: 0.82rem;
+            font-weight: 700;
+            color: var(--text-secondary);
+            letter-spacing: 0.3px;
+        }
+        .home-month-summary .count-done {
+            color: #4ade80;
+        }
+        .home-month-summary .count-missed {
+            color: #ef4444;
+        }
 
         .home-section-divider {
             width: 72%;
@@ -3044,6 +3072,7 @@
             <div class="home-readiness-title">Disposição pra hoje</div>
             <div id="home-months-row" class="home-months-row"></div>
             <div id="home-week-grid" class="home-week-grid"></div>
+            <div id="home-month-summary" class="home-month-summary"></div>
         </section>
 
         <hr class="home-section-divider">     
@@ -4157,13 +4186,10 @@
 
             // 4) Volta entre as telas internas do app
             if (screens.s4.classList.contains('active')) {
-                modoTrocarRotinaFixa = false;
-                carregarRotinasDoFirebase();
                 switchScreen(screens.s3);
                 return true;
             }
             if (screens.s3.classList.contains('active') || screens.s5.classList.contains('active')) {
-                modoTrocarRotinaFixa = false;
                 switchScreen(screens.s1);
                 return true;
             }
@@ -4330,6 +4356,20 @@
                 rotinaFixaAtual = null;
                 atualizarCabecalhoUsuario("");
                 atualizarChipRotinaHome();
+                inputLoginUser.value = "";
+                inputLoginPass.value = "";
+                resetarEstadoTela2();
+                switchScreen(screens.s0);
+            } catch(error) {
+                showToast("Erro ao sair.");
+            }
+        });
+
+        document.getElementById('btn-logout').addEventListener('click', async () => {
+            try {
+                await signOut(auth);
+                usuarioAtivo = "";
+                usuarioEmail = "";
                 inputLoginUser.value = "";
                 inputLoginPass.value = "";
                 resetarEstadoTela2();
@@ -5324,9 +5364,10 @@
             }
         }
 
-        // --- TELA 1: FAIXA DE 7 DIAS ("DISPOSIÇÃO PRA HOJE") ---
+        // --- TELA 1: CARROSSEL DE DATAS ("DISPOSIÇÃO PRA HOJE") E CONTAGEM MENSAL ---
         const homeMonthsRow = document.getElementById('home-months-row');
         const homeWeekGrid = document.getElementById('home-week-grid');
+        const homeMonthSummary = document.getElementById('home-month-summary');
 
         const HOME_DIAS_SEMANA_CHAVE = ['DOMINGO', 'SEGUNDA', 'TERÇA', 'QUARTA', 'QUINTA', 'SEXTA', 'SÁBADO'];
         const HOME_DIAS_SEMANA_ABREV = ['DOM.', 'SEG.', 'TER.', 'QUA.', 'QUI.', 'SEX.', 'SÁB.'];
@@ -5336,6 +5377,7 @@
         ];
 
         let homeReadinessSeq = 0;
+        let homeCarouselScrollRaf = null;
 
         function formatarIsoLocalHome(dateObj) {
             const ano = dateObj.getFullYear();
@@ -5344,12 +5386,12 @@
             return `${ano}-${mes}-${dia}`;
         }
 
-        function obterJanela7DiasHome() {
+        function obterJanelaCarrosselHome(diasAntes = 35, diasDepois = 35) {
             const base = new Date();
             base.setHours(12, 0, 0, 0);
             const dias = [];
 
-            for (let offset = -3; offset <= 3; offset++) {
+            for (let offset = -diasAntes; offset <= diasDepois; offset++) {
                 const dt = new Date(base.getFullYear(), base.getMonth(), base.getDate() + offset);
                 dias.push({
                     offset,
@@ -5362,6 +5404,50 @@
             }
             return dias;
         }
+
+        function atingiuMetaTreinoHome(resumoTreino) {
+            return Boolean(
+                resumoTreino &&
+                resumoTreino.exercicios.size >= 3 &&
+                resumoTreino.series >= 6 &&
+                resumoTreino.reps >= 36
+            );
+        }
+
+        function atualizarCabecalhoMesesVisiveisHome() {
+            if (!homeMonthsRow || !homeWeekGrid) return;
+            const cols = Array.from(homeWeekGrid.querySelectorAll('.home-day-col'));
+            if (cols.length === 0) return;
+
+            const leftVisivel = homeWeekGrid.scrollLeft;
+            const rightVisivel = leftVisivel + homeWeekGrid.clientWidth;
+            const mesesVisiveis = [];
+
+            cols.forEach(col => {
+                const colLeft = col.offsetLeft;
+                const colRight = colLeft + col.offsetWidth;
+                if (colRight > leftVisivel + 6 && colLeft < rightVisivel - 6) {
+                    const mes = col.dataset.mes;
+                    if (mes && !mesesVisiveis.includes(mes)) {
+                        mesesVisiveis.push(mes);
+                    }
+                }
+            });
+
+            if (mesesVisiveis.length > 0) {
+                homeMonthsRow.innerHTML = mesesVisiveis
+                    .map(m => `<span>${m}</span>`)
+                    .join('<span class="home-months-divider"></span>');
+            }
+        }
+
+        homeWeekGrid?.addEventListener('scroll', () => {
+            if (homeCarouselScrollRaf) return;
+            homeCarouselScrollRaf = requestAnimationFrame(() => {
+                homeCarouselScrollRaf = null;
+                atualizarCabecalhoMesesVisiveisHome();
+            });
+        }, { passive: true });
 
         function classificarDisposicaoPeloSonoHome(regSono) {
             if (!regSono) return '';
@@ -5389,17 +5475,15 @@
             if (!homeMonthsRow || !homeWeekGrid || !usuarioAtivo) return;
             const seqAtual = ++homeReadinessSeq;
 
-            const janela = obterJanela7DiasHome();
+            const janela = obterJanelaCarrosselHome(35, 35);
             const datasSet = new Set(janela.map(d => d.iso));
 
-            // Cabeçalho de meses (com divisor vertical automático ao virar o mês)
-            const mesesUnicos = [];
-            janela.forEach(d => {
-                if (!mesesUnicos.includes(d.mesNome)) mesesUnicos.push(d.mesNome);
-            });
-            homeMonthsRow.innerHTML = mesesUnicos
-                .map(m => `<span>${m}</span>`)
-                .join('<span class="home-months-divider"></span>');
+            const hojeRef = new Date();
+            hojeRef.setHours(12, 0, 0, 0);
+            const anoAtual = hojeRef.getFullYear();
+            const mesAtual = hojeRef.getMonth();
+            const hojeIso = formatarIsoLocalHome(hojeRef);
+            const prefixoMesAtual = `${anoAtual}-${String(mesAtual + 1).padStart(2, '0')}-`;
 
             // Garante rotina fixa carregada para identificar dias Off
             if (!rotinaFixaAtual && rotinasCacheUid !== usuarioAtivo) {
@@ -5414,7 +5498,7 @@
             }
             const temRotinaFixa = Boolean(rotinaFixaAtual && diasProgramadosSet.size > 0);
 
-            // Busca treinos executados e registros de sono da janela (com cache offline)
+            // Busca treinos executados (carrossel + mês atual) e registros de sono da janela
             const treinosPorDia = new Map();
             const sonoPorDia = new Map();
 
@@ -5432,7 +5516,9 @@
                 if (snapTreinos) {
                     snapTreinos.forEach(docSnap => {
                         const data = docSnap.data();
-                        if (!datasSet.has(data.dataExecucao) || !Array.isArray(data.series)) return;
+                        const dataIso = data.dataExecucao || '';
+                        const noEscopo = datasSet.has(dataIso) || dataIso.startsWith(prefixoMesAtual);
+                        if (!noEscopo || !Array.isArray(data.series)) return;
 
                         const validas = data.series.filter(s => {
                             if (!s) return false;
@@ -5442,15 +5528,15 @@
                         });
                         if (validas.length === 0) return;
 
-                        if (!treinosPorDia.has(data.dataExecucao)) {
-                            treinosPorDia.set(data.dataExecucao, {
+                        if (!treinosPorDia.has(dataIso)) {
+                            treinosPorDia.set(dataIso, {
                                 exercicios: new Set(),
                                 series: 0,
                                 reps: 0
                             });
                         }
 
-                        const acc = treinosPorDia.get(data.dataExecucao);
+                        const acc = treinosPorDia.get(dataIso);
                         const nomeEx = normalizarTexto(data.exercicio || docSnap.id);
                         if (nomeEx) acc.exercicios.add(nomeEx);
                         acc.series += validas.length;
@@ -5483,17 +5569,10 @@
 
             if (seqAtual !== homeReadinessSeq) return;
 
-            // Renderiza as 7 colunas
+            // Renderiza todas as colunas do carrossel
             homeWeekGrid.innerHTML = '';
             janela.forEach(d => {
-                const resumoTreino = treinosPorDia.get(d.iso);
-                const treinou = Boolean(
-                    resumoTreino &&
-                    resumoTreino.exercicios.size >= 3 &&
-                    resumoTreino.series >= 6 &&
-                    resumoTreino.reps >= 36
-                );
-
+                const treinou = atingiuMetaTreinoHome(treinosPorDia.get(d.iso));
                 const isDiaOff = temRotinaFixa && !diasProgramadosSet.has(d.dowChave);
                 const mostrarOff = isDiaOff && !treinou;
 
@@ -5505,8 +5584,10 @@
                 let statusHtml = '';
                 if (treinou) {
                     statusHtml = '<span class="home-day-status status-done" title="Treino concluído">✓</span>';
+                } else if (isDiaOff) {
+                    statusHtml = '<span class="home-day-status status-off" title="Dia Off">—</span>';
                 } else if (d.offset < 0) {
-                    if (!temRotinaFixa || isDiaOff) {
+                    if (!temRotinaFixa) {
                         statusHtml = '<span class="home-day-status status-off" title="Dia Off">—</span>';
                     } else {
                         statusHtml = '<span class="home-day-status status-missed" title="Treino não concluído">✗</span>';
@@ -5517,6 +5598,7 @@
 
                 const col = document.createElement('div');
                 col.className = `home-day-col${d.offset === 0 ? ' is-today' : ''}`;
+                col.dataset.mes = d.mesNome;
                 col.innerHTML = `
                     <span class="home-day-dow">${d.dowLabel}</span>
                     <div class="home-day-pill${moodClass ? ' ' + moodClass : ''}">
@@ -5527,6 +5609,43 @@
                 `;
                 homeWeekGrid.appendChild(col);
             });
+
+            // Centraliza o carrossel em HOJE e sincroniza os meses visíveis no topo
+            requestAnimationFrame(() => {
+                const todayCol = homeWeekGrid.querySelector('.home-day-col.is-today');
+                if (todayCol) {
+                    const destino = todayCol.offsetLeft - (homeWeekGrid.clientWidth - todayCol.clientWidth) / 2;
+                    homeWeekGrid.scrollLeft = Math.max(0, destino);
+                }
+                atualizarCabecalhoMesesVisiveisHome();
+            });
+
+            // Contagem simples do mês atual (zera automaticamente ao virar o mês)
+            if (homeMonthSummary) {
+                const totalDiasMes = new Date(anoAtual, mesAtual + 1, 0).getDate();
+                let totalCheck = 0;
+                let totalMissed = 0;
+
+                for (let dia = 1; dia <= totalDiasMes; dia++) {
+                    const dtMes = new Date(anoAtual, mesAtual, dia);
+                    const isoMes = formatarIsoLocalHome(dtMes);
+                    const dowChaveMes = normalizarTexto(HOME_DIAS_SEMANA_CHAVE[dtMes.getDay()]);
+                    const treinouDia = atingiuMetaTreinoHome(treinosPorDia.get(isoMes));
+                    const isOffDia = temRotinaFixa && !diasProgramadosSet.has(dowChaveMes);
+
+                    if (treinouDia) {
+                        totalCheck++;
+                    } else if (isoMes < hojeIso && temRotinaFixa && !isOffDia) {
+                        totalMissed++;
+                    }
+                }
+
+                homeMonthSummary.innerHTML = `
+                    <span class="count-done">✓: ${totalCheck}</span>
+                    <span>-</span>
+                    <span class="count-missed">✗: ${totalMissed}</span>
+                `;
+            }
         }
         // --- TELA 4: EXECUÇÃO E HISTÓRICO DO DIA ---
         const dayRefHeader = document.getElementById('exec-day-ref');
