@@ -2941,6 +2941,429 @@
             border-left-color: #60a5fa;
             color: #bfdbfe;
         }
+        /* =========================================================
+           MÓDULO SEMÁFORO PROSPECTIVO + HEATMAP SEMANAL (HOME)
+           ========================================================= */
+        .recup-home-card {
+            width: 100%;
+            background: var(--surface-color);
+            border: 1px solid var(--border-color);
+            border-radius: var(--border-radius);
+            padding: 14px 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .recup-home-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .recup-home-title-wrap {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+        .recup-home-title {
+            font-size: 0.9rem;
+            font-weight: 700;
+            color: var(--accent-color);
+            text-transform: uppercase;
+            letter-spacing: 0.7px;
+        }
+        .recup-counts-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            font-size: 0.74rem;
+            font-weight: 700;
+            color: var(--text-secondary);
+        }
+        .recup-count-item {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .recup-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            flex-shrink: 0;
+            display: inline-block;
+        }
+        .recup-dot.st-recuperado { background: #10b981; }
+        .recup-dot.st-em_recuperacao { background: #f59e0b; }
+        .recup-dot.st-sobrecarregado { background: #ef4444; }
+
+        .recup-toggle-btn {
+            background: rgba(187, 134, 252, 0.12);
+            border: 1px solid rgba(187, 134, 252, 0.42);
+            color: var(--accent-color);
+            padding: 6px 11px;
+            border-radius: 999px;
+            font-size: 0.74rem;
+            font-weight: 700;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: background-color 0.18s ease, color 0.18s ease;
+        }
+        .recup-toggle-btn:hover {
+            background: rgba(187, 134, 252, 0.22);
+        }
+
+        /* Alertas em linguagem natural */
+        .recup-alerts-box {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        .recup-alert-line {
+            font-size: 0.77rem;
+            line-height: 1.4;
+            padding: 7px 10px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            border-left-width: 3px;
+            background: var(--bg-color);
+            color: var(--text-primary);
+        }
+        .recup-alert-line.al-ok {
+            background: rgba(16, 185, 129, 0.09);
+            border-color: rgba(16, 185, 129, 0.30);
+            border-left-color: #10b981;
+            color: #a7f3d0;
+        }
+        .recup-alert-line.al-warn {
+            background: rgba(245, 158, 11, 0.10);
+            border-color: rgba(245, 158, 11, 0.35);
+            border-left-color: #f59e0b;
+            color: #fde68a;
+        }
+        .recup-alert-line.al-danger {
+            background: rgba(239, 68, 68, 0.12);
+            border-color: rgba(239, 68, 68, 0.42);
+            border-left-color: #ef4444;
+            color: #fecaca;
+        }
+
+        /* Mini-barras duplas (Fadiga residual + Estímulo de hoje) */
+        .recup-today-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .recup-today-row {
+            display: grid;
+            grid-template-columns: minmax(86px, 1.1fr) 1.4fr auto;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.78rem;
+        }
+        .recup-today-name {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            color: var(--text-primary);
+            font-weight: 600;
+            min-width: 0;
+        }
+        .recup-today-name span:last-child {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .recup-dual-track {
+            height: 8px;
+            background: var(--bg-color);
+            border: 1px solid #2a2a2a;
+            border-radius: 999px;
+            overflow: hidden;
+            display: flex;
+            align-items: stretch;
+        }
+        .recup-bar-residuo {
+            height: 100%;
+            transition: width 0.25s ease;
+        }
+        .recup-bar-residuo.st-recuperado { background: #10b981; }
+        .recup-bar-residuo.st-em_recuperacao { background: #f59e0b; }
+        .recup-bar-residuo.st-sobrecarregado { background: #ef4444; }
+        .recup-bar-est {
+            height: 100%;
+            background: rgba(3, 218, 198, 0.65);
+            transition: width 0.25s ease;
+        }
+        .recup-bar-est.is-previsto {
+            background: repeating-linear-gradient(
+                -45deg,
+                rgba(3, 218, 198, 0.45),
+                rgba(3, 218, 198, 0.45) 4px,
+                rgba(3, 218, 198, 0.14) 4px,
+                rgba(3, 218, 198, 0.14) 8px
+            );
+        }
+        .recup-today-meta {
+            font-size: 0.72rem;
+            font-weight: 700;
+            color: var(--text-secondary);
+            white-space: nowrap;
+            text-align: right;
+        }
+        .recup-today-meta strong {
+            color: var(--secondary-accent);
+        }
+
+        /* Painel Expansível do Heatmap Semanal */
+        .recup-heatmap-panel {
+            display: none;
+            flex-direction: column;
+            gap: 10px;
+            padding-top: 10px;
+            border-top: 1px solid var(--border-color);
+            animation: fadeIn 0.2s ease;
+        }
+        .recup-heatmap-panel.open {
+            display: flex;
+        }
+        .recup-hm-sub {
+            font-size: 0.74rem;
+            color: var(--text-secondary);
+            line-height: 1.4;
+        }
+        .recup-filter-bar {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 4px;
+            background: var(--bg-color);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 3px;
+        }
+        .recup-filter-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-secondary);
+            padding: 6px 4px;
+            border-radius: 6px;
+            font-size: 0.74rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background-color 0.16s ease, color 0.16s ease;
+        }
+        .recup-filter-btn.active {
+            background: var(--accent-color);
+            color: #000000;
+        }
+        .recup-hm-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            width: 100%;
+        }
+        .recup-hm-row {
+            display: grid;
+            grid-template-columns: minmax(78px, 1.25fr) repeat(7, minmax(0, 1fr));
+            gap: 4px;
+            align-items: center;
+        }
+        .recup-hm-header {
+            padding-bottom: 4px;
+        }
+        .recup-hm-dow {
+            text-align: center;
+            font-size: 0.65rem;
+            font-weight: 700;
+            color: var(--text-secondary);
+            letter-spacing: 0.3px;
+        }
+        .recup-hm-dow.is-today {
+            color: var(--accent-color);
+            font-weight: 800;
+        }
+        .recup-hm-group-sep {
+            font-size: 0.65rem;
+            font-weight: 800;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            padding: 6px 2px 2px 2px;
+            border-bottom: 1px dashed #2b2b2b;
+            margin-bottom: 2px;
+        }
+        .recup-hm-muscle {
+            font-size: 0.74rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            padding-right: 4px;
+        }
+        .recup-hm-cell {
+            position: relative;
+            height: 30px;
+            border-radius: 6px;
+            border: 1px solid #2b2b2b;
+            background: #171717;
+            color: var(--text-secondary);
+            font-size: 0.64rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            padding: 0;
+            transition: transform 0.1s ease, border-color 0.15s ease;
+            user-select: none;
+        }
+        .recup-hm-cell:active {
+            transform: scale(0.95);
+        }
+        .recup-hm-cell.is-today-col {
+            box-shadow: inset 0 0 0 1px rgba(187, 134, 252, 0.45);
+        }
+        .recup-hm-cell.is-selected {
+            outline: 2px solid var(--accent-color);
+            outline-offset: 1px;
+            z-index: 2;
+        }
+        .recup-hm-cell .cell-dot {
+            position: absolute;
+            top: 3px;
+            left: 3px;
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+        }
+        .recup-hm-cell .cell-dot.st-recuperado { background: #10b981; }
+        .recup-hm-cell .cell-dot.st-em_recuperacao { background: #f59e0b; }
+        .recup-hm-cell .cell-dot.st-sobrecarregado { background: #ef4444; }
+        .recup-hm-cell .cell-val {
+            padding-top: 3px;
+            letter-spacing: -0.2px;
+        }
+
+        /* Escala de dose (executado sólido) */
+        .recup-hm-cell.dose-leve {
+            background: rgba(3, 218, 198, 0.15);
+            border-color: rgba(3, 218, 198, 0.32);
+            color: #99f6e4;
+        }
+        .recup-hm-cell.dose-moderado {
+            background: rgba(3, 218, 198, 0.30);
+            border-color: rgba(3, 218, 198, 0.52);
+            color: #ccfbf1;
+        }
+        .recup-hm-cell.dose-alto {
+            background: rgba(3, 218, 198, 0.52);
+            border-color: rgba(3, 218, 198, 0.78);
+            color: #06211e;
+        }
+        .recup-hm-cell.dose-muito-alto {
+            background: rgba(3, 218, 198, 0.80);
+            border-color: #03dac6;
+            color: #041715;
+            font-weight: 800;
+        }
+
+        /* Modificador de dia previsto (translúcido + borda tracejada) */
+        .recup-hm-cell.is-previsto.dose-leve {
+            background: rgba(3, 218, 198, 0.07);
+            border: 1px dashed rgba(3, 218, 198, 0.45);
+            color: #7dd3c8;
+        }
+        .recup-hm-cell.is-previsto.dose-moderado {
+            background: rgba(3, 218, 198, 0.14);
+            border: 1px dashed rgba(3, 218, 198, 0.65);
+            color: #99f6e4;
+        }
+        .recup-hm-cell.is-previsto.dose-alto {
+            background: rgba(3, 218, 198, 0.24);
+            border: 1px dashed rgba(3, 218, 198, 0.85);
+            color: #ccfbf1;
+        }
+        .recup-hm-cell.is-previsto.dose-muito-alto {
+            background: rgba(3, 218, 198, 0.34);
+            border: 1px dashed #03dac6;
+            color: #e6fffa;
+        }
+
+        /* Caixa de detalhe ao tocar numa célula */
+        .recup-cell-detail {
+            display: none;
+            background: var(--bg-color);
+            border: 1px solid var(--accent-color);
+            border-radius: 8px;
+            padding: 10px 12px;
+            font-size: 0.76rem;
+            line-height: 1.45;
+            color: var(--text-primary);
+            flex-direction: column;
+            gap: 4px;
+        }
+        .recup-cell-detail.visible {
+            display: flex;
+        }
+        .recup-cell-detail-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            font-weight: 700;
+            color: var(--accent-color);
+        }
+        .recup-cell-detail-close {
+            background: transparent;
+            border: none;
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+            cursor: pointer;
+            padding: 0 4px;
+        }
+        .recup-cell-detail-muted {
+            color: var(--text-secondary);
+        }
+
+        /* Legenda do Heatmap */
+        .recup-hm-legend {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            padding-top: 6px;
+            border-top: 1px dashed #2b2b2b;
+            font-size: 0.7rem;
+            color: var(--text-secondary);
+        }
+        .recup-hm-legend-row {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 10px;
+        }
+        .recup-hm-legend-item {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .recup-swatch {
+            width: 11px;
+            height: 11px;
+            border-radius: 3px;
+            display: inline-block;
+        }
+        .recup-swatch.sw-leve { background: rgba(3, 218, 198, 0.18); border: 1px solid rgba(3, 218, 198, 0.35); }
+        .recup-swatch.sw-mod { background: rgba(3, 218, 198, 0.35); border: 1px solid rgba(3, 218, 198, 0.55); }
+        .recup-swatch.sw-alto { background: rgba(3, 218, 198, 0.58); border: 1px solid rgba(3, 218, 198, 0.80); }
+        .recup-swatch.sw-malto { background: rgba(3, 218, 198, 0.85); border: 1px solid #03dac6; }
+        .recup-swatch.sw-prev { background: rgba(3, 218, 198, 0.12); border: 1px dashed #03dac6; }
+        .recup-hm-foot {
+            font-size: 0.69rem;
+            color: var(--text-secondary);
+            line-height: 1.4;
+        }
     </style>
 </head>
 <body>
@@ -3468,6 +3891,56 @@
                 <button type="button" id="btn-checkin-detalhar" class="checkin-detail-link">Detalhar</button>
             </div>
         </div>
+        <section id="recup-home-card" class="recup-home-card" aria-label="Semáforo e mapa de calor de recuperação">
+            <div class="recup-home-top">
+                <div class="recup-home-title-wrap">
+                    <span class="recup-home-title">Recuperação de hoje</span>
+                    <div id="recup-counts-row" class="recup-counts-row">
+                        <span class="recup-count-item">Calculando...</span>
+                    </div>
+                </div>
+                <button type="button" id="btn-toggle-heatmap" class="recup-toggle-btn" aria-expanded="false">
+                    Ver mapa semanal ▾
+                </button>
+            </div>
+
+            <div id="recup-alerts-box" class="recup-alerts-box"></div>
+            <div id="recup-today-list" class="recup-today-list"></div>
+
+            <div id="recup-heatmap-panel" class="recup-heatmap-panel">
+                <p class="recup-hm-sub">
+                    <strong>Cor e número:</strong> séries fracionadas do dia (tracejado com <code>~</code> = previsto da rotina). <strong>Bolinha:</strong> como o músculo chega no início do dia.
+                </p>
+
+                <div id="recup-filter-bar" class="recup-filter-bar">
+                    <button type="button" class="recup-filter-btn active" data-bloco="todos">Todos</button>
+                    <button type="button" class="recup-filter-btn" data-bloco="superiores">Sup</button>
+                    <button type="button" class="recup-filter-btn" data-bloco="inferiores">Inf</button>
+                    <button type="button" class="recup-filter-btn" data-bloco="core">Core</button>
+                </div>
+
+                <div id="recup-hm-grid" class="recup-hm-grid"></div>
+                <div id="recup-cell-detail" class="recup-cell-detail"></div>
+
+                <div class="recup-hm-legend">
+                    <div class="recup-hm-legend-row">
+                        <span class="recup-hm-legend-item"><span class="recup-swatch sw-leve"></span>leve</span>
+                        <span class="recup-hm-legend-item"><span class="recup-swatch sw-mod"></span>moderado</span>
+                        <span class="recup-hm-legend-item"><span class="recup-swatch sw-alto"></span>alto</span>
+                        <span class="recup-hm-legend-item"><span class="recup-swatch sw-malto"></span>muito alto</span>
+                        <span class="recup-hm-legend-item"><span class="recup-swatch sw-prev"></span>previsto</span>
+                    </div>
+                    <div class="recup-hm-legend-row">
+                        <span class="recup-hm-legend-item"><span class="recup-dot st-recuperado"></span>recuperado</span>
+                        <span class="recup-hm-legend-item"><span class="recup-dot st-em_recuperacao"></span>em recuperação</span>
+                        <span class="recup-hm-legend-item"><span class="recup-dot st-sobrecarregado"></span>sobrecarregado</span>
+                    </div>
+                    <div class="recup-hm-foot">
+                        Janelas base de 24h a 72h proporcionais à dose do MME. Check-in, sono e dor articular ajustam a estimativa (DMT não gera bloqueio).
+                    </div>
+                </div>
+            </div>
+        </section>
         <div id="sono-home-card" class="sono-home-card">
             <div class="sono-home-header">
                 <span class="sono-home-title">Sono — Health Connect + SH_2</span>
@@ -6093,11 +6566,15 @@
                     }
                 }
 
-                homeMonthSummary.innerHTML = `
+               homeMonthSummary.innerHTML = `
                     <span class="count-done">✓: ${totalCheck}</span>
                     <span>-</span>
                     <span class="count-missed">✗: ${totalMissed}</span>
                 `;
+            }
+
+            if (typeof atualizarSemaforoHeatmapHome === 'function') {
+                atualizarSemaforoHeatmapHome();
             }
         }
         // =========================================================================
@@ -6273,6 +6750,9 @@
                         localStorage.setItem(obterChaveLocalCheckin(hojeIso), JSON.stringify(item));
                     } catch (_) { /* ignore */ }
                     atualizarCardCheckinHome(checkinHojeDados);
+                    if (typeof atualizarCheckinNoSemaforoHome === 'function') {
+                        atualizarCheckinNoSemaforoHome(hojeIso, checkinHojeDados);
+                    }
                 }
             } catch (err) {
                 console.warn('Aviso ao carregar check-in de hoje:', err);
@@ -6308,6 +6788,9 @@
             checkinHojeDados = payload;
             checkinCacheKey = docId;
             atualizarCardCheckinHome(payload);
+            if (typeof atualizarCheckinNoSemaforoHome === 'function') {
+                atualizarCheckinNoSemaforoHome(hojeIso, payload);
+            }
 
             try {
                 localStorage.setItem(obterChaveLocalCheckin(hojeIso), JSON.stringify(payload));
@@ -6383,6 +6866,788 @@
             btnRegistrarCheckin.disabled = false;
             btnRegistrarCheckin.textContent = 'Registrar check-in';
             switchScreen(screens.s1);
+        });
+        // =========================================================================
+        // MÓDULO 2.2: SEMÁFORO PROSPECTIVO + HEATMAP SEMANAL (OPÇÃO A)
+        // =========================================================================
+        const SEMAFORO_MACROGRUPOS = [
+            // Superiores (7)
+            { id: 'peitoral',    nome: 'Peitoral',    bloco: 'superiores', blocoLabel: 'Superiores' },
+            { id: 'costas',      nome: 'Costas',      bloco: 'superiores', blocoLabel: 'Superiores' },
+            { id: 'deltoides',   nome: 'Deltoides',   bloco: 'superiores', blocoLabel: 'Superiores' },
+            { id: 'trapezio',    nome: 'Trapézio',    bloco: 'superiores', blocoLabel: 'Superiores' },
+            { id: 'biceps',      nome: 'Bíceps',      bloco: 'superiores', blocoLabel: 'Superiores' },
+            { id: 'triceps',     nome: 'Tríceps',     bloco: 'superiores', blocoLabel: 'Superiores' },
+            { id: 'antebraco',   nome: 'Antebraço',   bloco: 'superiores', blocoLabel: 'Superiores' },
+            // Inferiores (4)
+            { id: 'quadriceps',  nome: 'Quadríceps',  bloco: 'inferiores', blocoLabel: 'Inferiores' },
+            { id: 'posteriores', nome: 'Posteriores', bloco: 'inferiores', blocoLabel: 'Inferiores' },
+            { id: 'gluteos',     nome: 'Glúteos',     bloco: 'inferiores', blocoLabel: 'Inferiores' },
+            { id: 'panturrilha', nome: 'Panturrilha', bloco: 'inferiores', blocoLabel: 'Inferiores' },
+            // Core (2 — sem oblíquos)
+            { id: 'lombar',      nome: 'Lombar',      bloco: 'core',       blocoLabel: 'Core' },
+            { id: 'abdomen',     nome: 'Abdômen',     bloco: 'core',       blocoLabel: 'Core' }
+        ];
+
+        const SEMAFORO_ARTICULACAO_PARA_MUSCULOS = {
+            ombro:     ['deltoides', 'peitoral', 'costas', 'triceps'],
+            cotovelo:  ['biceps', 'triceps', 'antebraco'],
+            punho:     ['biceps', 'triceps', 'antebraco'],
+            coluna:    ['lombar', 'costas', 'trapezio', 'abdomen'],
+            quadril:   ['gluteos', 'posteriores', 'quadriceps', 'lombar'],
+            joelho:    ['quadriceps', 'posteriores', 'panturrilha'],
+            tornozelo: ['panturrilha', 'quadriceps']
+        };
+
+        const SEMAFORO_LABELS_ARTICULACAO = {
+            ombro: 'Ombro',
+            cotovelo: 'Cotovelo',
+            punho: 'Punho',
+            coluna: 'Coluna',
+            quadril: 'Quadril',
+            joelho: 'Joelho',
+            tornozelo: 'Tornozelo'
+        };
+
+        const SEMAFORO_DIAS_CURTOS = ['DOM', 'SEG', 'TER', 'QUA', 'QUI', 'SEX', 'SÁB'];
+
+        const recupCountsRow = document.getElementById('recup-counts-row');
+        const recupAlertsBox = document.getElementById('recup-alerts-box');
+        const recupTodayList = document.getElementById('recup-today-list');
+        const recupHeatmapPanel = document.getElementById('recup-heatmap-panel');
+        const btnToggleHeatmap = document.getElementById('btn-toggle-heatmap');
+        const recupFilterBar = document.getElementById('recup-filter-bar');
+        const recupHmGrid = document.getElementById('recup-hm-grid');
+        const recupCellDetail = document.getElementById('recup-cell-detail');
+
+        let semaforoBlocoFiltro = 'todos';
+        let semaforoCelulaSelecionada = null; // { macroId, iso }
+        let semaforoCacheUid = '';
+        let semaforoTreinosRaw = [];
+        let semaforoSonoMap = new Map();
+        let semaforoCheckinMap = new Map();
+        let semaforoUltimoCalculo = null;
+        let semaforoSeq = 0;
+
+        function escaparHtmlSemaforo(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function mapearMacrogrupoSemaforo(nomeMusculo) {
+            const norm = normalizarParaClassificacao(nomeMusculo);
+            if (!norm) return null;
+
+            // Diretriz de cintura fina: ignora oblíquos
+            if (norm.includes('obliqu') || norm.includes('adutor')) return null;
+
+            if (norm.includes('peit')) return 'peitoral';
+            if (norm.includes('trapez')) return 'trapezio';
+            if (norm.includes('dorsal') || norm.includes('costa') || norm.includes('romboid') || norm.includes('latissim')) return 'costas';
+            if (norm.includes('deltoid') || norm.includes('ombro')) return 'deltoides';
+            if (norm.includes('braquiorradial') || norm.includes('punho') || norm.includes('antebrac')) return 'antebraco';
+            if (norm.includes('bicep') || norm.includes('braquial')) return 'biceps';
+            if (norm.includes('tricep')) return 'triceps';
+            if (norm.includes('quadricep') || norm === 'pernas') return 'quadriceps';
+            if (norm.includes('isquio') || norm.includes('posterior')) return 'posteriores';
+            if (norm.includes('glute')) return 'gluteos';
+            if (norm.includes('panturrilh') || norm.includes('gastrocn') || norm.includes('soleo') || norm.includes('gemeo')) return 'panturrilha';
+            if (norm.includes('lombar') || norm.includes('eretor') || norm.includes('multifid')) return 'lombar';
+            if (norm.includes('abdom') || norm === 'core' || norm === 'abs') return 'abdomen';
+
+            return null;
+        }
+
+        function resolverPesosExercicioSemaforo(nomeExercicio, mmeSalvo = null, musculoSalvo = null) {
+            const meta = obterMetadadosExercicio(nomeExercicio);
+            const musculoFallback = classificarGrupoMuscularExercicio(nomeExercicio, musculoSalvo || mmeSalvo?.protagonista);
+            const mme = meta?.mme || mmeSalvo || criarEstruturaMmeFallback(musculoFallback).mme;
+
+            const pesos = {};
+            const papeis = [
+                { musculo: mme?.protagonista, peso: 1.0 },
+                { musculo: mme?.secundario,   peso: 0.5 },
+                { musculo: mme?.terciario,    peso: 0.25 }
+            ];
+
+            // Deduplicação por macrogrupo dentro do mesmo exercício (mantém maior papel)
+            papeis.forEach(({ musculo, peso }) => {
+                const macroId = mapearMacrogrupoSemaforo(musculo);
+                if (!macroId) return;
+                pesos[macroId] = Math.max(pesos[macroId] || 0, peso);
+            });
+
+            if (Object.keys(pesos).length === 0) {
+                const fallbackId = mapearMacrogrupoSemaforo(musculoFallback);
+                if (fallbackId) pesos[fallbackId] = 1.0;
+            }
+
+            return pesos;
+        }
+
+        function obterJanelaBaseHorasSemaforo(dose) {
+            if (!dose || dose <= 0) return 0;
+            return Math.min(72, Math.max(24, 18 + 9 * dose));
+        }
+
+        function obterNivelDoseSemaforo(dose) {
+            if (!dose || dose <= 0) return 'nenhum';
+            if (dose <= 1.5) return 'leve';
+            if (dose <= 3.0) return 'moderado';
+            if (dose <= 5.0) return 'alto';
+            return 'muito-alto';
+        }
+
+        function extrairMinutosSonoSemaforo(regSono) {
+            if (!regSono) return null;
+            const real = Number(regSono.tempoRealMin);
+            if (Number.isFinite(real) && real > 0) return Math.round(real);
+            const total = Number(regSono.tempoTotalMin);
+            if (Number.isFinite(total) && total > 0) return Math.round(total);
+            return null;
+        }
+
+        function formatarMinutosSemaforo(min) {
+            if (!Number.isFinite(min) || min <= 0) return '--';
+            const h = Math.floor(min / 60);
+            const m = Math.round(min % 60);
+            return `${h}h${String(m).padStart(2, '0')}`;
+        }
+
+        function obterMultiplicadorDiaSemaforo(iso) {
+            const checkin = semaforoCheckinMap.get(iso) || null;
+            const regSono = semaforoSonoMap.get(iso) || null;
+            const sonoMin = extrairMinutosSonoSemaforo(regSono);
+
+            let mSens = 1.00;
+            const sensacao = checkin?.sensacao || null;
+            if (sensacao === 'Ótimo') mSens = 0.95;
+            else if (sensacao === 'Pesado') mSens = 1.25;
+
+            let mSono = 1.00;
+            if (sonoMin !== null) {
+                if (sonoMin < 300) mSono = 1.30;      // < 5h
+                else if (sonoMin < 360) mSono = 1.20; // 5h–5h59
+                else if (sonoMin < 420) mSono = 1.10; // 6h–6h59
+                else mSono = 1.00;                    // >= 7h
+            }
+
+            const mDia = Math.min(1.50, Number((mSens * mSono).toFixed(4)));
+            return { mDia, mSens, mSono, sensacao, sonoMin, checkin };
+        }
+
+        function obterAlertasArticularesDiaSemaforo(macroId, checkin) {
+            const dorArticular = checkin?.dorArticular || {};
+            const fortes = [];
+            const leves = [];
+
+            Object.entries(SEMAFORO_ARTICULACAO_PARA_MUSCULOS).forEach(([artKey, listaMusculos]) => {
+                if (!listaMusculos.includes(macroId)) return;
+                const nivel = dorArticular[artKey];
+                const label = SEMAFORO_LABELS_ARTICULACAO[artKey] || artKey;
+                if (nivel === 'Forte') fortes.push(label);
+                else if (nivel === 'Leve') leves.push(label);
+            });
+
+            return { fortes, leves };
+        }
+
+        function obterSemanaAtualSemaforo() {
+            const hoje = new Date();
+            hoje.setHours(12, 0, 0, 0);
+            const hojeIso = formatarIsoLocalHome(hoje);
+            const dowHoje = hoje.getDay(); // 0 = DOM ... 6 = SÁB
+            const domingo = new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate() - dowHoje);
+
+            const diasSemana = [];
+            for (let i = 0; i < 7; i++) {
+                const dt = new Date(domingo.getFullYear(), domingo.getMonth(), domingo.getDate() + i);
+                const iso = formatarIsoLocalHome(dt);
+                diasSemana.push({
+                    index: i,
+                    iso,
+                    dowLabel: SEMAFORO_DIAS_CURTOS[i],
+                    dowChave: normalizarTexto(HOME_DIAS_SEMANA_CHAVE[i]),
+                    dataCurta: `${String(dt.getDate()).padStart(2, '0')}/${String(dt.getMonth() + 1).padStart(2, '0')}`,
+                    isHoje: iso === hojeIso,
+                    isPassado: iso < hojeIso,
+                    isFuturo: iso > hojeIso
+                });
+            }
+
+            // 14 dias: 7 dias anteriores ao domingo + os 7 dias da semana atual
+            const todosDias = [];
+            for (let offset = -7; offset < 7; offset++) {
+                const dt = new Date(domingo.getFullYear(), domingo.getMonth(), domingo.getDate() + offset);
+                const iso = formatarIsoLocalHome(dt);
+                const dowIdx = dt.getDay();
+                todosDias.push({
+                    iso,
+                    dowChave: normalizarTexto(HOME_DIAS_SEMANA_CHAVE[dowIdx]),
+                    isHoje: iso === hojeIso,
+                    isPassado: iso < hojeIso,
+                    isFuturo: iso > hojeIso
+                });
+            }
+
+            return { hojeIso, diasSemana, todosDias };
+        }
+
+        function montarMapaDosesPorDiaSemaforo(todosDias) {
+            const datasEscopo = new Set(todosDias.map(d => d.iso));
+
+            // 1) Doses executadas vindas de treinos_executados
+            const executadosPorDia = new Map();
+            semaforoTreinosRaw.forEach(docItem => {
+                const dataIso = docItem.dataExecucao || '';
+                if (!datasEscopo.has(dataIso) || !Array.isArray(docItem.series)) return;
+
+                const seriesValidas = docItem.series.filter(s => {
+                    if (!s) return false;
+                    const nomeSerie = normalizarTexto(s.serie || '');
+                    if (nomeSerie.includes('reconhecimento') || nomeSerie.includes('aquecimento')) return false;
+                    return Number(s.reps) > 0;
+                });
+                if (seriesValidas.length === 0) return;
+
+                const qtdValidas = seriesValidas.length;
+                const pesos = resolverPesosExercicioSemaforo(docItem.exercicio, docItem.mme, docItem.musculo);
+
+                if (!executadosPorDia.has(dataIso)) {
+                    executadosPorDia.set(dataIso, { doses: {}, detalhes: {}, isPrevisto: false });
+                }
+                const bucket = executadosPorDia.get(dataIso);
+
+                Object.entries(pesos).forEach(([macroId, peso]) => {
+                    const contrib = qtdValidas * peso;
+                    bucket.doses[macroId] = Number(((bucket.doses[macroId] || 0) + contrib).toFixed(2));
+                    if (!bucket.detalhes[macroId]) bucket.detalhes[macroId] = [];
+                    bucket.detalhes[macroId].push({
+                        exercicio: docItem.exercicio || 'Exercício',
+                        series: qtdValidas,
+                        peso,
+                        dose: Number(contrib.toFixed(2))
+                    });
+                });
+            });
+
+            // 2) Mapa de sessões agendadas da rotina fixa ativa (por dia da semana)
+            const sessoesPorDow = new Map();
+            if (rotinaFixaAtual && Array.isArray(rotinaFixaAtual.sessoes)) {
+                rotinaFixaAtual.sessoes.forEach(sessao => {
+                    if (!sessao?.diaSessao) return;
+                    const dowKey = normalizarTexto(sessao.diaSessao);
+                    if (!sessoesPorDow.has(dowKey)) sessoesPorDow.set(dowKey, []);
+                    sessoesPorDow.get(dowKey).push(sessao);
+                });
+            }
+
+            // 3) Consolidação Executado vs. Previsto por dia
+            const dosesPorDia = new Map();
+            todosDias.forEach(diaObj => {
+                const execDia = executadosPorDia.get(diaObj.iso);
+
+                // Passado: sempre executado. Hoje: executado se já salvou algo; senão previsto. Futuro: previsto.
+                if (diaObj.isPassado || (diaObj.isHoje && execDia)) {
+                    dosesPorDia.set(diaObj.iso, execDia || { doses: {}, detalhes: {}, isPrevisto: false });
+                    return;
+                }
+
+                // Hoje sem treino salvo ou dias futuros → lê rotina ativa respeitando dias Off
+                const sessoesDia = sessoesPorDow.get(diaObj.dowChave) || [];
+                const bucketPrev = { doses: {}, detalhes: {}, isPrevisto: true, nomeSessao: '' };
+
+                sessoesDia.forEach(sessao => {
+                    if (sessao.nomeSessao && !bucketPrev.nomeSessao) {
+                        bucketPrev.nomeSessao = sessao.nomeSessao;
+                    }
+                    if (!Array.isArray(sessao.exercicios)) return;
+
+                    sessao.exercicios.forEach(exObj => {
+                        const listaSeries = Array.isArray(exObj.series) ? exObj.series : [];
+                        const qtdValidas = listaSeries.filter(sNome => {
+                            const n = normalizarTexto(sNome);
+                            return n && !n.includes('reconhecimento') && !n.includes('aquecimento');
+                        }).length;
+                        if (qtdValidas <= 0) return;
+
+                        const pesos = resolverPesosExercicioSemaforo(exObj.nome, exObj.mme, null);
+                        Object.entries(pesos).forEach(([macroId, peso]) => {
+                            const contrib = qtdValidas * peso;
+                            bucketPrev.doses[macroId] = Number(((bucketPrev.doses[macroId] || 0) + contrib).toFixed(2));
+                            if (!bucketPrev.detalhes[macroId]) bucketPrev.detalhes[macroId] = [];
+                            bucketPrev.detalhes[macroId].push({
+                                exercicio: exObj.nome || 'Exercício',
+                                series: qtdValidas,
+                                peso,
+                                dose: Number(contrib.toFixed(2))
+                            });
+                        });
+                    });
+                });
+
+                dosesPorDia.set(diaObj.iso, bucketPrev);
+            });
+
+            return dosesPorDia;
+        }
+
+        function calcularMatrizSemaforoSemana() {
+            const { hojeIso, diasSemana, todosDias } = obterSemanaAtualSemaforo();
+            const dosesPorDia = montarMapaDosesPorDiaSemaforo(todosDias);
+
+            const indicePorIso = new Map();
+            todosDias.forEach((d, idx) => indicePorIso.set(d.iso, idx));
+
+            const matriz = {}; // matriz[macroId][iso] = { ... }
+
+            SEMAFORO_MACROGRUPOS.forEach(m => {
+                matriz[m.id] = {};
+
+                diasSemana.forEach(diaT => {
+                    const idxT = indicePorIso.get(diaT.iso);
+                    const modDia = obterMultiplicadorDiaSemaforo(diaT.iso);
+                    const artDia = obterAlertasArticularesDiaSemaforo(m.id, modDia.checkin);
+                    const mArt = (artDia.leves.length > 0 || artDia.fortes.length > 0) ? 1.20 : 1.00;
+
+                    let residuoTotal = 0;
+                    let horasRestantes = 0;
+                    const fontesFadiga = [];
+
+                    // Decaimento linear dos 7 dias anteriores (inclui sessões previstas intermediárias em dias futuros)
+                    for (let deltaDias = 1; deltaDias <= 7; deltaDias++) {
+                        const diaOrigem = todosDias[idxT - deltaDias];
+                        if (!diaOrigem) continue;
+
+                        const bucketOrigem = dosesPorDia.get(diaOrigem.iso);
+                        const doseOrigem = bucketOrigem?.doses?.[m.id] || 0;
+                        if (doseOrigem <= 0) continue;
+
+                        const jBase = obterJanelaBaseHorasSemaforo(doseOrigem);
+                        const jEfetiva = jBase * modDia.mDia * mArt;
+                        const deltaH = deltaDias * 24;
+                        const r = Math.max(0, 1 - (deltaH / jEfetiva));
+
+                        if (r > 0) {
+                            residuoTotal += r;
+                            const falta = Math.ceil(jEfetiva - deltaH);
+                            if (falta > horasRestantes) horasRestantes = falta;
+                            fontesFadiga.push({
+                                iso: diaOrigem.iso,
+                                dose: doseOrigem,
+                                isPrevisto: Boolean(bucketOrigem?.isPrevisto),
+                                residuo: Number(r.toFixed(2)),
+                                faltaHoras: falta
+                            });
+                        }
+                    }
+
+                    let status = 'recuperado';
+                    if (artDia.fortes.length > 0 || residuoTotal >= 0.70) {
+                        status = 'sobrecarregado';
+                    } else if (artDia.leves.length > 0 || residuoTotal >= 0.25) {
+                        status = 'em_recuperacao';
+                    }
+
+                    const bucketHojeT = dosesPorDia.get(diaT.iso);
+                    const doseDia = bucketHojeT?.doses?.[m.id] || 0;
+
+                    matriz[m.id][diaT.iso] = {
+                        macroId: m.id,
+                        macroNome: m.nome,
+                        iso: diaT.iso,
+                        dowLabel: diaT.dowLabel,
+                        dataCurta: diaT.dataCurta,
+                        isHoje: diaT.isHoje,
+                        dose: doseDia,
+                        nivelDose: obterNivelDoseSemaforo(doseDia),
+                        isPrevisto: Boolean(bucketHojeT?.isPrevisto && doseDia > 0),
+                        detalhesExercicios: bucketHojeT?.detalhes?.[m.id] || [],
+                        residuo: Number(residuoTotal.toFixed(2)),
+                        horasRestantes,
+                        status,
+                        artFortes: artDia.fortes,
+                        artLeves: artDia.leves,
+                        modDia,
+                        fontesFadiga
+                    };
+                });
+            });
+
+            return { hojeIso, diasSemana, matriz };
+        }
+
+        function renderizarSemaforoCompactoHome(calc) {
+            if (!recupCountsRow || !recupAlertsBox || !recupTodayList) return;
+            const { hojeIso, matriz } = calc;
+
+            const hojeItens = SEMAFORO_MACROGRUPOS.map(m => matriz[m.id][hojeIso]);
+            const qtdRec = hojeItens.filter(x => x.status === 'recuperado').length;
+            const qtdEm = hojeItens.filter(x => x.status === 'em_recuperacao').length;
+            const qtdSob = hojeItens.filter(x => x.status === 'sobrecarregado').length;
+
+            recupCountsRow.innerHTML = `
+                <span class="recup-count-item"><span class="recup-dot st-recuperado"></span>${qtdRec} recuperados</span>
+                <span class="recup-count-item"><span class="recup-dot st-em_recuperacao"></span>${qtdEm} em recup.</span>
+                <span class="recup-count-item"><span class="recup-dot st-sobrecarregado"></span>${qtdSob} alerta</span>
+            `;
+
+            // 1) Alertas em linguagem natural
+            const alertasHtml = [];
+            const modHoje = obterMultiplicadorDiaSemaforo(hojeIso);
+
+            // Alerta articular forte / leve
+            const dorArtHoje = modHoje.checkin?.dorArticular || {};
+            const artsFortesHoje = Object.entries(dorArtHoje)
+                .filter(([, val]) => val === 'Forte')
+                .map(([k]) => SEMAFORO_LABELS_ARTICULACAO[k] || k);
+            const artsLevesHoje = Object.entries(dorArtHoje)
+                .filter(([, val]) => val === 'Leve')
+                .map(([k]) => SEMAFORO_LABELS_ARTICULACAO[k] || k);
+
+            if (artsFortesHoje.length > 0) {
+                const afetados = hojeItens.filter(x => x.artFortes.length > 0).map(x => x.macroNome);
+                alertasHtml.push(
+                    `<div class="recup-alert-line al-danger"><strong>Proteção articular (${escaparHtmlSemaforo(artsFortesHoje.join(', '))}):</strong> ${escaparHtmlSemaforo(afetados.join(', '))} em alerta vermelho hoje.</div>`
+                );
+            }
+            if (artsLevesHoje.length > 0) {
+                alertasHtml.push(
+                    `<div class="recup-alert-line al-warn"><strong>Atenção articular (${escaparHtmlSemaforo(artsLevesHoje.join(', '))} leve):</strong> janela esticada em +20% para a região.</div>`
+                );
+            }
+
+            // Alerta de sono / check-in esticando janelas
+            if (modHoje.mDia > 1.0) {
+                const pctExtra = Math.round((modHoje.mDia - 1) * 100);
+                const motivos = [];
+                if (modHoje.mSono > 1.0 && modHoje.sonoMin !== null) {
+                    motivos.push(`sono ${formatarMinutosSemaforo(modHoje.sonoMin)}`);
+                }
+                if (modHoje.sensacao === 'Pesado') {
+                    motivos.push('check-in Pesado');
+                }
+                const cls = modHoje.mDia >= 1.25 ? 'al-danger' : 'al-warn';
+                alertasHtml.push(
+                    `<div class="recup-alert-line ${cls}"><strong>Recuperação mais lenta (+${pctExtra}%):</strong> ${escaparHtmlSemaforo(motivos.join(' + '))} esticam as janelas hoje.</div>`
+                );
+            }
+
+            // Alerta de sobrecarga por acúmulo de séries
+            const sobrecarregadosPorCarga = hojeItens.filter(x => x.status === 'sobrecarregado' && x.artFortes.length === 0);
+            if (sobrecarregadosPorCarga.length > 0) {
+                const nomes = sobrecarregadosPorCarga.map(x => `${x.macroNome} (~${x.horasRestantes}h)`);
+                alertasHtml.push(
+                    `<div class="recup-alert-line al-danger"><strong>Acúmulo alto de séries:</strong> ${escaparHtmlSemaforo(nomes.join(', '))} chegam sobrecarregados.</div>`
+                );
+            }
+
+            if (alertasHtml.length === 0) {
+                if (qtdEm > 0) {
+                    alertasHtml.push(
+                        `<div class="recup-alert-line al-warn">${qtdEm} ${qtdEm === 1 ? 'músculo chega' : 'músculos chegam'} em recuperação parcial hoje — estímulos leves/reforço liberados.</div>`
+                    );
+                } else {
+                    alertasHtml.push(
+                        `<div class="recup-alert-line al-ok">Todos os 13 macrogrupos chegam recuperados hoje.</div>`
+                    );
+                }
+            }
+            recupAlertsBox.innerHTML = alertasHtml.join('');
+
+            // 2) Lista compacta com barra dupla (prioriza: sobrecarregado > em recuperação > previstos/executados hoje)
+            const relevancia = (item) => {
+                let score = 0;
+                if (item.status === 'sobrecarregado') score += 100;
+                else if (item.status === 'em_recuperacao') score += 60;
+                if (item.dose > 0) score += 30 + item.dose;
+                score += item.residuo * 10;
+                return score;
+            };
+
+            const destaques = hojeItens
+                .filter(x => x.status !== 'recuperado' || x.dose > 0)
+                .sort((a, b) => relevancia(b) - relevancia(a))
+                .slice(0, 5);
+
+            if (destaques.length === 0) {
+                recupTodayList.innerHTML = '';
+                return;
+            }
+
+            recupTodayList.innerHTML = destaques.map(item => {
+                const pctRes = Math.min(75, Math.round(item.residuo * 65));
+                const pctEst = item.dose > 0 ? Math.min(100 - pctRes, Math.max(12, Math.round((item.dose / 5) * 45))) : 0;
+
+                let metaTxt = '';
+                if (item.artFortes.length > 0) {
+                    metaTxt = 'Prot. articular';
+                } else if (item.horasRestantes > 0 && item.status !== 'recuperado') {
+                    metaTxt = `~${item.horasRestantes}h`;
+                } else {
+                    metaTxt = 'Pronto';
+                }
+                if (item.dose > 0) {
+                    const prefixo = item.isPrevisto ? '~' : '';
+                    metaTxt += ` · <strong>${prefixo}${item.dose.toFixed(1)}s</strong>`;
+                }
+
+                return `
+                    <div class="recup-today-row">
+                        <div class="recup-today-name">
+                            <span class="recup-dot st-${item.status}"></span>
+                            <span>${escaparHtmlSemaforo(item.macroNome)}</span>
+                        </div>
+                        <div class="recup-dual-track" title="Fadiga residual + estímulo de hoje">
+                            ${pctRes > 0 ? `<div class="recup-bar-residuo st-${item.status}" style="width:${pctRes}%"></div>` : ''}
+                            ${pctEst > 0 ? `<div class="recup-bar-est${item.isPrevisto ? ' is-previsto' : ''}" style="width:${pctEst}%"></div>` : ''}
+                        </div>
+                        <div class="recup-today-meta">${metaTxt}</div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderizarDetalheCelulaHeatmap(cel) {
+            if (!recupCellDetail) return;
+            if (!cel) {
+                recupCellDetail.classList.remove('visible');
+                recupCellDetail.innerHTML = '';
+                return;
+            }
+
+            const statusLabels = {
+                recuperado: '🟢 Recuperado',
+                em_recuperacao: '🟠 Em recuperação',
+                sobrecarregado: '🔴 Sobrecarregado / Alerta'
+            };
+
+            const linhas = [];
+            let statusLinha = `Chegada no início do dia: <strong>${statusLabels[cel.status]}</strong>`;
+            if (cel.residuo > 0) {
+                statusLinha += ` (resíduo ${Math.round(cel.residuo * 100)}%`;
+                if (cel.horasRestantes > 0) statusLinha += ` · ~${cel.horasRestantes}h para zerar`;
+                statusLinha += `)`;
+            }
+            linhas.push(`<div>${statusLinha}</div>`);
+
+            if (cel.dose > 0) {
+                const tipoTxt = cel.isPrevisto ? 'Estímulo previsto (rotina)' : 'Estímulo executado';
+                const listaEx = cel.detalhesExercicios
+                    .map(d => `${escaparHtmlSemaforo(d.exercicio)} (${d.series}×${formatarNumeroBR(d.peso, 2).replace(',00', '').replace(/,(\d)0$/, ',$1')})`)
+                    .join(' · ');
+                linhas.push(`<div>${tipoTxt}: <strong>${cel.isPrevisto ? '~' : ''}${formatarNumeroBR(cel.dose, 1)} séries frac.</strong></div>`);
+                if (listaEx) {
+                    linhas.push(`<div class="recup-cell-detail-muted">${listaEx}</div>`);
+                }
+            } else {
+                linhas.push(`<div class="recup-cell-detail-muted">Sem estímulo programado ou registrado neste dia.</div>`);
+            }
+
+            if (cel.artFortes.length > 0) {
+                linhas.push(`<div style="color:#fca5a5;">⚠ Proteção articular forte: ${escaparHtmlSemaforo(cel.artFortes.join(', '))}</div>`);
+            } else if (cel.artLeves.length > 0) {
+                linhas.push(`<div style="color:#fde68a;">⚠ Atenção articular leve: ${escaparHtmlSemaforo(cel.artLeves.join(', '))} (+20% janela)</div>`);
+            }
+
+            if (cel.modDia.mDia !== 1.0) {
+                const pct = Math.round((cel.modDia.mDia - 1) * 100);
+                const sinal = pct > 0 ? '+' : '';
+                linhas.push(`<div class="recup-cell-detail-muted">Modulador do dia: ${sinal}${pct}% na janela</div>`);
+            }
+
+            recupCellDetail.innerHTML = `
+                <div class="recup-cell-detail-head">
+                    <span>${escaparHtmlSemaforo(cel.macroNome)} · ${cel.dowLabel} (${cel.dataCurta})</span>
+                    <button type="button" id="btn-close-recup-detail" class="recup-cell-detail-close" title="Fechar">✕</button>
+                </div>
+                ${linhas.join('')}
+            `;
+            recupCellDetail.classList.add('visible');
+
+            document.getElementById('btn-close-recup-detail')?.addEventListener('click', () => {
+                semaforoCelulaSelecionada = null;
+                renderizarDetalheCelulaHeatmap(null);
+                recupHmGrid?.querySelectorAll('.recup-hm-cell.is-selected').forEach(el => el.classList.remove('is-selected'));
+            });
+        }
+
+        function renderizarHeatmapSemanalHome(calc) {
+            if (!recupHmGrid) return;
+            const { diasSemana, matriz } = calc;
+
+            const listaFiltrada = semaforoBlocoFiltro === 'todos'
+                ? SEMAFORO_MACROGRUPOS
+                : SEMAFORO_MACROGRUPOS.filter(m => m.bloco === semaforoBlocoFiltro);
+
+            let html = `
+                <div class="recup-hm-row recup-hm-header">
+                    <div></div>
+                    ${diasSemana.map(d => `<div class="recup-hm-dow${d.isHoje ? ' is-today' : ''}">${d.dowLabel}</div>`).join('')}
+                </div>
+            `;
+
+            let blocoAnterior = '';
+            listaFiltrada.forEach(m => {
+                if (semaforoBlocoFiltro === 'todos' && m.bloco !== blocoAnterior) {
+                    blocoAnterior = m.bloco;
+                    html += `<div class="recup-hm-group-sep">${m.blocoLabel}</div>`;
+                }
+
+                const celulasHtml = diasSemana.map(d => {
+                    const cel = matriz[m.id][d.iso];
+                    const isSel = semaforoCelulaSelecionada &&
+                        semaforoCelulaSelecionada.macroId === m.id &&
+                        semaforoCelulaSelecionada.iso === d.iso;
+
+                    const classes = ['recup-hm-cell'];
+                    if (cel.nivelDose !== 'nenhum') classes.push(`dose-${cel.nivelDose}`);
+                    if (cel.isPrevisto) classes.push('is-previsto');
+                    if (d.isHoje) classes.push('is-today-col');
+                    if (isSel) classes.push('is-selected');
+
+                    const txtVal = cel.dose > 0 ? `${cel.isPrevisto ? '~' : ''}${cel.dose.toFixed(1)}` : '·';
+
+                    return `
+                        <button type="button" class="${classes.join(' ')}" data-macro="${m.id}" data-iso="${d.iso}" aria-label="${m.nome} ${d.dowLabel}">
+                            <span class="cell-dot st-${cel.status}"></span>
+                            <span class="cell-val">${txtVal}</span>
+                        </button>
+                    `;
+                }).join('');
+
+                html += `
+                    <div class="recup-hm-row">
+                        <span class="recup-hm-muscle">${escaparHtmlSemaforo(m.nome)}</span>
+                        ${celulasHtml}
+                    </div>
+                `;
+            });
+
+            recupHmGrid.innerHTML = html;
+
+            recupHmGrid.querySelectorAll('.recup-hm-cell').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const macroId = btn.dataset.macro;
+                    const iso = btn.dataset.iso;
+                    const jaSelecionada = semaforoCelulaSelecionada &&
+                        semaforoCelulaSelecionada.macroId === macroId &&
+                        semaforoCelulaSelecionada.iso === iso;
+
+                    recupHmGrid.querySelectorAll('.recup-hm-cell.is-selected').forEach(el => el.classList.remove('is-selected'));
+
+                    if (jaSelecionada) {
+                        semaforoCelulaSelecionada = null;
+                        renderizarDetalheCelulaHeatmap(null);
+                    } else {
+                        semaforoCelulaSelecionada = { macroId, iso };
+                        btn.classList.add('is-selected');
+                        renderizarDetalheCelulaHeatmap(matriz[macroId]?.[iso] || null);
+                    }
+                });
+            });
+
+            if (semaforoCelulaSelecionada) {
+                const celAtual = matriz[semaforoCelulaSelecionada.macroId]?.[semaforoCelulaSelecionada.iso] || null;
+                renderizarDetalheCelulaHeatmap(celAtual);
+            } else {
+                renderizarDetalheCelulaHeatmap(null);
+            }
+        }
+
+        function recalcularERenderizarSemaforoHome() {
+            if (!usuarioAtivo) return;
+            const hojeIso = formatarIsoLocalHome(new Date());
+            if (checkinHojeDados && (!checkinHojeDados.data || checkinHojeDados.data === hojeIso)) {
+                semaforoCheckinMap.set(hojeIso, checkinHojeDados);
+            }
+
+            const calc = calcularMatrizSemaforoSemana();
+            semaforoUltimoCalculo = calc;
+            renderizarSemaforoCompactoHome(calc);
+            renderizarHeatmapSemanalHome(calc);
+        }
+
+        function atualizarCheckinNoSemaforoHome(dataIso, payload) {
+            if (!dataIso || !payload) return;
+            semaforoCheckinMap.set(dataIso, payload);
+            if (semaforoCacheUid === usuarioAtivo) {
+                recalcularERenderizarSemaforoHome();
+            }
+        }
+
+        async function atualizarSemaforoHeatmapHome() {
+            if (!usuarioAtivo || !recupCountsRow) return;
+            const seqAtual = ++semaforoSeq;
+
+            if (!rotinaFixaAtual && rotinasCacheUid !== usuarioAtivo) {
+                await carregarRotinaFixaUsuario();
+            }
+
+            try {
+                const [snapTreinos, snapSono, snapCheckins] = await Promise.all([
+                    getDocs(query(collection(db, 'treinos_executados'), where('usuario', '==', usuarioAtivo))).catch(() => null),
+                    getDocs(query(collection(db, 'registros_sono'), where('usuario', '==', usuarioAtivo))).catch(() => null),
+                    getDocs(query(collection(db, 'checkins_diarios'), where('usuario', '==', usuarioAtivo))).catch(() => null)
+                ]);
+
+                if (seqAtual !== semaforoSeq) return;
+
+                semaforoCacheUid = usuarioAtivo;
+                semaforoTreinosRaw = [];
+                if (snapTreinos) {
+                    snapTreinos.forEach(d => semaforoTreinosRaw.push(d.data()));
+                }
+
+                semaforoSonoMap = new Map();
+                if (snapSono) {
+                    snapSono.forEach(d => {
+                        const reg = d.data();
+                        const dtIso = reg?.dataRegistro || reg?.data || '';
+                        if (!dtIso) return;
+                        const ant = semaforoSonoMap.get(dtIso);
+                        const tsNovo = reg.atualizadoEm || reg.criadoEm || '';
+                        const tsAnt = ant ? (ant.atualizadoEm || ant.criadoEm || '') : '';
+                        if (!ant || (ant.nota == null && reg.nota != null) || tsNovo >= tsAnt) {
+                            semaforoSonoMap.set(dtIso, reg);
+                        }
+                    });
+                }
+
+                semaforoCheckinMap = new Map();
+                if (snapCheckins) {
+                    snapCheckins.forEach(d => {
+                        const item = d.data();
+                        if (item?.data) semaforoCheckinMap.set(item.data, item);
+                    });
+                }
+
+                recalcularERenderizarSemaforoHome();
+            } catch (err) {
+                console.warn('Aviso ao atualizar Semáforo/Heatmap:', err);
+            }
+        }
+
+        // Eventos do acordeão e filtro de blocos
+        btnToggleHeatmap?.addEventListener('click', () => {
+            if (!recupHeatmapPanel) return;
+            const aberto = recupHeatmapPanel.classList.toggle('open');
+            btnToggleHeatmap.setAttribute('aria-expanded', aberto ? 'true' : 'false');
+            btnToggleHeatmap.textContent = aberto ? 'Ocultar mapa ▴' : 'Ver mapa semanal ▾';
+        });
+
+        recupFilterBar?.querySelectorAll('.recup-filter-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                recupFilterBar.querySelectorAll('.recup-filter-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                semaforoBlocoFiltro = btn.dataset.bloco || 'todos';
+                if (semaforoUltimoCalculo) {
+                    renderizarHeatmapSemanalHome(semaforoUltimoCalculo);
+                }
+            });
         });
         // --- TELA 4: EXECUÇÃO E HISTÓRICO DO DIA ---
         const dayRefHeader = document.getElementById('exec-day-ref');
