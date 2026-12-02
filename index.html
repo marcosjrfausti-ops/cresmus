@@ -2563,6 +2563,234 @@
             border: 0;
             border-top: 1px solid var(--border-color);
         }
+        /* =========================================================
+           MÓDULO CHECK-IN DIÁRIO (HOME + TELA DETALHAR)
+           ========================================================= */
+        .checkin-home-card {
+            width: 100%;
+            background: var(--surface-color);
+            border: 1px solid var(--border-color);
+            border-left: 4px solid #d97706;
+            border-radius: var(--border-radius);
+            padding: 14px 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            transition: border-left-color 0.2s ease;
+        }
+        .checkin-home-card.is-done {
+            border-left-color: var(--secondary-accent);
+        }
+        .checkin-home-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .checkin-home-prompt {
+            font-size: 0.92rem;
+            color: var(--text-secondary);
+            line-height: 1.3;
+        }
+        .checkin-home-prompt strong {
+            color: var(--text-primary);
+            font-weight: 700;
+        }
+        .checkin-home-badge {
+            display: none;
+            font-size: 0.7rem;
+            font-weight: 700;
+            color: var(--secondary-accent);
+            background: rgba(3, 218, 198, 0.12);
+            border: 1px solid rgba(3, 218, 198, 0.35);
+            padding: 2px 8px;
+            border-radius: 999px;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+        }
+        .checkin-home-card.is-done .checkin-home-badge {
+            display: inline-flex;
+        }
+        .checkin-home-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .checkin-pill-btn {
+            background: var(--surface-highlight);
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+            padding: 8px 14px;
+            border-radius: 999px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.16s ease;
+            user-select: none;
+        }
+        .checkin-pill-btn:hover {
+            border-color: var(--accent-color);
+        }
+        .checkin-pill-btn.active {
+            background: var(--accent-color);
+            border-color: var(--accent-color);
+            color: #000000;
+            font-weight: 700;
+        }
+        .checkin-detail-link {
+            margin-left: auto;
+            background: transparent;
+            border: none;
+            color: #60a5fa;
+            font-size: 0.9rem;
+            font-weight: 700;
+            padding: 6px 4px;
+            cursor: pointer;
+            transition: opacity 0.15s ease;
+        }
+        .checkin-detail-link:hover {
+            opacity: 0.8;
+            text-decoration: underline;
+        }
+
+        /* ---- TELA DETALHAR CHECK-IN ---- */
+        #screen-checkin {
+            padding-bottom: 32px;
+        }
+        .checkin-meta-date {
+            font-size: 0.75rem;
+            font-weight: 700;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 4px;
+        }
+        .checkin-main-heading {
+            font-size: 1.55rem;
+            font-weight: 800;
+            color: var(--text-primary);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 16px;
+        }
+        .checkin-detail-card {
+            background: var(--surface-color);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 18px 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        .checkin-block {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .checkin-block-title {
+            font-size: 0.86rem;
+            font-weight: 700;
+            color: var(--text-secondary);
+            letter-spacing: 0.2px;
+        }
+        .checkin-row-3 {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+        }
+        .checkin-row-3 .checkin-pill-btn {
+            width: 100%;
+            text-align: center;
+            padding: 10px 8px;
+        }
+        .checkin-pain-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .checkin-pain-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+        .checkin-pain-label {
+            font-size: 0.88rem;
+            color: var(--text-primary);
+            flex: 1;
+            min-width: 0;
+        }
+        .checkin-pain-options {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-shrink: 0;
+        }
+        .checkin-opt-btn {
+            background: var(--bg-color);
+            border: 1px solid var(--border-color);
+            color: var(--text-secondary);
+            padding: 7px 11px;
+            border-radius: 999px;
+            font-size: 0.78rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            user-select: none;
+        }
+        .checkin-opt-btn.active[data-val="Não"] {
+            background: var(--text-primary);
+            border-color: var(--text-primary);
+            color: #121212;
+            font-weight: 700;
+        }
+        .checkin-opt-btn.active[data-val="Leve"] {
+            background: rgba(245, 158, 11, 0.22);
+            border-color: #f59e0b;
+            color: #ffd54f;
+            font-weight: 700;
+        }
+        .checkin-opt-btn.active[data-val="Forte"] {
+            background: rgba(239, 68, 68, 0.24);
+            border-color: #ef4444;
+            color: #fca5a5;
+            font-weight: 700;
+        }
+        .checkin-helper-text {
+            font-size: 0.76rem;
+            color: var(--text-secondary);
+            line-height: 1.45;
+        }
+        .checkin-divider-soft {
+            border: 0;
+            border-top: 1px solid var(--border-color);
+            margin: 2px 0;
+        }
+        .btn-checkin-submit {
+            width: 100%;
+            background: var(--accent-color);
+            color: #000000;
+            border: none;
+            padding: 15px 18px;
+            border-radius: 12px;
+            font-size: 0.98rem;
+            font-weight: 800;
+            letter-spacing: 0.4px;
+            cursor: pointer;
+            transition: filter 0.18s ease, transform 0.12s ease;
+        }
+        .btn-checkin-submit:hover:not(:disabled) {
+            filter: brightness(1.08);
+        }
+        .btn-checkin-submit:active:not(:disabled) {
+            transform: scale(0.99);
+        }
+        .btn-checkin-submit:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
     </style>
 </head>
 <body>
@@ -3075,7 +3303,21 @@
             <div id="home-month-summary" class="home-month-summary"></div>
         </section>
 
-        <hr class="home-section-divider">     
+        <hr class="home-section-divider">
+        <div id="checkin-home-card" class="checkin-home-card">
+            <div class="checkin-home-header">
+                <div class="checkin-home-prompt">
+                    <strong>Check-in de hoje</strong> · como você se sente?
+                </div>
+                <span id="checkin-home-badge" class="checkin-home-badge">✓ Salvo</span>
+            </div>
+            <div class="checkin-home-actions">
+                <button type="button" class="checkin-pill-btn home-feeling-btn" data-feeling="Ótimo">Ótimo</button>
+                <button type="button" class="checkin-pill-btn home-feeling-btn" data-feeling="Normal">Normal</button>
+                <button type="button" class="checkin-pill-btn home-feeling-btn" data-feeling="Pesado">Pesado</button>
+                <button type="button" id="btn-checkin-detalhar" class="checkin-detail-link">Detalhar</button>
+            </div>
+        </div>
         <div id="sono-home-card" class="sono-home-card">
             <div class="sono-home-header">
                 <span class="sono-home-title">Sono — Health Connect + SH_2</span>
@@ -3767,6 +4009,60 @@
         <div id="edit-sessions-list" style="width: 100%; display: flex; flex-direction: column; align-items: center;"></div>
     </div>
 
+    <!-- TELA CHECK-IN DETALHADO -->
+    <div id="screen-checkin" class="screen">
+        <div class="nav-back" id="back-from-checkin">‹ Voltar</div>
+        <div id="checkin-date-subtitle" class="checkin-meta-date">CHECK-IN · --/--</div>
+        <h2 class="checkin-main-heading">COMO VOCÊ ESTÁ?</h2>
+
+        <div class="checkin-detail-card">
+            <div class="checkin-block">
+                <span class="checkin-block-title">Como você se sente agora?</span>
+                <div class="checkin-row-3" id="checkin-detail-feelings">
+                    <button type="button" class="checkin-pill-btn" data-feeling="Ótimo">Ótimo</button>
+                    <button type="button" class="checkin-pill-btn active" data-feeling="Normal">Normal</button>
+                    <button type="button" class="checkin-pill-btn" data-feeling="Pesado">Pesado</button>
+                </div>
+            </div>
+
+            <hr class="checkin-divider-soft">
+
+            <div class="checkin-block">
+                <span class="checkin-block-title">Dor muscular por região</span>
+                <div id="checkin-muscular-list" class="checkin-pain-list"></div>
+            </div>
+
+            <hr class="checkin-divider-soft">
+
+            <div class="checkin-block">
+                <span class="checkin-block-title">Dor articular</span>
+                <div id="checkin-articular-list" class="checkin-pain-list"></div>
+            </div>
+
+            <hr class="checkin-divider-soft">
+
+            <div class="checkin-block">
+                <span class="checkin-block-title">No último treino, o semáforo da Recuperação bateu com o que você sentiu?</span>
+                <div class="checkin-row-3" id="checkin-detail-semaforo">
+                    <button type="button" class="checkin-pill-btn" data-semaforo="Sim">Sim</button>
+                    <button type="button" class="checkin-pill-btn" data-semaforo="Não">Não</button>
+                    <button type="button" class="checkin-pill-btn active" data-semaforo="Não sei">Não sei</button>
+                </div>
+                <p class="checkin-helper-text">
+                    Opcional. As respostas ajudam a calibrar as janelas de recuperação no ajuste fino.
+                </p>
+            </div>
+
+            <p class="checkin-helper-text">
+                Sensação e dores musculares/articulares ficam salvas no seu histórico diário e apoiam os ajustes táticos do treino.
+            </p>
+
+            <button type="button" id="btn-registrar-checkin" class="btn-checkin-submit">
+                Registrar check-in
+            </button>
+        </div>
+    </div>
+
     <!-- BARRA DE NAVEGAÇÃO FIXA NO RODAPÉ (MOBILE) -->
     <nav id="mobile-bottom-nav" class="mobile-bottom-nav" aria-label="Navegação principal">
         <button type="button" class="mobile-nav-btn" data-nav="home">
@@ -4057,7 +4353,8 @@
             s4: document.getElementById('screen-4'),
             s5: document.getElementById('screen-5'),
             s6: document.getElementById('screen-6'),
-            s7: document.getElementById('screen-7')
+            ss7: document.getElementById('screen-7'),
+            sCheckin: document.getElementById('screen-checkin')
         };
 
         const mobileBottomNav = document.getElementById('mobile-bottom-nav');
@@ -4065,7 +4362,7 @@
 
         function atualizarBarraNavegacao(activeScreen) {
             if (!mobileBottomNav) return;
-            const mostrar = activeScreen !== screens.s0;
+            const mostrar = activeScreen !== screens.s0 && activeScreen !== screens.sCheckin;
             mobileBottomNav.classList.toggle('visible', mostrar);
             document.body.classList.toggle('has-bottom-nav', mostrar);
 
@@ -4084,6 +4381,9 @@
             atualizarBarraNavegacao(activeScreen);
             if (activeScreen === screens.s1 && usuarioAtivo) {
                 atualizarFaixaDisposicaoHome();
+                if (typeof carregarCheckinDeHoje === 'function') {
+                    carregarCheckinDeHoje();
+                }
             }
             window.scrollTo({ top: 0, behavior: 'smooth' });
         }
@@ -4189,7 +4489,7 @@
                 switchScreen(screens.s3);
                 return true;
             }
-            if (screens.s3.classList.contains('active') || screens.s5.classList.contains('active')) {
+            if (screens.s3.classList.contains('active') || screens.s5.classList.contains('active') || screens.sCheckin.classList.contains('active')) {
                 switchScreen(screens.s1);
                 return true;
             }
@@ -4283,6 +4583,7 @@
                     switchScreen(screens.s1);
                 } else if (screens.s1.classList.contains('active')) {
                     atualizarFaixaDisposicaoHome();
+                    carregarCheckinDeHoje();
                 }
             } else {
                 usuarioAtivo = "";
@@ -5647,6 +5948,301 @@
                 `;
             }
         }
+        // =========================================================================
+        // MÓDULO 2.1: CHECK-IN DIÁRIO (HOME + TELA DETALHAR)
+        // =========================================================================
+        const CHECKIN_DOR_MUSCULAR = [
+            { key: 'ombro', label: 'Ombro' },
+            { key: 'costas', label: 'Costas' },
+            { key: 'quadriceps', label: 'Quadríceps' },
+            { key: 'peito', label: 'Peito' },
+            { key: 'abdomen', label: 'Abdômen' },
+            { key: 'quadril', label: 'Quadril' },
+            { key: 'posterior_coxa', label: 'Posterior de coxa' },
+            { key: 'biceps', label: 'Bíceps' },
+            { key: 'triceps', label: 'Tríceps' }
+        ];
+
+        const CHECKIN_DOR_ARTICULAR = [
+            { key: 'ombro', label: 'Ombro' },
+            { key: 'cotovelo', label: 'Cotovelo' },
+            { key: 'punho', label: 'Punho' },
+            { key: 'coluna', label: 'Coluna' },
+            { key: 'quadril', label: 'Quadril' },
+            { key: 'joelho', label: 'Joelho' },
+            { key: 'tornozelo', label: 'Tornozelo' }
+        ];
+
+        const CHECKIN_NIVEIS_DOR = ['Não', 'Leve', 'Forte'];
+
+        const checkinHomeCard = document.getElementById('checkin-home-card');
+        const homeFeelingBtns = Array.from(document.querySelectorAll('.home-feeling-btn'));
+        const btnCheckinDetalhar = document.getElementById('btn-checkin-detalhar');
+        const btnBackFromCheckin = document.getElementById('back-from-checkin');
+        const checkinDateSubtitle = document.getElementById('checkin-date-subtitle');
+        const checkinDetailFeelings = document.getElementById('checkin-detail-feelings');
+        const checkinMuscularList = document.getElementById('checkin-muscular-list');
+        const checkinArticularList = document.getElementById('checkin-articular-list');
+        const checkinDetailSemaforo = document.getElementById('checkin-detail-semaforo');
+        const btnRegistrarCheckin = document.getElementById('btn-registrar-checkin');
+
+        let checkinHojeDados = null;
+        let checkinCacheKey = '';
+
+        function criarMapaDorPadrao(listaRegioes) {
+            const mapa = {};
+            listaRegioes.forEach(item => { mapa[item.key] = 'Não'; });
+            return mapa;
+        }
+
+        function obterChaveLocalCheckin(dataIso) {
+            return `tracker_checkin_${usuarioAtivo || 'anon'}_${dataIso}`;
+        }
+
+        function formatarCabecalhoDataCheckin() {
+            const hoje = new Date();
+            const dow = HOME_DIAS_SEMANA_ABREV[hoje.getDay()];
+            const dia = String(hoje.getDate()).padStart(2, '0');
+            const mes = String(hoje.getMonth() + 1).padStart(2, '0');
+            return `CHECK-IN · ${dow}, ${dia}/${mes}`;
+        }
+
+        function renderizarListaDorCheckin(containerEl, listaRegioes, grupoTipo, mapaAtual = {}) {
+            if (!containerEl) return;
+            containerEl.innerHTML = '';
+
+            listaRegioes.forEach(regiao => {
+                const valorSelecionado = mapaAtual[regiao.key] || 'Não';
+                const row = document.createElement('div');
+                row.className = 'checkin-pain-row';
+                row.dataset.group = grupoTipo;
+                row.dataset.region = regiao.key;
+
+                const labelSpan = document.createElement('span');
+                labelSpan.className = 'checkin-pain-label';
+                labelSpan.textContent = regiao.label;
+
+                const optionsWrap = document.createElement('div');
+                optionsWrap.className = 'checkin-pain-options';
+
+                CHECKIN_NIVEIS_DOR.forEach(nivel => {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = `checkin-opt-btn${valorSelecionado === nivel ? ' active' : ''}`;
+                    btn.dataset.val = nivel;
+                    btn.textContent = nivel;
+                    btn.addEventListener('click', () => {
+                        optionsWrap.querySelectorAll('.checkin-opt-btn').forEach(b => b.classList.remove('active'));
+                        btn.classList.add('active');
+                    });
+                    optionsWrap.appendChild(btn);
+                });
+
+                row.appendChild(labelSpan);
+                row.appendChild(optionsWrap);
+                containerEl.appendChild(row);
+            });
+        }
+
+        function atualizarCardCheckinHome(dados) {
+            if (!checkinHomeCard) return;
+            const sensacaoAtual = dados?.sensacao || '';
+            checkinHomeCard.classList.toggle('is-done', Boolean(sensacaoAtual));
+
+            homeFeelingBtns.forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.feeling === sensacaoAtual);
+            });
+        }
+
+        function preencherTelaDetalharCheckin(dados) {
+            if (checkinDateSubtitle) {
+                checkinDateSubtitle.textContent = formatarCabecalhoDataCheckin();
+            }
+
+            const sensacao = dados?.sensacao || 'Normal';
+            checkinDetailFeelings?.querySelectorAll('.checkin-pill-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.feeling === sensacao);
+            });
+
+            const dorMusc = {
+                ...criarMapaDorPadrao(CHECKIN_DOR_MUSCULAR),
+                ...(dados?.dorMuscular || {})
+            };
+            const dorArt = {
+                ...criarMapaDorPadrao(CHECKIN_DOR_ARTICULAR),
+                ...(dados?.dorArticular || {})
+            };
+
+            renderizarListaDorCheckin(checkinMuscularList, CHECKIN_DOR_MUSCULAR, 'muscular', dorMusc);
+            renderizarListaDorCheckin(checkinArticularList, CHECKIN_DOR_ARTICULAR, 'articular', dorArt);
+
+            const semaforo = dados?.semaforoBateu || 'Não sei';
+            checkinDetailSemaforo?.querySelectorAll('.checkin-pill-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.semaforo === semaforo);
+            });
+        }
+
+        function lerMapaDorDaTela(containerEl, listaRegioes) {
+            const resultado = criarMapaDorPadrao(listaRegioes);
+            if (!containerEl) return resultado;
+
+            containerEl.querySelectorAll('.checkin-pain-row').forEach(row => {
+                const key = row.dataset.region;
+                const ativo = row.querySelector('.checkin-opt-btn.active');
+                if (key && ativo) {
+                    resultado[key] = ativo.dataset.val;
+                }
+            });
+            return resultado;
+        }
+
+        async function carregarCheckinDeHoje() {
+            if (!usuarioAtivo) return null;
+            const hojeIso = formatarIsoLocalHome(new Date());
+            const chaveAtual = `${usuarioAtivo}_${hojeIso}`;
+
+            // Limpa cache se trocou usuário ou virou o dia
+            if (checkinCacheKey !== chaveAtual) {
+                checkinCacheKey = chaveAtual;
+                checkinHojeDados = null;
+                try {
+                    const localRaw = localStorage.getItem(obterChaveLocalCheckin(hojeIso));
+                    if (localRaw) checkinHojeDados = JSON.parse(localRaw);
+                } catch (_) { /* ignore */ }
+                atualizarCardCheckinHome(checkinHojeDados);
+            }
+
+            try {
+                const q = query(
+                    collection(db, 'checkins_diarios'),
+                    where('usuario', '==', usuarioAtivo),
+                    where('data', '==', hojeIso)
+                );
+                const snap = await getDocs(q);
+                if (!snap.empty) {
+                    let maisRecente = null;
+                    snap.forEach(d => {
+                        const item = d.data();
+                        if (!maisRecente || (item.atualizadoEm || '') >= (maisRecente.atualizadoEm || '')) {
+                            maisRecente = item;
+                        }
+                    });
+                    checkinHojeDados = maisRecente;
+                    try {
+                        localStorage.setItem(obterChaveLocalCheckin(hojeIso), JSON.stringify(maisRecente));
+                    } catch (_) { /* ignore */ }
+                    atualizarCardCheckinHome(checkinHojeDados);
+                }
+            } catch (err) {
+                console.warn('Aviso ao carregar check-in de hoje:', err);
+            }
+
+            return checkinHojeDados;
+        }
+
+        async function salvarCheckinDeHoje(payloadParcial, mensagemToast = 'Check-in registrado!') {
+            if (!usuarioAtivo) return;
+            const hojeIso = formatarIsoLocalHome(new Date());
+            const docId = `${usuarioAtivo}_${hojeIso}`;
+
+            const payload = {
+                usuario: usuarioAtivo,
+                data: hojeIso,
+                sensacao: payloadParcial.sensacao || checkinHojeDados?.sensacao || 'Normal',
+                dorMuscular: {
+                    ...criarMapaDorPadrao(CHECKIN_DOR_MUSCULAR),
+                    ...(checkinHojeDados?.dorMuscular || {}),
+                    ...(payloadParcial.dorMuscular || {})
+                },
+                dorArticular: {
+                    ...criarMapaDorPadrao(CHECKIN_DOR_ARTICULAR),
+                    ...(checkinHojeDados?.dorArticular || {}),
+                    ...(payloadParcial.dorArticular || {})
+                },
+                semaforoBateu: payloadParcial.semaforoBateu ?? checkinHojeDados?.semaforoBateu ?? 'Não sei',
+                detalhado: Boolean(payloadParcial.detalhado ?? checkinHojeDados?.detalhado ?? false),
+                atualizadoEm: new Date().toISOString()
+            };
+
+            checkinHojeDados = payload;
+            checkinCacheKey = docId;
+            atualizarCardCheckinHome(payload);
+
+            try {
+                localStorage.setItem(obterChaveLocalCheckin(hojeIso), JSON.stringify(payload));
+            } catch (_) { /* ignore */ }
+
+            try {
+                const res = await salvarComSuporteOffline(
+                    setDoc(doc(db, 'checkins_diarios', docId), payload, { merge: true })
+                );
+                showToast(res.offline ? `${mensagemToast} (salvo offline)` : mensagemToast);
+            } catch (err) {
+                console.error('Erro ao salvar check-in no Firestore:', err);
+                showToast('Erro ao salvar check-in.');
+            }
+        }
+
+        // Cliques rápidos na Home (Ótimo / Normal / Pesado)
+        homeFeelingBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                const sensacao = btn.dataset.feeling;
+                salvarCheckinDeHoje({ sensacao }, `Check-in: ${sensacao}`);
+            });
+        });
+
+        // Botão "Detalhar" na Home
+        btnCheckinDetalhar?.addEventListener('click', async () => {
+            if (!checkinHojeDados) {
+                await carregarCheckinDeHoje();
+            }
+            preencherTelaDetalharCheckin(checkinHojeDados);
+            switchScreen(screens.sCheckin);
+        });
+
+        // Botão "< Voltar" na tela Detalhar
+        btnBackFromCheckin?.addEventListener('click', () => {
+            switchScreen(screens.s1);
+        });
+
+        // Seleção de sensação na tela Detalhar
+        checkinDetailFeelings?.querySelectorAll('.checkin-pill-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                checkinDetailFeelings.querySelectorAll('.checkin-pill-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+            });
+        });
+
+        // Seleção do semáforo na tela Detalhar
+        checkinDetailSemaforo?.querySelectorAll('.checkin-pill-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                checkinDetailSemaforo.querySelectorAll('.checkin-pill-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+            });
+        });
+
+        // Botão "Registrar check-in"
+        btnRegistrarCheckin?.addEventListener('click', async () => {
+            const feelingAtivo = checkinDetailFeelings?.querySelector('.checkin-pill-btn.active');
+            const semaforoAtivo = checkinDetailSemaforo?.querySelector('.checkin-pill-btn.active');
+
+            const payloadDetalhado = {
+                sensacao: feelingAtivo ? feelingAtivo.dataset.feeling : 'Normal',
+                dorMuscular: lerMapaDorDaTela(checkinMuscularList, CHECKIN_DOR_MUSCULAR),
+                dorArticular: lerMapaDorDaTela(checkinArticularList, CHECKIN_DOR_ARTICULAR),
+                semaforoBateu: semaforoAtivo ? semaforoAtivo.dataset.semaforo : 'Não sei',
+                detalhado: true
+            };
+
+            btnRegistrarCheckin.disabled = true;
+            btnRegistrarCheckin.textContent = 'Salvando...';
+
+            await salvarCheckinDeHoje(payloadDetalhado, 'Check-in registrado com sucesso!');
+
+            btnRegistrarCheckin.disabled = false;
+            btnRegistrarCheckin.textContent = 'Registrar check-in';
+            switchScreen(screens.s1);
+        });
         // --- TELA 4: EXECUÇÃO E HISTÓRICO DO DIA ---
         const dayRefHeader = document.getElementById('exec-day-ref');
         const dateInput = document.getElementById('exec-date');
