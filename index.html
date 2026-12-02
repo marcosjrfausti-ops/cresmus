@@ -4082,7 +4082,7 @@
     <!-- INTEGRAÇÃO COM FIREBASE E AUTH -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-        import { initializeFirestore, getFirestore, persistentLocalCache, persistentMultipleTabManager, collection, addDoc, updateDoc, setDoc, doc, getDocs as _getDocs, getDocsFromCache, query, where } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { initializeFirestore, getFirestore, persistentLocalCache, persistentMultipleTabManager, collection, addDoc, updateDoc, setDoc, doc, getDoc as _getDoc, getDocFromCache, getDocs as _getDocs, getDocsFromCache, query, where } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
         import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
 
         const firebaseConfig = {
@@ -4122,6 +4122,17 @@
             } catch (err) {
                 console.warn("Firestore sem rede, lendo cache local:", err);
                 return await getDocsFromCache(q);
+            }
+        }
+        async function getDoc(docRef) {
+            if (!navigator.onLine) {
+                return await getDocFromCache(docRef);
+            }
+            try {
+                return await _getDoc(docRef);
+            } catch (err) {
+                console.warn("Firestore sem rede, lendo documento do cache local:", err);
+                return await getDocFromCache(docRef);
             }
         }
 
@@ -6099,11 +6110,11 @@
         async function carregarCheckinDeHoje() {
             if (!usuarioAtivo) return null;
             const hojeIso = formatarIsoLocalHome(new Date());
-            const chaveAtual = `${usuarioAtivo}_${hojeIso}`;
+            const docId = `${usuarioAtivo}_${hojeIso}`;
 
             // Limpa cache se trocou usuário ou virou o dia
-            if (checkinCacheKey !== chaveAtual) {
-                checkinCacheKey = chaveAtual;
+            if (checkinCacheKey !== docId) {
+                checkinCacheKey = docId;
                 checkinHojeDados = null;
                 try {
                     const localRaw = localStorage.getItem(obterChaveLocalCheckin(hojeIso));
@@ -6113,23 +6124,12 @@
             }
 
             try {
-                const q = query(
-                    collection(db, 'checkins_diarios'),
-                    where('usuario', '==', usuarioAtivo),
-                    where('data', '==', hojeIso)
-                );
-                const snap = await getDocs(q);
-                if (!snap.empty) {
-                    let maisRecente = null;
-                    snap.forEach(d => {
-                        const item = d.data();
-                        if (!maisRecente || (item.atualizadoEm || '') >= (maisRecente.atualizadoEm || '')) {
-                            maisRecente = item;
-                        }
-                    });
-                    checkinHojeDados = maisRecente;
+                const snap = await getDoc(doc(db, 'checkins_diarios', docId));
+                if (snap.exists()) {
+                    const item = snap.data();
+                    checkinHojeDados = item;
                     try {
-                        localStorage.setItem(obterChaveLocalCheckin(hojeIso), JSON.stringify(maisRecente));
+                        localStorage.setItem(obterChaveLocalCheckin(hojeIso), JSON.stringify(item));
                     } catch (_) { /* ignore */ }
                     atualizarCardCheckinHome(checkinHojeDados);
                 }
