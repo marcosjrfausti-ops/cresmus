@@ -3754,6 +3754,29 @@
             </div>
         </div>
     </div>
+    <!-- Modal de Informação: Gráfico 8 (Custo Metabólico — Tempo no Pico de FC) -->
+    <div id="modal-info-fcmeta" class="modal-overlay">
+        <div class="modal-card">
+            <div class="bi-info-modal-header">
+                <h3>Sobre — Custo Metabólico (FC)</h3>
+                <button type="button" id="btn-close-info-fcmeta" class="btn-close-info-modal" title="Fechar">✕</button>
+            </div>
+            <div class="bi-info-body">
+                <p>
+                    Em vez de olhar apenas para a média geral do treino (que cai nos descansos) ou um pico isolado de 1 segundo, este gráfico mede <strong>quanto tempo seu batimento permanece no topo</strong> durante e logo após cada exercício, usando uma margem de tolerância.
+                </p>
+                <div class="bi-info-formula">
+                    Limiar = Pico de FC do Exercício − Tolerância (ex.: 150 − 10 = 140 bpm)<br>
+                    Tempo no Topo = Σ segundos com FC ≥ Limiar
+                </div>
+                <ul>
+                    <li><strong>O que mede na prática:</strong> reflete o <em>custo metabólico</em> real daquele exercício e a velocidade com que seu sistema cardiovascular começa a pagar o débito de oxigênio ao guardar o peso.</li>
+                    <li><strong>Como usar para evoluir:</strong> selecione um exercício específico no filtro. Se você mantém a mesma carga e repetições ao longo das semanas, mas o tempo dentro da janela cai (ex.: de 30s para 15s), seu condicionamento e recuperação entre séries melhoraram.</li>
+                    <li><strong>Modo "Todos":</strong> compara quais exercícios da rotina geram maior permanência no pico cardiovascular.</li>
+                </ul>
+            </div>
+        </div>
+    </div>
     <!-- Modal: Configurar e Gerar Relatório Tático em PDF -->
     <div id="modal-export-pdf" class="modal-overlay">
         <div class="modal-card pdf-modal-card">
@@ -4691,6 +4714,59 @@
 
             <div class="bi-chart-canvas-wrapper" id="bi-prontidao-canvas-wrap">
                 <canvas id="chart-prontidao"></canvas>
+            </div>
+        </section>
+        <!-- Gráfico 8: Custo Metabólico — Tempo no Pico de FC -->
+        <section class="bi-chart-card" id="card-grafico-fcmeta">
+            <div class="bi-chart-header">
+                <div class="bi-chart-title-wrap">
+                    <h3>8. Custo Metabólico — Tempo no Pico de FC</h3>
+                    <p>Duração com batimento no topo (Pico − Tolerância) • Relógio + Treino</p>
+                </div>
+                <button type="button" id="btn-info-fcmeta" class="btn-chart-info" title="Sobre este gráfico">i</button>
+            </div>
+
+            <div class="bi-kpi-row">
+                <div class="bi-kpi-box">
+                    <span class="bi-kpi-label">Média no Topo</span>
+                    <div class="bi-kpi-value-wrap">
+                        <span class="bi-kpi-value" id="kpi-fcmeta-tempo" style="color: var(--secondary-accent);">--</span>
+                        <span class="bi-kpi-trend" id="kpi-fcmeta-trend">--</span>
+                    </div>
+                </div>
+                <div class="bi-kpi-box">
+                    <span class="bi-kpi-label">Pico Médio de FC</span>
+                    <div class="bi-kpi-value-wrap">
+                        <span class="bi-kpi-value" id="kpi-fcmeta-pico" style="color: #ff758f;">--</span>
+                        <span class="bi-kpi-unit" id="kpi-fcmeta-faixa">--</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bi-chart-controls">
+                <div class="bi-filter-item">
+                    <label for="bi-fcmeta-exercicio">Exercício:</label>
+                    <select id="bi-fcmeta-exercicio">
+                        <option value="TODOS">Todos (Comparar Exercícios)</option>
+                    </select>
+                </div>
+
+                <div class="bi-filter-item">
+                    <label>Margem de Tolerância:</label>
+                    <div class="bi-segmented-toggle" id="bi-fcmeta-tol-toggle">
+                        <button type="button" class="bi-seg-btn" data-tol="5">−5 bpm</button>
+                        <button type="button" class="bi-seg-btn active" data-tol="10">−10 bpm</button>
+                        <button type="button" class="bi-seg-btn" data-tol="15">−15 bpm</button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="bi-fcmeta-empty" class="bi-chart-empty">
+                Nenhum exercício cruzado com curva de FC do relógio no período filtrado. Sincronize o relógio na Tela de Execução para alimentar este gráfico.
+            </div>
+
+            <div class="bi-chart-canvas-wrapper" id="bi-fcmeta-canvas-wrap" style="height: 310px;">
+                <canvas id="chart-fcmeta"></canvas>
             </div>
         </section>
         <!-- Gráfico 8: Sono & Recuperação (Samsung Health) -->
@@ -16232,6 +16308,469 @@
         document.getElementById('btn-reset-global-filter')?.addEventListener('click', () => {
             setTimeout(renderizarGrafico8Sono, 0);
         });
+        // =========================================================================
+        // GRÁFICO 8: CUSTO METABÓLICO — TEMPO NO PICO DE FC (COM TOLERÂNCIA)
+        // =========================================================================
+        let fcMetaTreinosRaw = [];
+        let fcMetaCurvasRaw = [];
+        let fcMetaCacheUid = '';
+        let fcMetaChartInst = null;
+        let fcMetaToleranciaBpm = 10;
+        let fcMetaCarregando = false;
+
+        const fcMetaSelectEx = document.getElementById('bi-fcmeta-exercicio');
+        const fcMetaTolToggle = document.getElementById('bi-fcmeta-tol-toggle');
+        const fcMetaEmptyEl = document.getElementById('bi-fcmeta-empty');
+        const fcMetaCanvasWrap = document.getElementById('bi-fcmeta-canvas-wrap');
+        const fcMetaKpiTempo = document.getElementById('kpi-fcmeta-tempo');
+        const fcMetaKpiTrend = document.getElementById('kpi-fcmeta-trend');
+        const fcMetaKpiPico = document.getElementById('kpi-fcmeta-pico');
+        const fcMetaKpiFaixa = document.getElementById('kpi-fcmeta-faixa');
+
+        function formatarSegundosFcMeta(seg) {
+            const s = Math.max(0, Math.round(Number(seg) || 0));
+            if (s < 60) return `${s}s`;
+            const m = Math.floor(s / 60);
+            const r = s % 60;
+            return `${m}m ${String(r).padStart(2, '0')}s`;
+        }
+
+        function formatarDataCurtaFcMeta(iso) {
+            if (!iso || iso.length < 10) return iso || '--';
+            const [a, m, d] = iso.slice(0, 10).split('-');
+            return `${d}/${m}`;
+        }
+
+        async function carregarDadosFcMetaBI(forcar = false) {
+            if (!usuarioAtivo) return;
+            if (fcMetaCarregando) return;
+            if (!forcar && fcMetaCacheUid === usuarioAtivo && fcMetaCurvasRaw.length > 0) {
+                renderizarGraficoFcMeta();
+                return;
+            }
+
+            fcMetaCarregando = true;
+            try {
+                const [snapTreinos, snapCurvas] = await Promise.all([
+                    getDocs(query(collection(db, 'treinos_executados'), where('usuario', '==', usuarioAtivo))),
+                    getDocs(query(collection(db, 'curvas_fc'), where('usuario', '==', usuarioAtivo)))
+                ]);
+
+                fcMetaTreinosRaw = [];
+                snapTreinos.forEach(d => fcMetaTreinosRaw.push(d.data()));
+
+                fcMetaCurvasRaw = [];
+                snapCurvas.forEach(d => fcMetaCurvasRaw.push(d.data()));
+
+                fcMetaCacheUid = usuarioAtivo;
+            } catch (err) {
+                console.warn('Aviso ao carregar dados de Custo Metabólico (FC):', err);
+            } finally {
+                fcMetaCarregando = false;
+            }
+
+            renderizarGraficoFcMeta();
+        }
+
+        function calcularRegistrosFcMeta(toleranciaBpm) {
+            const dtIni = document.getElementById('bi-global-start')?.value || '';
+            const dtFim = document.getElementById('bi-global-end')?.value || '';
+            const rotGlobal = document.getElementById('bi-global-rotina')?.value || 'TODAS';
+
+            // Agrupa curvas de FC por dataExecucao
+            const curvasPorDia = new Map();
+            fcMetaCurvasRaw.forEach(c => {
+                if (!c?.dataExecucao || !Array.isArray(c.pontos) || c.pontos.length === 0) return;
+                const inicioMs = new Date(c.inicioIso).getTime();
+                const fimMs = new Date(c.fimIso).getTime();
+                if (!Number.isFinite(inicioMs) || !Number.isFinite(fimMs)) return;
+
+                if (!curvasPorDia.has(c.dataExecucao)) curvasPorDia.set(c.dataExecucao, []);
+                curvasPorDia.get(c.dataExecucao).push({
+                    inicioMs,
+                    fimMs,
+                    pontos: c.pontos
+                });
+            });
+
+            const resultados = [];
+
+            fcMetaTreinosRaw.forEach(docItem => {
+                const dataIso = docItem?.dataExecucao || '';
+                if (!dataIso || !docItem.exercicio) return;
+                if (dtIni && dataIso < dtIni) return;
+                if (dtFim && dataIso > dtFim) return;
+                if (rotGlobal && rotGlobal !== 'TODAS' && docItem.nomeRotina !== rotGlobal) return;
+
+                const curvasDia = curvasPorDia.get(dataIso);
+                if (!curvasDia || curvasDia.length === 0) return;
+
+                const seriesValidas = Array.isArray(docItem.series)
+                    ? docItem.series.filter(s => {
+                        if (!s) return false;
+                        const nm = normalizarTexto(s.serie || '');
+                        return !nm.includes('reconhecimento') && !nm.includes('aquecimento') && Number(s.reps) > 0;
+                    })
+                    : [];
+
+                const timestampsMs = seriesValidas
+                    .map(s => s.preenchidoEm ? new Date(s.preenchidoEm).getTime() : NaN)
+                    .filter(ms => Number.isFinite(ms))
+                    .sort((a, b) => a - b);
+
+                const regIso = docItem.registradoEm || docItem.atualizadoEm || '';
+                const regMs = regIso ? new Date(regIso).getTime() : NaN;
+                const refMs = Number.isFinite(regMs)
+                    ? regMs
+                    : (timestampsMs.length > 0 ? timestampsMs[timestampsMs.length - 1] : NaN);
+
+                if (!Number.isFinite(refMs)) return;
+
+                // Encontra a curva do dia cuja janela contém a execução deste exercício
+                const curva = curvasDia.find(c => refMs >= (c.inicioMs - 300000) && refMs <= (c.fimMs + 600000));
+                if (!curva) return;
+
+                const inicioJanelaMs = timestampsMs.length > 0
+                    ? (timestampsMs[0] - 45000)
+                    : (refMs - 180000);
+                const fimJanelaMs = Math.max(refMs, timestampsMs[timestampsMs.length - 1] || refMs) + 60000;
+
+                const secIni = Math.max(0, Math.round((inicioJanelaMs - curva.inicioMs) / 1000));
+                const secFim = Math.max(secIni, Math.round((fimJanelaMs - curva.inicioMs) / 1000));
+                const secRef = Math.max(0, Math.round((refMs - curva.inicioMs) / 1000));
+
+                let amostras = curva.pontos.filter(p => p.sec >= secIni && p.sec <= secFim);
+                if (amostras.length === 0) {
+                    amostras = curva.pontos.filter(p => Math.abs(p.sec - secRef) <= 120);
+                }
+                if (amostras.length === 0) return;
+
+                const picoBpm = Math.max(...amostras.map(a => Number(a.bpm) || 0));
+                if (picoBpm <= 40) return;
+
+                const limiarBpm = picoBpm - toleranciaBpm;
+                let tempoNoTopoSeg = 0;
+
+                for (let i = 0; i < amostras.length; i++) {
+                    if ((Number(amostras[i].bpm) || 0) >= limiarBpm) {
+                        let passo = 5;
+                        if (i + 1 < amostras.length) {
+                            passo = amostras[i + 1].sec - amostras[i].sec;
+                        } else if (i > 0) {
+                            passo = amostras[i].sec - amostras[i - 1].sec;
+                        }
+                        tempoNoTopoSeg += Math.min(30, Math.max(1, passo));
+                    }
+                }
+
+                const primeira = seriesValidas[0] || null;
+                const cargaResumo = primeira ? `${primeira.kg} kg × ${primeira.reps}` : '--';
+                const vcTotal = seriesValidas.reduce((acc, s) => acc + (Number(s.kg) || 0) * (Number(s.reps) || 0), 0);
+
+                resultados.push({
+                    dataIso,
+                    exercicio: docItem.exercicio.trim(),
+                    picoBpm,
+                    limiarBpm,
+                    tempoNoTopoSeg,
+                    cargaResumo,
+                    vcTotal
+                });
+            });
+
+            return resultados.sort((a, b) => a.dataIso.localeCompare(b.dataIso));
+        }
+
+        function atualizarSelectExerciciosFcMeta(registros) {
+            if (!fcMetaSelectEx) return;
+            const atual = fcMetaSelectEx.value || 'TODOS';
+            const nomes = Array.from(new Set(registros.map(r => r.exercicio))).sort((a, b) => a.localeCompare(b, 'pt-BR'));
+
+            fcMetaSelectEx.innerHTML = '<option value="TODOS">Todos (Comparar Exercícios)</option>';
+            nomes.forEach(n => {
+                const opt = document.createElement('option');
+                opt.value = n;
+                opt.textContent = n;
+                fcMetaSelectEx.appendChild(opt);
+            });
+
+            fcMetaSelectEx.value = nomes.includes(atual) ? atual : 'TODOS';
+        }
+
+        function renderizarGraficoFcMeta() {
+            const canvas = document.getElementById('chart-fcmeta');
+            if (!canvas) return;
+
+            if (fcMetaChartInst) {
+                fcMetaChartInst.destroy();
+                fcMetaChartInst = null;
+            }
+
+            const registros = calcularRegistrosFcMeta(fcMetaToleranciaBpm);
+            atualizarSelectExerciciosFcMeta(registros);
+
+            if (registros.length === 0) {
+                if (fcMetaEmptyEl) fcMetaEmptyEl.classList.add('visible');
+                if (fcMetaCanvasWrap) fcMetaCanvasWrap.style.display = 'none';
+                if (fcMetaKpiTempo) fcMetaKpiTempo.textContent = '--';
+                if (fcMetaKpiTrend) { fcMetaKpiTrend.textContent = '--'; fcMetaKpiTrend.className = 'bi-kpi-trend'; }
+                if (fcMetaKpiPico) fcMetaKpiPico.textContent = '--';
+                if (fcMetaKpiFaixa) fcMetaKpiFaixa.textContent = '--';
+                return;
+            }
+
+            if (fcMetaEmptyEl) fcMetaEmptyEl.classList.remove('visible');
+            if (fcMetaCanvasWrap) fcMetaCanvasWrap.style.display = 'block';
+
+            const filtroEx = fcMetaSelectEx?.value || 'TODOS';
+
+            // --- MODO 1: COMPARAR EXERCÍCIOS (BARRAS HORIZONTAIS) ---
+            if (filtroEx === 'TODOS') {
+                const mapa = new Map();
+                registros.forEach(r => {
+                    if (!mapa.has(r.exercicio)) {
+                        mapa.set(r.exercicio, { somaTempo: 0, somaPico: 0, qtd: 0, ultimo: r });
+                    }
+                    const acc = mapa.get(r.exercicio);
+                    acc.somaTempo += r.tempoNoTopoSeg;
+                    acc.somaPico += r.picoBpm;
+                    acc.qtd += 1;
+                    acc.ultimo = r;
+                });
+
+                const itens = Array.from(mapa.entries())
+                    .map(([nome, acc]) => ({
+                        nome,
+                        tempoMedio: Math.round(acc.somaTempo / acc.qtd),
+                        picoMedio: Math.round(acc.somaPico / acc.qtd),
+                        qtd: acc.qtd,
+                        ultimo: acc.ultimo
+                    }))
+                    .sort((a, b) => b.tempoMedio - a.tempoMedio);
+
+                const mediaGeralTempo = Math.round(itens.reduce((a, x) => a + x.tempoMedio, 0) / itens.length);
+                const mediaGeralPico = Math.round(itens.reduce((a, x) => a + x.picoMedio, 0) / itens.length);
+
+                if (fcMetaKpiTempo) fcMetaKpiTempo.textContent = formatarSegundosFcMeta(mediaGeralTempo);
+                if (fcMetaKpiTrend) {
+                    fcMetaKpiTrend.textContent = `${itens.length} exercício${itens.length > 1 ? 's' : ''}`;
+                    fcMetaKpiTrend.className = 'bi-kpi-trend';
+                }
+                if (fcMetaKpiPico) fcMetaKpiPico.textContent = `${mediaGeralPico} bpm`;
+                if (fcMetaKpiFaixa) fcMetaKpiFaixa.textContent = `faixa ${mediaGeralPico - fcMetaToleranciaBpm}–${mediaGeralPico} bpm`;
+
+                if (fcMetaCanvasWrap) {
+                    fcMetaCanvasWrap.style.height = `${Math.max(240, itens.length * 42 + 40)}px`;
+                }
+
+                const maxTempo = Math.max(...itens.map(i => i.tempoMedio), 10);
+
+                fcMetaChartInst = new Chart(canvas, {
+                    type: 'bar',
+                    data: {
+                        labels: itens.map(i => i.nome),
+                        datasets: [{
+                            label: 'Tempo no Topo (s)',
+                            data: itens.map(i => i.tempoMedio),
+                            backgroundColor: itens.map(i =>
+                                i.picoMedio >= 150 ? 'rgba(239, 68, 68, 0.78)'
+                                : i.picoMedio >= 135 ? 'rgba(245, 158, 11, 0.78)'
+                                : 'rgba(3, 218, 198, 0.75)'
+                            ),
+                            borderRadius: 6,
+                            barThickness: 20
+                        }]
+                    },
+                    options: {
+                        indexAxis: 'y',
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        layout: { padding: { right: 54 } },
+                        plugins: {
+                            legend: { display: false },
+                            datalabels: {
+                                anchor: 'end',
+                                align: 'right',
+                                offset: 6,
+                                color: '#e0e0e0',
+                                font: { weight: '700', size: 11 },
+                                formatter: (v) => formatarSegundosFcMeta(v)
+                            },
+                            tooltip: {
+                                backgroundColor: '#121212',
+                                borderColor: '#bb86fc',
+                                borderWidth: 1,
+                                titleColor: '#bb86fc',
+                                bodyColor: '#e0e0e0',
+                                padding: 10,
+                                displayColors: false,
+                                callbacks: {
+                                    label: (ctx) => {
+                                        const item = itens[ctx.dataIndex];
+                                        return [
+                                            `Tempo médio no topo: ${formatarSegundosFcMeta(item.tempoMedio)}`,
+                                            `Pico médio: ${item.picoMedio} bpm (faixa ${item.picoMedio - fcMetaToleranciaBpm}–${item.picoMedio} bpm)`,
+                                            `Última 1ª série: ${item.ultimo.cargaResumo} (${formatarDataCurtaFcMeta(item.ultimo.dataIso)})`,
+                                            `Sessões analisadas: ${item.qtd}`
+                                        ];
+                                    }
+                                }
+                            }
+                        },
+                        scales: {
+                            x: {
+                                beginAtZero: true,
+                                suggestedMax: Math.ceil(maxTempo * 1.18),
+                                grid: { color: 'rgba(255,255,255,0.06)' },
+                                ticks: { color: '#a0a0a0', font: { size: 10 }, callback: v => `${v}s` }
+                            },
+                            y: {
+                                grid: { display: false },
+                                ticks: { color: '#e0e0e0', font: { size: 11, weight: '600' } }
+                            }
+                        }
+                    },
+                    plugins: [ChartDataLabels]
+                });
+                return;
+            }
+
+            // --- MODO 2: EVOLUÇÃO DE 1 EXERCÍCIO AO LONGO DAS SESSÕES ---
+            const serieEx = registros.filter(r => r.exercicio === filtroEx);
+            if (serieEx.length === 0) {
+                if (fcMetaEmptyEl) fcMetaEmptyEl.classList.add('visible');
+                if (fcMetaCanvasWrap) fcMetaCanvasWrap.style.display = 'none';
+                return;
+            }
+
+            if (fcMetaCanvasWrap) fcMetaCanvasWrap.style.height = '300px';
+
+            const mediaTempo = Math.round(serieEx.reduce((a, r) => a + r.tempoNoTopoSeg, 0) / serieEx.length);
+            const mediaPico = Math.round(serieEx.reduce((a, r) => a + r.picoBpm, 0) / serieEx.length);
+
+            if (fcMetaKpiTempo) fcMetaKpiTempo.textContent = formatarSegundosFcMeta(mediaTempo);
+            if (fcMetaKpiPico) fcMetaKpiPico.textContent = `${mediaPico} bpm`;
+            if (fcMetaKpiFaixa) fcMetaKpiFaixa.textContent = `faixa ${mediaPico - fcMetaToleranciaBpm}–${mediaPico} bpm`;
+
+            if (fcMetaKpiTrend) {
+                if (serieEx.length >= 2) {
+                    const primeiro = serieEx[0].tempoNoTopoSeg;
+                    const ultimo = serieEx[serieEx.length - 1].tempoNoTopoSeg;
+                    const diff = ultimo - primeiro;
+                    const sinal = diff > 0 ? '+' : '';
+                    fcMetaKpiTrend.textContent = `${sinal}${diff}s vs. início`;
+                    // Tempo cair = recuperação melhorou (verde/up); subir = custo maior (vermelho/down)
+                    fcMetaKpiTrend.className = `bi-kpi-trend ${diff < 0 ? 'up' : diff > 0 ? 'down' : ''}`;
+                } else {
+                    fcMetaKpiTrend.textContent = '1 sessão';
+                    fcMetaKpiTrend.className = 'bi-kpi-trend';
+                }
+            }
+
+            fcMetaChartInst = new Chart(canvas, {
+                type: 'line',
+                data: {
+                    labels: serieEx.map(r => formatarDataCurtaFcMeta(r.dataIso)),
+                    datasets: [{
+                        label: 'Tempo no Topo (s)',
+                        data: serieEx.map(r => r.tempoNoTopoSeg),
+                        borderColor: '#03dac6',
+                        backgroundColor: 'rgba(3, 218, 198, 0.14)',
+                        fill: true,
+                        tension: 0.28,
+                        borderWidth: 2.5,
+                        pointRadius: 5,
+                        pointHoverRadius: 7,
+                        pointBackgroundColor: '#bb86fc',
+                        pointBorderColor: '#ffffff',
+                        pointBorderWidth: 1.5
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    layout: { padding: { top: 24, right: 16 } },
+                    plugins: {
+                        legend: { display: false },
+                        datalabels: {
+                            align: 'top',
+                            offset: 6,
+                            color: '#e0e0e0',
+                            font: { weight: '700', size: 11 },
+                            formatter: (v) => formatarSegundosFcMeta(v)
+                        },
+                        tooltip: {
+                            backgroundColor: '#121212',
+                            borderColor: '#bb86fc',
+                            borderWidth: 1,
+                            titleColor: '#bb86fc',
+                            bodyColor: '#e0e0e0',
+                            padding: 10,
+                            displayColors: false,
+                            callbacks: {
+                                label: (ctx) => {
+                                    const r = serieEx[ctx.dataIndex];
+                                    return [
+                                        `Tempo no topo: ${formatarSegundosFcMeta(r.tempoNoTopoSeg)}`,
+                                        `Pico: ${r.picoBpm} bpm (janela ${r.limiarBpm}–${r.picoBpm} bpm)`,
+                                        `1ª Série: ${r.cargaResumo} • VC Total: ${r.vcTotal} kg`
+                                    ];
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: { color: 'rgba(255,255,255,0.06)' },
+                            ticks: { color: '#a0a0a0', font: { size: 11 } }
+                        },
+                        y: {
+                            beginAtZero: true,
+                            grid: { color: 'rgba(255,255,255,0.06)' },
+                            ticks: { color: '#a0a0a0', font: { size: 10 }, callback: v => `${v}s` }
+                        }
+                    }
+                },
+                plugins: [ChartDataLabels]
+            });
+        }
+
+        // Eventos do Gráfico 8 (Custo Metabólico)
+        fcMetaSelectEx?.addEventListener('change', renderizarGraficoFcMeta);
+
+        fcMetaTolToggle?.querySelectorAll('.bi-seg-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                fcMetaTolToggle.querySelectorAll('.bi-seg-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                fcMetaToleranciaBpm = Number(btn.dataset.tol) || 10;
+                renderizarGraficoFcMeta();
+            });
+        });
+
+        // Modal de informação ("i")
+        const modalInfoFcMeta = document.getElementById('modal-info-fcmeta');
+        document.getElementById('btn-info-fcmeta')?.addEventListener('click', () => modalInfoFcMeta?.classList.add('open'));
+        document.getElementById('btn-close-info-fcmeta')?.addEventListener('click', () => modalInfoFcMeta?.classList.remove('open'));
+        modalInfoFcMeta?.addEventListener('click', (e) => {
+            if (e.target === modalInfoFcMeta) modalInfoFcMeta.classList.remove('open');
+        });
+
+        // Integração com os Filtros Globais e abertura do Dashboard (Tela 5)
+        document.getElementById('btn-refresh-bi')?.addEventListener('click', () => carregarDadosFcMetaBI(true));
+        document.getElementById('bi-global-start')?.addEventListener('change', renderizarGraficoFcMeta);
+        document.getElementById('bi-global-end')?.addEventListener('change', renderizarGraficoFcMeta);
+        document.getElementById('bi-global-rotina')?.addEventListener('change', renderizarGraficoFcMeta);
+        document.getElementById('btn-reset-global-filter')?.addEventListener('click', () => {
+            setTimeout(renderizarGraficoFcMeta, 0);
+        });
+
+        if (screens.s5) {
+            new MutationObserver(() => {
+                if (screens.s5.classList.contains('active') && usuarioAtivo) {
+                    carregarDadosFcMetaBI(false);
+                }
+            }).observe(screens.s5, { attributes: true, attributeFilter: ['class'] });
+        }
     </script>
 </body>
 </html>
