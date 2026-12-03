@@ -3983,38 +3983,33 @@
             <div id="sono-info-modal-static" class="sono-info-static"></div>
         </div>
     </div>
-    <!-- Modal: Registro Simples de Sono (Sem Relógio) -->
-    <div id="modal-sono-manual" class="modal-overlay">
-        <div class="modal-card" style="max-width: 420px;">
-            <div class="sono-modal-header">
-                <h3>Sono Manual (Sem Relógio)</h3>
-                <button type="button" id="btn-close-sono-manual" class="sono-modal-close" title="Fechar">✕</button>
-            </div>
-
-            <div class="sono-field">
-                <label for="sono-manual-data">Data (manhã em que acordou)</label>
-                <input type="date" id="sono-manual-data">
-            </div>
-
-            <div class="sono-form-grid-2">
-                <div class="sono-field">
-                    <label for="sono-manual-inicio">Hora Início</label>
-                    <input type="time" id="sono-manual-inicio">
-                </div>
-                <div class="sono-field">
-                    <label for="sono-manual-fim">Hora Fim</label>
-                    <input type="time" id="sono-manual-fim">
-                </div>
-            </div>
-
-            <div class="sono-manual-preview">
-                <span>Tempo total calculado:</span>
-                <strong id="sono-manual-preview-val">--</strong>
-            </div>
-
+    <!-- Modal: Confirmar Exclusão de 1 Exercício -->
+    <div id="modal-confirm-delete-ex" class="modal-overlay">
+        <div class="modal-card" style="max-width: 380px;">
+            <h3 class="modal-title" style="color: var(--danger-color);">Apagar mesmo este exercício?</h3>
+            <p style="font-size: 0.9rem; color: var(--text-primary); text-align: center; line-height: 1.45;">
+                <strong id="delete-ex-confirm-name" style="color: var(--accent-color);"></strong><br>
+                <span style="font-size: 0.8rem; color: var(--text-secondary);">O registro salvo nesta data será excluído do histórico.</span>
+            </p>
             <div class="modal-actions">
-                <button type="button" id="btn-cancel-sono-manual" class="btn-secondary">Cancelar</button>
-                <button type="button" id="btn-save-sono-manual" class="btn-primary" disabled>Salvar Horário</button>
+                <button type="button" id="btn-cancel-delete-ex" class="btn-secondary">Cancelar</button>
+                <button type="button" id="btn-confirm-delete-ex" class="btn-primary" style="background: var(--danger-color); color: #000;">Apagar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Limpar Treinos da Data com Senha -->
+    <div id="modal-clear-day" class="modal-overlay">
+        <div class="modal-card" style="max-width: 400px;">
+            <h3 class="modal-title" style="color: var(--danger-color);">Limpar treinos desta data</h3>
+            <p id="clear-day-summary" style="font-size: 0.86rem; color: var(--text-secondary); text-align: center; line-height: 1.45;"></p>
+            <div class="input-group">
+                <label for="clear-day-password">SENHA DE LOGIN PARA DESTRAVAR:</label>
+                <input type="password" id="clear-day-password" placeholder="Digite sua senha">
+            </div>
+            <div class="modal-actions">
+                <button type="button" id="btn-cancel-clear-day" class="btn-secondary">Cancelar</button>
+                <button type="button" id="btn-confirm-clear-day" class="btn-primary" style="background: var(--danger-color); color: #000;">Limpar Dia</button>
             </div>
         </div>
     </div>
@@ -4282,7 +4277,11 @@
         <div id="exec-watch-card" class="exec-watch-card" aria-live="polite"></div>
 
         <div id="exec-container"></div>
-    </div>
+        <div id="exec-clear-day-wrap" style="display: none; margin: 24px 0 16px 0;">
+            <button type="button" id="btn-open-clear-day" class="btn-secondary" style="width: 100%; border-color: rgba(207, 102, 121, 0.55); color: var(--danger-color); font-size: 0.82rem; padding: 12px;">
+                🗑 Limpar treinos salvos desta data
+            </button>
+        </div>
 
     <!-- TELA 5: Dashboard (Somente Cabeçalho e Filtro Global) -->
     <div id="screen-5" class="screen">
@@ -4950,8 +4949,8 @@
     <script type="module" src="./health.js"></script>
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-        import { initializeFirestore, getFirestore, persistentLocalCache, persistentMultipleTabManager, collection, addDoc, updateDoc, setDoc, doc, getDoc as _getDoc, getDocFromCache, getDocs as _getDocs, getDocsFromCache, query, where } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
-        import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { initializeFirestore, getFirestore, persistentLocalCache, persistentMultipleTabManager, collection, addDoc, updateDoc, setDoc, doc, getDoc as _getDoc, getDocFromCache, getDocs as _getDocs, getDocsFromCache, query, where, deleteDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, signOut, onAuthStateChanged, EmailAuthProvider, reauthenticateWithCredential } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
 
         const firebaseConfig = {
             apiKey: "AIzaSyDTyVjHdTo5vmRhqGzpyPGlLXolzu31dYo",
@@ -8097,14 +8096,18 @@
             });
 
             btnRemoveCard.addEventListener('click', () => {
-                card.remove();
-                atualizarLayoutCarrossel(carousel, groupDiv);
-                if (execContainer.querySelectorAll('.carousel-card').length === 0) {
-                    execContainer.innerHTML = `<p class="empty-msg">Todos os exercícios foram removidos desta execução. Selecione a sessão novamente acima se quiser restaurá-los.</p>`;
-                }
-                showToast(`"${ex.nome}" removido apenas deste treino!`);
-                renderizarAjusteTaticoTela4();
-            });
+             if (card.dataset.firestoreId) {
+                 abrirModalApagarExercicioTela4(card, ex.nome, carousel, groupDiv);
+                 return;
+             }
+             card.remove();
+             atualizarLayoutCarrossel(carousel, groupDiv);
+             if (execContainer.querySelectorAll('.carousel-card').length === 0) {
+                 execContainer.innerHTML = `<p class="empty-msg">Todos os exercícios foram removidos desta execução. Selecione a sessão novamente acima se quiser restaurá-los.</p>`;
+             }
+             showToast(`"${ex.nome}" removido apenas deste treino!`);
+             renderizarAjusteTaticoTela4();
+         });
 
             btnAction.addEventListener('click', async () => {
                 const isSaved = card.classList.contains('card-salvo');
@@ -16766,6 +16769,167 @@
                 }
             }).observe(screens.s5, { attributes: true, attributeFilter: ['class'] });
         }
+        // =========================================================================
+        // EXCLUSÃO SEGURA NA TELA 4 (1 EXERCÍCIO + LIMPAR DIA COM SENHA)
+        // =========================================================================
+        const modalConfirmDeleteEx = document.getElementById('modal-confirm-delete-ex');
+        const deleteExConfirmName = document.getElementById('delete-ex-confirm-name');
+        const btnCancelDeleteEx = document.getElementById('btn-cancel-delete-ex');
+        const btnConfirmDeleteEx = document.getElementById('btn-confirm-delete-ex');
+
+        const execClearDayWrap = document.getElementById('exec-clear-day-wrap');
+        const btnOpenClearDay = document.getElementById('btn-open-clear-day');
+        const modalClearDay = document.getElementById('modal-clear-day');
+        const clearDaySummary = document.getElementById('clear-day-summary');
+        const inputClearDayPass = document.getElementById('clear-day-password');
+        const btnCancelClearDay = document.getElementById('btn-cancel-clear-day');
+        const btnConfirmClearDay = document.getElementById('btn-confirm-clear-day');
+
+        let exclusaoExercicioPendente = null;
+
+        function atualizarVisibilidadeBotaoLimparDia() {
+            if (!execClearDayWrap || !execContainer) return;
+            const temSalvo = Boolean(execContainer.querySelector('.carousel-card[data-firestore-id]'));
+            execClearDayWrap.style.display = temSalvo ? 'block' : 'none';
+        }
+
+        if (execContainer) {
+            new MutationObserver(atualizarVisibilidadeBotaoLimparDia).observe(execContainer, {
+                childList: true,
+                subtree: true,
+                attributes: true,
+                attributeFilter: ['data-firestore-id']
+            });
+        }
+
+        function abrirModalApagarExercicioTela4(card, nomeEx, carousel, groupDiv) {
+            exclusaoExercicioPendente = { card, nomeEx, carousel, groupDiv };
+            if (deleteExConfirmName) deleteExConfirmName.textContent = nomeEx;
+            modalConfirmDeleteEx?.classList.add('open');
+        }
+
+        btnCancelDeleteEx?.addEventListener('click', () => {
+            exclusaoExercicioPendente = null;
+            modalConfirmDeleteEx?.classList.remove('open');
+        });
+
+        modalConfirmDeleteEx?.addEventListener('click', (e) => {
+            if (e.target === modalConfirmDeleteEx) {
+                exclusaoExercicioPendente = null;
+                modalConfirmDeleteEx.classList.remove('open');
+            }
+        });
+
+        btnConfirmDeleteEx?.addEventListener('click', async () => {
+            if (!exclusaoExercicioPendente) return;
+            const { card, nomeEx, carousel, groupDiv } = exclusaoExercicioPendente;
+            const docId = card.dataset.firestoreId;
+
+            btnConfirmDeleteEx.disabled = true;
+            btnConfirmDeleteEx.textContent = 'Apagando...';
+
+            try {
+                if (docId) {
+                    await deleteDoc(doc(db, 'treinos_executados', docId));
+                }
+                card.remove();
+                atualizarLayoutCarrossel(carousel, groupDiv);
+                if (execContainer.querySelectorAll('.carousel-card').length === 0) {
+                    execContainer.innerHTML = `<p class="empty-msg">Todos os exercícios foram removidos desta execução. Selecione a sessão novamente acima se quiser restaurá-los.</p>`;
+                }
+                modalConfirmDeleteEx?.classList.remove('open');
+                exclusaoExercicioPendente = null;
+                atualizarVisibilidadeBotaoLimparDia();
+                renderizarCardRelogioTela4();
+                renderizarAjusteTaticoTela4();
+                showToast(`"${nomeEx}" apagado do histórico!`);
+            } catch (err) {
+                console.error('Erro ao apagar exercício:', err);
+                showToast('Erro ao apagar: ' + (err?.message || err));
+            } finally {
+                btnConfirmDeleteEx.disabled = false;
+                btnConfirmDeleteEx.textContent = 'Apagar';
+            }
+        });
+
+        btnOpenClearDay?.addEventListener('click', () => {
+            const dataIso = dateInput?.value || '';
+            if (!dataIso) return;
+            const [ano, mes, dia] = dataIso.split('-');
+            const qtdTela = execContainer.querySelectorAll('.carousel-card[data-firestore-id]').length;
+
+            if (clearDaySummary) {
+                clearDaySummary.innerHTML = `Data: <strong style="color: var(--text-primary);">${dia}/${mes}/${ano}</strong> (${qtdTela} exercício${qtdTela > 1 ? 's' : ''} salvo${qtdTela > 1 ? 's' : ''}).<br>Dados do relógio e sono não serão afetados.`;
+            }
+            if (inputClearDayPass) inputClearDayPass.value = '';
+            modalClearDay?.classList.add('open');
+            setTimeout(() => inputClearDayPass?.focus(), 60);
+        });
+
+        btnCancelClearDay?.addEventListener('click', () => {
+            modalClearDay?.classList.remove('open');
+            if (inputClearDayPass) inputClearDayPass.value = '';
+        });
+
+        modalClearDay?.addEventListener('click', (e) => {
+            if (e.target === modalClearDay) {
+                modalClearDay.classList.remove('open');
+                if (inputClearDayPass) inputClearDayPass.value = '';
+            }
+        });
+
+        btnConfirmClearDay?.addEventListener('click', async () => {
+            const senha = inputClearDayPass?.value || '';
+            const dataIso = dateInput?.value || '';
+            if (!senha) {
+                showToast('Digite sua senha de login!');
+                inputClearDayPass?.focus();
+                return;
+            }
+            if (!auth.currentUser || !usuarioEmail || !dataIso) return;
+
+            btnConfirmClearDay.disabled = true;
+            btnConfirmClearDay.textContent = 'Validando...';
+
+            try {
+                const cred = EmailAuthProvider.credential(usuarioEmail, senha);
+                await reauthenticateWithCredential(auth.currentUser, cred);
+
+                btnConfirmClearDay.textContent = 'Limpando...';
+                const q = query(
+                    collection(db, 'treinos_executados'),
+                    where('usuario', '==', usuarioAtivo),
+                    where('dataExecucao', '==', dataIso)
+                );
+                const snap = await getDocs(q);
+                await Promise.all(snap.docs.map(d => deleteDoc(doc(db, 'treinos_executados', d.id))));
+
+                modalClearDay?.classList.remove('open');
+                if (inputClearDayPass) inputClearDayPass.value = '';
+
+                if (rotinaAtivaAtual && sessionSelect.value !== '' && rotinaAtivaAtual.sessoes?.[sessionSelect.value]) {
+                    await renderSession(rotinaAtivaAtual.sessoes[sessionSelect.value]);
+                } else {
+                    exibirEstadoVazioTela4(dayRefHeader.textContent);
+                }
+
+                atualizarVisibilidadeBotaoLimparDia();
+                showToast('Treinos desta data apagados com sucesso!');
+            } catch (err) {
+                console.error('Erro ao limpar dia:', err);
+                const code = err?.code || '';
+                if (code === 'auth/wrong-password' || code === 'auth/invalid-credential') {
+                    showToast('Senha incorreta!');
+                } else if (code === 'auth/network-request-failed') {
+                    showToast('Sem internet para validar a senha.');
+                } else {
+                    showToast('Erro ao limpar: ' + (err?.message || err));
+                }
+            } finally {
+                btnConfirmClearDay.disabled = false;
+                btnConfirmClearDay.textContent = 'Limpar Dia';
+            }
+        });
     </script>
 </body>
 </html>
