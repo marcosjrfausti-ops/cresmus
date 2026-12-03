@@ -4014,6 +4014,41 @@
         </div>
     </div>
 
+    <!-- Modal: Registro Simples de Sono (Sem Relógio) -->
+    <div id="modal-sono-manual" class="modal-overlay">
+        <div class="modal-card" style="max-width: 420px;">
+            <div class="sono-modal-header">
+                <h3>Sono Manual (Sem Relógio)</h3>
+                <button type="button" id="btn-close-sono-manual" class="sono-modal-close" title="Fechar">✕</button>
+            </div>
+
+            <div class="sono-field">
+                <label for="sono-manual-data">Data (manhã em que acordou)</label>
+                <input type="date" id="sono-manual-data">
+            </div>
+
+            <div class="sono-form-grid-2">
+                <div class="sono-field">
+                    <label for="sono-manual-inicio">Hora Início</label>
+                    <input type="time" id="sono-manual-inicio">
+                </div>
+                <div class="sono-field">
+                    <label for="sono-manual-fim">Hora Fim</label>
+                    <input type="time" id="sono-manual-fim">
+                </div>
+            </div>
+
+            <div class="sono-manual-preview">
+                <span>Tempo total calculado:</span>
+                <strong id="sono-manual-preview-val">--</strong>
+            </div>
+
+            <div class="modal-actions">
+                <button type="button" id="btn-cancel-sono-manual" class="btn-secondary">Cancelar</button>
+                <button type="button" id="btn-save-sono-manual" class="btn-primary" disabled>Salvar Horário</button>
+            </div>
+        </div>
+    </div>
     <!-- TELA 0: Login / Cadastro -->
     <div id="screen-0" class="screen active">
         <h2 class="screen-title" id="auth-title">Acesso ao Tracker</h2>
@@ -4282,6 +4317,7 @@
                 🗑 Limpar treinos salvos desta data
             </button>
         </div>
+    </div>
 
     <!-- TELA 5: Dashboard (Somente Cabeçalho e Filtro Global) -->
     <div id="screen-5" class="screen">
