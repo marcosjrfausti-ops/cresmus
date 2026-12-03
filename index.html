@@ -2703,25 +2703,46 @@
             line-height: 1;
         }
         .home-day-status.status-done { color: #4ade80; }
-        .home-day-status.status-missed { color: #ef4444; }
-        .home-day-status.status-off { color: var(--text-secondary); }
-        .home-month-summary {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 8px;
-            margin-top: 2px;
-            font-size: 0.82rem;
-            font-weight: 700;
-            color: var(--text-secondary);
-            letter-spacing: 0.3px;
-        }
-        .home-month-summary .count-done {
-            color: #4ade80;
-        }
-        .home-month-summary .count-missed {
-            color: #ef4444;
-        }
+        .home-day-status.status-missed { color: #fb7185; }
+     .home-day-status.status-health { color: #ef4444; font-size: 1.08rem; }
+     .home-day-status.status-off { color: var(--text-secondary); }
+     .home-month-summary {
+         display: flex;
+         align-items: center;
+         justify-content: center;
+         gap: 8px;
+         margin-top: 2px;
+         font-size: 0.82rem;
+         font-weight: 700;
+         color: var(--text-secondary);
+         letter-spacing: 0.3px;
+     }
+     .home-month-summary .count-done {
+         color: #4ade80;
+     }
+     .home-month-summary .count-missed {
+         color: #fb7185;
+     }
+     .home-month-summary .count-health {
+         color: #ef4444;
+     }
+     .btn-preservacao-dia {
+         background: transparent;
+         border: 1px dashed rgba(239, 68, 68, 0.5);
+         color: var(--text-secondary);
+         padding: 7px 14px;
+         border-radius: 999px;
+         font-size: 0.76rem;
+         font-weight: 700;
+         cursor: pointer;
+         transition: all 0.18s ease;
+     }
+     .btn-preservacao-dia.ativo {
+         background: rgba(239, 68, 68, 0.16);
+         border-style: solid;
+         border-color: #ef4444;
+         color: #fca5a5;
+     }
 
         .home-section-divider {
             width: 72%;
@@ -4289,6 +4310,9 @@
             <div class="date-wrapper">
                 <label for="exec-date">Data de Execução:</label>
                 <input type="date" id="exec-date" class="date-input">
+                <button type="button" id="btn-toggle-preservacao" class="btn-preservacao-dia">
+                 <span style="color:#ef4444; font-weight:900;">+</span> Marcar data como Preservação
+             </button>
             </div>
             <select id="exec-session-select" class="session-select"></select>
 
@@ -6714,18 +6738,21 @@
             }
             const temRotinaFixa = Boolean(rotinaFixaAtual && diasProgramadosSet.size > 0);
 
-            // Busca treinos executados (carrossel + mês atual) e registros de sono da janela
-            const treinosPorDia = new Map();
-            const sonoPorDia = new Map();
+            // Busca treinos executados, registros de sono e dias de preservação
+         const treinosPorDia = new Map();
+         const sonoPorDia = new Map();
+         const preservacaoDiasSet = new Set();
 
-            try {
-                const qTreinos = query(collection(db, "treinos_executados"), where("usuario", "==", usuarioAtivo));
-                const qSono = query(collection(db, "registros_sono"), where("usuario", "==", usuarioAtivo));
+         try {
+             const qTreinos = query(collection(db, "treinos_executados"), where("usuario", "==", usuarioAtivo));
+             const qSono = query(collection(db, "registros_sono"), where("usuario", "==", usuarioAtivo));
+             const qCheckinsHome = query(collection(db, "checkins_diarios"), where("usuario", "==", usuarioAtivo));
 
-                const [snapTreinos, snapSono] = await Promise.all([
-                    getDocs(qTreinos).catch(() => null),
-                    getDocs(qSono).catch(() => null)
-                ]);
+             const [snapTreinos, snapSono, snapCheckinsHome] = await Promise.all([
+                 getDocs(qTreinos).catch(() => null),
+                 getDocs(qSono).catch(() => null),
+                 getDocs(qCheckinsHome).catch(() => null)
+             ]);
 
                 if (seqAtual !== homeReadinessSeq) return;
 
@@ -6779,6 +6806,14 @@
                         }
                     });
                 }
+             if (snapCheckinsHome) {
+                 snapCheckinsHome.forEach(docSnap => {
+                     const reg = docSnap.data();
+                     if (reg?.preservacao && reg?.data) {
+                         preservacaoDiasSet.add(reg.data);
+                     }
+                 });
+             }
             } catch (err) {
                 console.warn("Aviso ao montar faixa de disposição da Home:", err);
             }
@@ -6788,51 +6823,88 @@
             // Renderiza todas as colunas do carrossel
             homeWeekGrid.innerHTML = '';
             janela.forEach(d => {
-                const treinou = atingiuMetaTreinoHome(treinosPorDia.get(d.iso));
-                const isDiaOff = temRotinaFixa && !diasProgramadosSet.has(d.dowChave);
-                const mostrarOff = isDiaOff && !treinou;
+             const treinou = atingiuMetaTreinoHome(treinosPorDia.get(d.iso));
+             const isPreservacao = preservacaoDiasSet.has(d.iso);
+             const isDiaOff = temRotinaFixa && !diasProgramadosSet.has(d.dowChave);
+             const mostrarOff = isDiaOff && !treinou && !isPreservacao;
 
-                let moodClass = '';
-                if (d.offset <= 0 && !mostrarOff) {
-                    moodClass = classificarDisposicaoPeloSonoHome(sonoPorDia.get(d.iso));
-                }
+             let moodClass = '';
+             if (d.offset <= 0 && !mostrarOff) {
+                 moodClass = classificarDisposicaoPeloSonoHome(sonoPorDia.get(d.iso));
+             }
 
-                let statusHtml = '';
-                if (treinou) {
-                    statusHtml = '<span class="home-day-status status-done" title="Treino concluído">✓</span>';
-                } else if (isDiaOff) {
-                    statusHtml = '<span class="home-day-status status-off" title="Dia Off">—</span>';
-                } else if (d.offset < 0) {
-                    if (!temRotinaFixa) {
-                        statusHtml = '<span class="home-day-status status-off" title="Dia Off">—</span>';
-                    } else {
-                        statusHtml = '<span class="home-day-status status-missed" title="Treino não concluído">✗</span>';
-                    }
-                } else {
-                    statusHtml = '<span class="home-day-status"></span>';
-                }
+             let statusHtml = '';
+             if (treinou) {
+                 statusHtml = '<span class="home-day-status status-done" title="Treino concluído">✓</span>';
+             } else if (isPreservacao) {
+                 statusHtml = '<span class="home-day-status status-health" title="Preservação / Saúde">+</span>';
+             } else if (isDiaOff) {
+                 statusHtml = '<span class="home-day-status status-off" title="Dia Off">—</span>';
+             } else if (d.offset < 0) {
+                 if (!temRotinaFixa) {
+                     statusHtml = '<span class="home-day-status status-off" title="Dia Off">—</span>';
+                 } else {
+                     statusHtml = '<span class="home-day-status status-missed" title="Treino não concluído">✗</span>';
+                 }
+             } else {
+                 statusHtml = '<span class="home-day-status"></span>';
+             }
 
-                const col = document.createElement('div');
-                col.className = `home-day-col${d.offset === 0 ? ' is-today' : ''}`;
-                col.dataset.mes = d.mesNome;
-                col.innerHTML = `
-                    <span class="home-day-dow">${d.dowLabel}</span>
-                    <div class="home-day-pill${moodClass ? ' ' + moodClass : ''}">
-                        <span class="home-day-num">${d.diaNum}</span>
-                        ${mostrarOff ? '<span class="home-day-off">Off</span>' : ''}
-                    </div>
-                    ${statusHtml}
-                `;
-                homeWeekGrid.appendChild(col);
-            });
+             const col = document.createElement('div');
+             col.className = `home-day-col${d.offset === 0 ? ' is-today' : ''}`;
+             col.dataset.mes = d.mesNome;
+             col.innerHTML = `
+                 <span class="home-day-dow">${d.dowLabel}</span>
+                 <div class="home-day-pill${moodClass ? ' ' + moodClass : ''}">
+                     <span class="home-day-num">${d.diaNum}</span>
+                     ${mostrarOff ? '<span class="home-day-off">Off</span>' : ''}
+                 </div>
+                 ${statusHtml}
+             `;
+             homeWeekGrid.appendChild(col);
+         });
 
-            // Centraliza o carrossel em HOJE e sincroniza os meses visíveis no topo
-            requestAnimationFrame(() => {
-                const todayCol = homeWeekGrid.querySelector('.home-day-col.is-today');
-                if (todayCol) {
-                    const destino = todayCol.offsetLeft - (homeWeekGrid.clientWidth - todayCol.clientWidth) / 2;
-                    homeWeekGrid.scrollLeft = Math.max(0, destino);
-                }
+         // Centraliza o carrossel em HOJE e sincroniza os meses visíveis no topo
+         requestAnimationFrame(() => {
+             const todayCol = homeWeekGrid.querySelector('.home-day-col.is-today');
+             if (todayCol) {
+                 const destino = todayCol.offsetLeft - (homeWeekGrid.clientWidth - todayCol.clientWidth) / 2;
+                 homeWeekGrid.scrollLeft = Math.max(0, destino);
+             }
+             atualizarCabecalhoMesesVisiveisHome();
+         });
+
+         // Contagem simples do mês atual (zera automaticamente ao virar o mês)
+         if (homeMonthSummary) {
+             const totalDiasMes = new Date(anoAtual, mesAtual + 1, 0).getDate();
+             let totalCheck = 0;
+             let totalMissed = 0;
+             let totalPreservacao = 0;
+
+             for (let dia = 1; dia <= totalDiasMes; dia++) {
+                 const dtMes = new Date(anoAtual, mesAtual, dia);
+                 const isoMes = formatarIsoLocalHome(dtMes);
+                 const dowChaveMes = normalizarTexto(HOME_DIAS_SEMANA_CHAVE[dtMes.getDay()]);
+                 const treinouDia = atingiuMetaTreinoHome(treinosPorDia.get(isoMes));
+                 const isPresDia = preservacaoDiasSet.has(isoMes);
+                 const isOffDia = temRotinaFixa && !diasProgramadosSet.has(dowChaveMes);
+
+                 if (treinouDia) {
+                     totalCheck++;
+                 } else if (isPresDia) {
+                     totalPreservacao++;
+                 } else if (isoMes < hojeIso && temRotinaFixa && !isOffDia) {
+                     totalMissed++;
+                 }
+             }
+
+             homeMonthSummary.innerHTML = `
+                 <span class="count-done">✓: ${totalCheck}</span>
+                 <span>-</span>
+                 <span class="count-missed">✗: ${totalMissed}</span>
+                 ${totalPreservacao > 0 ? `<span>-</span><span class="count-health">+: ${totalPreservacao}</span>` : ''}
+             `;
+         }
                 atualizarCabecalhoMesesVisiveisHome();
             });
 
@@ -16966,6 +17038,73 @@
                 btnConfirmClearDay.textContent = 'Limpar Dia';
             }
         });
+        // =========================================================================
+        // DIA DE PRESERVAÇÃO / SAÚDE (+) NA TELA 4
+        // =========================================================================
+        const btnTogglePreservacao = document.getElementById('btn-toggle-preservacao');
+        let preservacaoDataAtual = false;
+
+        function atualizarVisualBotaoPreservacao(ativo) {
+            preservacaoDataAtual = Boolean(ativo);
+            if (!btnTogglePreservacao) return;
+            btnTogglePreservacao.classList.toggle('ativo', preservacaoDataAtual);
+            btnTogglePreservacao.innerHTML = preservacaoDataAtual
+                ? '<span style="color:#ef4444; font-weight:900;">+</span> Dia em Preservação (toque para desfazer)'
+                : '<span style="color:#ef4444; font-weight:900;">+</span> Marcar data como Preservação';
+        }
+
+        async function carregarStatusPreservacaoTela4(dataIso) {
+            if (!usuarioAtivo || !dataIso) {
+                atualizarVisualBotaoPreservacao(false);
+                return;
+            }
+            try {
+                const docId = `${usuarioAtivo}_${dataIso}`;
+                const snap = await getDoc(doc(db, 'checkins_diarios', docId));
+                atualizarVisualBotaoPreservacao(snap.exists() && Boolean(snap.data()?.preservacao));
+            } catch (_) {
+                atualizarVisualBotaoPreservacao(false);
+            }
+        }
+
+        btnTogglePreservacao?.addEventListener('click', async () => {
+            const dataIso = dateInput?.value || '';
+            if (!usuarioAtivo || !dataIso) return;
+
+            const novoEstado = !preservacaoDataAtual;
+            const docId = `${usuarioAtivo}_${dataIso}`;
+            btnTogglePreservacao.disabled = true;
+
+            try {
+                await salvarComSuporteOffline(
+                    setDoc(doc(db, 'checkins_diarios', docId), {
+                        usuario: usuarioAtivo,
+                        data: dataIso,
+                        preservacao: novoEstado,
+                        atualizadoEm: new Date().toISOString()
+                    }, { merge: true })
+                );
+                atualizarVisualBotaoPreservacao(novoEstado);
+                showToast(novoEstado ? 'Data marcada como Preservação (+)' : 'Preservação removida desta data.');
+            } catch (err) {
+                console.error('Erro ao salvar preservação:', err);
+                showToast('Erro ao salvar preservação.');
+            } finally {
+                btnTogglePreservacao.disabled = false;
+            }
+        });
+
+        dateInput?.addEventListener('change', (e) => {
+            if (e.target.value) carregarStatusPreservacaoTela4(e.target.value);
+        });
+
+        if (screens.s4) {
+            new MutationObserver(() => {
+                if (screens.s4.classList.contains('active') && dateInput?.value) {
+                    carregarStatusPreservacaoTela4(dateInput.value);
+                }
+            }).observe(screens.s4, { attributes: true, attributeFilter: ['class'] });
+        }
     </script>
 </body>
 </html>
