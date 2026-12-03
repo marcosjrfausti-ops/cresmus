@@ -443,6 +443,10 @@
         .num-picker-btn:hover:not(:disabled) {
             border-color: var(--accent-color);
         }
+        .num-picker-btn.is-empty {
+         color: var(--text-secondary);
+         font-weight: 500;
+     }
         .num-picker-btn:disabled {
             opacity: 0.7;
             cursor: not-allowed;
@@ -5611,7 +5615,7 @@
         const numberPickerGrid = document.getElementById('number-picker-grid');
 
         let activeNumberTriggerBtn = null;
-        let keypadValue = '0';
+        let keypadValue = '';
         let replaceOnNextDigit = true;
         let keypadDisplayEl = null;
 
@@ -5637,29 +5641,37 @@
 
         function apagarUltimoDigitoTeclado() {
             replaceOnNextDigit = false;
-            keypadValue = keypadValue.length > 1 ? keypadValue.slice(0, -1) : '0';
-            if (keypadValue === '0') replaceOnNextDigit = true;
+            keypadValue = keypadValue.length > 1 ? keypadValue.slice(0, -1) : '';
+            if (keypadValue === '') replaceOnNextDigit = true;
             atualizarVisorTeclado();
         }
 
         function limparTeclado() {
-            keypadValue = '0';
+            keypadValue = '';
             replaceOnNextDigit = true;
             atualizarVisorTeclado();
         }
 
         function confirmarTeclado() {
             if (!activeNumberTriggerBtn) return;
-            const valorFinal = Number(keypadValue) || 0;
-            activeNumberTriggerBtn.dataset.value = valorFinal;
-            activeNumberTriggerBtn.textContent = valorFinal;
 
-            const setRow = activeNumberTriggerBtn.closest('.exec-set-row');
-            const card = activeNumberTriggerBtn.closest('.carousel-card');
-            if (setRow && card && card.dataset.modoCorrecao !== 'true') {
-                setRow.dataset.preenchidoEm = new Date().toISOString();
-                if (typeof atualizarTelemetriaCardTela4 === 'function') {
-                    atualizarTelemetriaCardTela4(card);
+            if (keypadValue === '') {
+                activeNumberTriggerBtn.dataset.value = '';
+                activeNumberTriggerBtn.textContent = '—';
+                activeNumberTriggerBtn.classList.add('is-empty');
+            } else {
+                const valorFinal = Number(keypadValue) || 0;
+                activeNumberTriggerBtn.dataset.value = valorFinal;
+                activeNumberTriggerBtn.textContent = valorFinal;
+                activeNumberTriggerBtn.classList.remove('is-empty');
+
+                const setRow = activeNumberTriggerBtn.closest('.exec-set-row');
+                const card = activeNumberTriggerBtn.closest('.carousel-card');
+                if (setRow && card && card.dataset.modoCorrecao !== 'true') {
+                    setRow.dataset.preenchidoEm = new Date().toISOString();
+                    if (typeof atualizarTelemetriaCardTela4 === 'function') {
+                        atualizarTelemetriaCardTela4(card);
+                    }
                 }
             }
 
@@ -5669,7 +5681,8 @@
         function openNumberPicker(triggerBtn, maxNumber, titleText) {
             if (triggerBtn.disabled) return;
             activeNumberTriggerBtn = triggerBtn;
-            keypadValue = String(triggerBtn.dataset.value ?? '0');
+            const valAtual = triggerBtn.dataset.value ?? '';
+            keypadValue = valAtual === '' ? '' : String(valAtual);
             replaceOnNextDigit = true;
 
             numberPickerTitle.textContent = titleText;
@@ -6929,11 +6942,12 @@
                 }
 
                homeMonthSummary.innerHTML = `
-                    <span class="count-done">✓: ${totalCheck}</span>
-                    <span>-</span>
-                    <span class="count-missed">✗: ${totalMissed}</span>
-                `;
-            }
+                 <span class="count-done">✓: ${totalCheck}</span>
+                 <span>-</span>
+                 <span class="count-missed">✗: ${totalMissed}</span>
+                 ${totalPreservacao > 0 ? `<span>-</span><span class="count-health">+: ${totalPreservacao}</span>` : ''}
+             `;
+         }
 
             if (typeof atualizarSemaforoHeatmapHome === 'function') {
                 atualizarSemaforoHeatmapHome();
@@ -8097,32 +8111,35 @@
             };
         }
 
-        function criarLinhaSerieExecucao(serieLabel, kgInicial = 1, repsInicial = 1, preenchidoEm = null) {
-            const row = document.createElement('div');
-            row.className = 'exec-set-row';
-            row.setAttribute('data-serie', serieLabel);
-            if (preenchidoEm) {
-                row.dataset.preenchidoEm = preenchidoEm;
-            }
-            row.innerHTML = `
-                <span class="exec-set-label">${serieLabel}</span>
-                <div class="exec-set-inputs">
-                    <button type="button" class="num-picker-btn select-kg" data-value="${kgInicial}">${kgInicial}</button>
-                    <span class="exec-suffix">kg x</span>
-                    <button type="button" class="num-picker-btn select-reps" data-value="${repsInicial}">${repsInicial}</button>
-                    <span class="exec-suffix">Reps</span>
-                </div>
-            `;
+        function criarLinhaSerieExecucao(serieLabel, kgInicial = '', repsInicial = '', preenchidoEm = null) {
+         const kgStr = (kgInicial !== '' && kgInicial !== null && kgInicial !== undefined) ? String(kgInicial) : '';
+         const repsStr = (repsInicial !== '' && repsInicial !== null && repsInicial !== undefined) ? String(repsInicial) : '';
 
-            row.querySelector('.select-kg').addEventListener('click', (e) => {
-                openNumberPicker(e.currentTarget, 250, 'Selecionar Carga (kg)');
-            });
-            row.querySelector('.select-reps').addEventListener('click', (e) => {
-                openNumberPicker(e.currentTarget, 25, 'Selecionar Repetições');
-            });
+         const row = document.createElement('div');
+         row.className = 'exec-set-row';
+         row.setAttribute('data-serie', serieLabel);
+         if (preenchidoEm) {
+             row.dataset.preenchidoEm = preenchidoEm;
+         }
+         row.innerHTML = `
+             <span class="exec-set-label">${serieLabel}</span>
+             <div class="exec-set-inputs">
+                 <button type="button" class="num-picker-btn select-kg${kgStr === '' ? ' is-empty' : ''}" data-value="${kgStr}">${kgStr === '' ? '—' : kgStr}</button>
+                 <span class="exec-suffix">kg x</span>
+                 <button type="button" class="num-picker-btn select-reps${repsStr === '' ? ' is-empty' : ''}" data-value="${repsStr}">${repsStr === '' ? '—' : repsStr}</button>
+                 <span class="exec-suffix">Reps</span>
+             </div>
+         `;
 
-            return row;
-        }
+         row.querySelector('.select-kg').addEventListener('click', (e) => {
+             openNumberPicker(e.currentTarget, 250, 'Selecionar Carga (kg)');
+         });
+         row.querySelector('.select-reps').addEventListener('click', (e) => {
+             openNumberPicker(e.currentTarget, 25, 'Selecionar Repetições');
+         });
+
+         return row;
+     }
 
         function criarCardExercicioTela4(ex, session, autoScroll = false) {
             const emptyMsg = execContainer.querySelector('.empty-msg');
@@ -8181,14 +8198,14 @@
                 : ['Reconhecimento', '1ª Válida'];
 
             seriesIniciais.forEach(serie => {
-                setsWrapper.appendChild(criarLinhaSerieExecucao(serie, 1, 1));
+                setsWrapper.appendChild(criarLinhaSerieExecucao(serie));
             });
 
             btnPlus.addEventListener('click', () => {
                 const validCount = Array.from(setsWrapper.querySelectorAll('.exec-set-row')).filter(
                     row => (row.getAttribute('data-serie') || '').trim().toLowerCase() !== 'reconhecimento'
                 ).length;
-                setsWrapper.appendChild(criarLinhaSerieExecucao(`${validCount + 1}ª Válida`, 1, 1));
+                setsWrapper.appendChild(criarLinhaSerieExecucao(`${validCount + 1}ª Válida`));
             });
 
             btnMinus.addEventListener('click', () => {
@@ -8347,8 +8364,8 @@
                     registroSalvo.series.forEach(s => {
                         const row = criarLinhaSerieExecucao(
                             s.serie || 'Série',
-                            s.kg !== undefined ? s.kg : 1,
-                            s.reps !== undefined ? s.reps : 1,
+                            s.kg !== undefined && s.kg !== null ? s.kg : '',
+                            s.reps !== undefined && s.reps !== null ? s.reps : '',
                             s.preenchidoEm || null
                         );
                         setsWrapper.appendChild(row);
