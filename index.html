@@ -8910,13 +8910,8 @@
                             }
                         },
                         y: {
-                            grid: { color: 'rgba(255,255,255,0.06)' },
-                            ticks: {
-                                color: '#a0a0a0',
-                                maxTicksLimit: 4,
-                                font: { size: 10 }
-                            }
-                        }
+                         display: false
+                     }
                     }
                 }
             });
@@ -16689,7 +16684,7 @@
                 options: {
                     responsive: true,
                     maintainAspectRatio: false,
-                    layout: { padding: { top: 24, right: 16 } },
+                    layout: { padding: { top: 28, right: 26, left: 26 } },
                     plugins: {
                         legend: { display: false },
                         datalabels: {
@@ -16725,10 +16720,9 @@
                             ticks: { color: '#a0a0a0', font: { size: 11 } }
                         },
                         y: {
-                            beginAtZero: true,
-                            grid: { color: 'rgba(255,255,255,0.06)' },
-                            ticks: { color: '#a0a0a0', font: { size: 10 }, callback: v => `${v}s` }
-                        }
+                         beginAtZero: true,
+                         display: false
+                     }
                     }
                 },
                 plugins: [ChartDataLabels]
