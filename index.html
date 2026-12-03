@@ -6918,6 +6918,37 @@
                  ${totalPreservacao > 0 ? `<span>-</span><span class="count-health">+: ${totalPreservacao}</span>` : ''}
              `;
          }
+            // Contagem simples do mês atual (zera automaticamente ao virar o mês)
+            if (homeMonthSummary) {
+                const totalDiasMes = new Date(anoAtual, mesAtual + 1, 0).getDate();
+                let totalCheck = 0;
+                let totalMissed = 0;
+                let totalPreservacao = 0;
+
+                for (let dia = 1; dia <= totalDiasMes; dia++) {
+                    const dtMes = new Date(anoAtual, mesAtual, dia);
+                    const isoMes = formatarIsoLocalHome(dtMes);
+                    const dowChaveMes = normalizarTexto(HOME_DIAS_SEMANA_CHAVE[dtMes.getDay()]);
+                    const treinouDia = atingiuMetaTreinoHome(treinosPorDia.get(isoMes));
+                    const isPresDia = preservacaoDiasSet.has(isoMes);
+                    const isOffDia = temRotinaFixa && !diasProgramadosSet.has(dowChaveMes);
+
+                    if (treinouDia) {
+                        totalCheck++;
+                    } else if (isPresDia) {
+                        totalPreservacao++;
+                    } else if (isoMes < hojeIso && temRotinaFixa && !isOffDia) {
+                        totalMissed++;
+                    }
+                }
+
+                homeMonthSummary.innerHTML = `
+                    <span class="count-done">✓: ${totalCheck}</span>
+                    <span>-</span>
+                    <span class="count-missed">✗: ${totalMissed}</span>
+                    ${totalPreservacao > 0 ? `<span>-</span><span class="count-health">+: ${totalPreservacao}</span>` : ''}
+                `;
+            }
 
             if (typeof atualizarSemaforoHeatmapHome === 'function') {
                 atualizarSemaforoHeatmapHome();
