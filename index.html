@@ -432,6 +432,10 @@
             color: var(--text-primary);
             padding: 8px 16px;
             min-width: 64px;
+            min-height: 38px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
             border-radius: 6px;
             font-size: 1.05rem;
             font-weight: 700;
@@ -5657,7 +5661,7 @@
 
             if (keypadValue === '') {
                 activeNumberTriggerBtn.dataset.value = '';
-                activeNumberTriggerBtn.textContent = '—';
+                activeNumberTriggerBtn.textContent = '';
                 activeNumberTriggerBtn.classList.add('is-empty');
             } else {
                 const valorFinal = Number(keypadValue) || 0;
@@ -8124,9 +8128,9 @@
          row.innerHTML = `
              <span class="exec-set-label">${serieLabel}</span>
              <div class="exec-set-inputs">
-                 <button type="button" class="num-picker-btn select-kg${kgStr === '' ? ' is-empty' : ''}" data-value="${kgStr}">${kgStr === '' ? '—' : kgStr}</button>
+                 <button type="button" class="num-picker-btn select-kg" data-value="${kgStr}">${kgStr}</button>
                  <span class="exec-suffix">kg x</span>
-                 <button type="button" class="num-picker-btn select-reps${repsStr === '' ? ' is-empty' : ''}" data-value="${repsStr}">${repsStr === '' ? '—' : repsStr}</button>
+                 <button type="button" class="num-picker-btn select-reps" data-value="${repsStr}">${repsStr}</button>
                  <span class="exec-suffix">Reps</span>
              </div>
          `;
