@@ -8967,7 +8967,7 @@
                 showToast(watchSessoesDia.length > 0 ? 'Dados do relógio atualizados!' : 'Nenhuma sessão encontrada nesta data.');
             } catch (err) {
                 console.error('Erro ao sincronizar relógio na Tela 4:', err);
-                showToast('Não foi possível sincronizar o relógio agora.');
+                showToast('Erro relógio: ' + (err?.message || err));
             } finally {
                 if (btn) btn.disabled = false;
             }
@@ -16228,34 +16228,10 @@
         document.getElementById('btn-reset-global-filter')?.addEventListener('click', () => {
             setTimeout(renderizarGrafico8Sono, 0);
         });
-        // Ponte de leitura de treinos + FC do Health Connect (chamada pelo botão ↻ da Tela 4)
-        window.TrackerSincronizarTreinosHC = async function(dataAlvoIso) {
-            // 1. Define a janela de busca (dia selecionado com margem de 6h antes/depois para não cortar treinos noturnos)
-            const baseDate = dataAlvoIso ? new Date(`${dataAlvoIso}T00:00:00`) : new Date();
-            const inicioBusca = new Date(baseDate.getTime() - 6 * 60 * 60 * 1000).toISOString();
-            const fimBusca = new Date(baseDate.getTime() + 30 * 60 * 60 * 1000).toISOString();
-
-            // 2. Consulta as sessões de exercício no seu plugin do Health Connect
-            // (adapte esta linha para o mesmo plugin/método que você já usa no sono-hc-box)
-            const sessoesHC = await lerSessoesExercicioDoHealthConnect(inicioBusca, fimBusca);
-
-            // 3. Para cada treino encontrado no relógio, lê os batimentos do intervalo e salva no Tracker
-            for (const session of sessoesHC) {
-                const amostrasFC = await lerBatimentosDoHealthConnect(session.startTime, session.endTime);
-
-                await window.TrackerSalvarSessaoRelogioHC({
-                    hcSessionId: session.id,
-                    inicioIso: session.startTime,
-                    fimIso: session.endTime,
-                    tituloAtividade: session.title || 'Aparelhos musculação',
-                    tipoExercicio: session.exerciseType || 'STRENGTH_TRAINING',
-                    caloriasAtivas: session.activeCalories ?? null,
-                    caloriasTotais: session.totalCalories ?? null,
-                    amostrasFC: amostrasFC // Array [{ time, beatsPerMinute }]
-                });
-            }
-        };
+        
+        document.getElementById('btn-reset-global-filter')?.addEventListener('click', () => {
+            setTimeout(renderizarGrafico8Sono, 0);
+        });
     </script>
-<script type="module" src="./health.js"></script>
 </body>
 </html>
