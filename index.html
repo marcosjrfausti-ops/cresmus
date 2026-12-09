@@ -5017,7 +5017,7 @@
     <script type="module" src="./health.js"></script>
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-        import { initializeFirestore, getFirestore, persistentLocalCache, persistentMultipleTabManager, collection, addDoc, updateDoc, setDoc, doc, getDoc as _getDoc, getDocFromCache, getDocs as _getDocs, getDocsFromCache, query, where, deleteDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { initializeFirestore, getFirestore, persistentLocalCache, persistentMultipleTabManager, collection, addDoc, updateDoc, setDoc, doc, getDoc as _getDoc, getDocFromCache, getDocs as _getDocs, getDocsFromCache, query, where, deleteDoc, writeBatch } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
         import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, signOut, onAuthStateChanged, EmailAuthProvider, reauthenticateWithCredential } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
 
         const firebaseConfig = {
@@ -5110,6 +5110,7 @@
         
         let usuarioAtivo = "";
         let usuarioEmail = "";
+        window.TrackerGetUsuarioAtivo = () => usuarioAtivo;
 
         function showToast(msg) {
             const toast = document.getElementById('toast');
@@ -8617,8 +8618,20 @@
         }
 
         // Helper global pronto para ser chamado pela sincronização nativa do Health Connect
-        window.TrackerSalvarSessaoRelogioHC = async function(sessaoHC) {
+        function estimarBytesFirestore(docData) {
+            if (typeof window.TrackerHealth?.estimatePayloadBytes === 'function') {
+                return window.TrackerHealth.estimatePayloadBytes(docData);
+            }
+            try {
+                return JSON.stringify(docData ?? {}).length * 3 + 200;
+            } catch (_) {
+                return 4096;
+            }
+        }
+
+        function prepararDocsSessaoRelogioHC(sessaoHC) {
             if (!usuarioAtivo || !sessaoHC?.inicioIso) return null;
+
             const hcId = String(sessaoHC.hcSessionId || sessaoHC.id || sessaoHC.inicioIso.replace(/[^0-9]/g, ''));
             const docKey = `${usuarioAtivo}_${hcId}`;
             const dtInicio = new Date(sessaoHC.inicioIso);
@@ -8642,6 +8655,8 @@
             const duracaoSeg = sessaoHC.duracaoSeg ||
                 (sessaoHC.fimIso ? Math.max(60, Math.round((new Date(sessaoHC.fimIso).getTime() - dtInicio.getTime()) / 1000)) : 0);
 
+            const agoraIso = new Date().toISOString();
+
             const resumoPayload = {
                 usuario: usuarioAtivo,
                 hcSessionId: hcId,
@@ -8655,32 +8670,190 @@
                 caloriasTotais: Number(sessaoHC.caloriasTotais) || Number(sessaoHC.caloriasAtivas) || null,
                 fcMedia: fcMediaCalc,
                 fcMax: fcMaxCalc,
-                atualizadoEm: new Date().toISOString()
+                atualizadoEm: agoraIso
             };
 
-            await salvarComSuporteOffline(
-                setDoc(doc(db, 'sessoes_relogio', docKey), resumoPayload, { merge: true })
-            );
+            const curvaPayload = pontosComprimidos.length > 0
+                ? {
+                    usuario: usuarioAtivo,
+                    hcSessionId: hcId,
+                    dataExecucao: dataIso,
+                    inicioIso: resumoPayload.inicioIso,
+                    fimIso: resumoPayload.fimIso,
+                    pontos: pontosComprimidos,
+                    atualizadoEm: agoraIso
+                }
+                : null;
 
-            if (pontosComprimidos.length > 0) {
-                await salvarComSuporteOffline(
-                    setDoc(doc(db, 'curvas_fc', docKey), {
-                        usuario: usuarioAtivo,
-                        hcSessionId: hcId,
-                        dataExecucao: dataIso,
-                        inicioIso: resumoPayload.inicioIso,
-                        fimIso: resumoPayload.fimIso,
-                        pontos: pontosComprimidos,
-                        atualizadoEm: new Date().toISOString()
-                    }, { merge: true })
-                );
+            return { docKey, dataIso, resumoPayload, curvaPayload };
+        }
+
+        // Helper global (1 sessão) — usa writeBatch atômico
+        window.TrackerSalvarSessaoRelogioHC = async function(sessaoHC) {
+            const lista = await window.TrackerSalvarLoteRelogioHC([sessaoHC]);
+            return lista[0] || null;
+        };
+
+        // Helper global em lote (chamado pelo health.js com teto de 100 gravações / 1 MB)
+        window.TrackerSalvarLoteRelogioHC = async function(listaSessoesHC = []) {
+            if (!usuarioAtivo || !Array.isArray(listaSessoesHC) || listaSessoesHC.length === 0) {
+                return [];
             }
+
+            const preparados = listaSessoesHC
+                .map(prepararDocsSessaoRelogioHC)
+                .filter(Boolean);
+
+            if (preparados.length === 0) return [];
+
+            const MAX_OPS = 100;
+            const MAX_BYTES = 1024 * 1024;
+            let batch = writeBatch(db);
+            let opsNoLote = 0;
+            let bytesNoLote = 0;
+
+            const commitarLoteAtual = async () => {
+                if (opsNoLote === 0) return;
+                await salvarComSuporteOffline(batch.commit());
+                batch = writeBatch(db);
+                opsNoLote = 0;
+                bytesNoLote = 0;
+            };
+
+            for (const item of preparados) {
+                const opsItem = item.curvaPayload ? 2 : 1;
+                const bytesItem =
+                    estimarBytesFirestore(item.resumoPayload) +
+                    (item.curvaPayload ? estimarBytesFirestore(item.curvaPayload) : 0);
+
+                if (opsNoLote > 0 && (opsNoLote + opsItem > MAX_OPS || bytesNoLote + bytesItem > MAX_BYTES)) {
+                    await commitarLoteAtual();
+                }
+
+                batch.set(doc(db, 'sessoes_relogio', item.docKey), item.resumoPayload, { merge: true });
+                if (item.curvaPayload) {
+                    batch.set(doc(db, 'curvas_fc', item.docKey), item.curvaPayload, { merge: true });
+                }
+
+                opsNoLote += opsItem;
+                bytesNoLote += bytesItem;
+            }
+
+            await commitarLoteAtual();
 
             watchUsuarioUsaRelogio = true;
-            if (screens.s4.classList.contains('active') && dateInput.value === dataIso) {
-                await carregarSessaoRelogioTela4(dataIso, false);
+            const dataTela4 = dateInput?.value || '';
+            if (screens.s4.classList.contains('active') && preparados.some(p => p.dataIso === dataTela4)) {
+                await carregarSessaoRelogioTela4(dataTela4, false);
             }
-            return resumoPayload;
+
+            return preparados.map(p => p.resumoPayload);
+        };
+
+        // Salva noites consolidadas (janela incremental 30d/48h) em lote sem sobrescrever noites já revisadas com SH_2
+        window.TrackerSalvarLoteNoitesSonoHC = async function(noitesTracker = [], opcoes = {}) {
+            if (!usuarioAtivo || !Array.isArray(noitesTracker) || noitesTracker.length === 0) {
+                return { salvas: 0, ignoradas: 0 };
+            }
+
+            const ignorarData = opcoes.ignorarData || null;
+            const sobrescreverRevisados = Boolean(opcoes.sobrescreverRevisados);
+            const existentesPorData = new Map();
+
+            try {
+                const snap = await getDocs(query(collection(db, 'registros_sono'), where('usuario', '==', usuarioAtivo)));
+                snap.forEach(d => {
+                    const reg = d.data();
+                    const dt = reg?.dataRegistro || reg?.data || '';
+                    if (!dt) return;
+                    const ant = existentesPorData.get(dt);
+                    const temNotaNovo = reg.nota !== null && reg.nota !== undefined && reg.nota !== '';
+                    const temNotaAnt = ant && ant.reg.nota !== null && ant.reg.nota !== undefined && ant.reg.nota !== '';
+                    if (!ant || (!temNotaAnt && temNotaNovo)) {
+                        existentesPorData.set(dt, { id: d.id, reg });
+                    }
+                });
+            } catch (err) {
+                console.warn('Aviso ao verificar noites existentes de sono:', err);
+            }
+
+            const MAX_OPS = 100;
+            const MAX_BYTES = 1024 * 1024;
+            const agoraIso = new Date().toISOString();
+
+            let batch = writeBatch(db);
+            let opsNoLote = 0;
+            let bytesNoLote = 0;
+            let salvas = 0;
+            let ignoradas = 0;
+
+            const commitarLoteSono = async () => {
+                if (opsNoLote === 0) return;
+                await salvarComSuporteOffline(batch.commit());
+                batch = writeBatch(db);
+                opsNoLote = 0;
+                bytesNoLote = 0;
+            };
+
+            for (const noite of noitesTracker) {
+                if (!noite?.data || noite.data === ignorarData) {
+                    ignoradas++;
+                    continue;
+                }
+
+                const existente = existentesPorData.get(noite.data);
+                const jaTemNotaSH2 = Boolean(
+                    existente &&
+                    existente.reg.nota !== null &&
+                    existente.reg.nota !== undefined &&
+                    existente.reg.nota !== ''
+                );
+
+                // Preserva noites que você já conferiu e salvou com SH_2
+                if (jaTemNotaSH2 && !sobrescreverRevisados) {
+                    ignoradas++;
+                    continue;
+                }
+
+                const docId = existente ? existente.id : `${usuarioAtivo}_${noite.data}`;
+                const payload = {
+                    usuario: usuarioAtivo,
+                    dataRegistro: noite.data,
+                    data: noite.data,
+                    horaInicio: noite.horaInicio,
+                    horaFim: noite.horaFim,
+                    tempoTotalMin: noite.tempoTotalMin,
+                    tempoRealMin: noite.tempoRealMin,
+                    fases: noite.fases,
+                    origem: 'health_connect',
+                    atualizadoEm: agoraIso
+                };
+
+                if (!existente) {
+                    payload.criadoEm = agoraIso;
+                }
+                if (noite.biometria) {
+                    payload.biometria = noite.biometria;
+                }
+
+                const bytesDoc = estimarBytesFirestore(payload);
+                if (opsNoLote > 0 && (opsNoLote + 1 > MAX_OPS || bytesNoLote + bytesDoc > MAX_BYTES)) {
+                    await commitarLoteSono();
+                }
+
+                batch.set(doc(db, 'registros_sono', docId), payload, { merge: true });
+                opsNoLote += 1;
+                bytesNoLote += bytesDoc;
+                salvas += 1;
+            }
+
+            await commitarLoteSono();
+
+            if (salvas > 0 && typeof window.TrackerAtualizarHome === 'function') {
+                window.TrackerAtualizarHome();
+            }
+
+            return { salvas, ignoradas };
         };
 
         function calcularTelemetriaCardTela4(card) {
@@ -15081,6 +15254,11 @@
                 const res = await window.TrackerHealth?.silentSyncIfAuthorized?.();
                 if (res?.sleepTracker) {
                     sonoHcData = res.sleepTracker;
+                    if (Array.isArray(res?.sleepNightsTracker) && res.sleepNightsTracker.length > 1) {
+                    window.TrackerSalvarLoteNoitesSonoHC(res.sleepNightsTracker, {
+                        ignorarData: res.sleepTracker?.data || null
+                    }).catch(err => console.warn('Aviso no sync silencioso de sono:', err));
+                }
                     sonoAtualizarEstadoUploadHome();
                 }
             } catch (err) {
@@ -15457,6 +15635,11 @@
                     return;
                 }
                 sonoHcData = res.sleepTracker;
+                if (Array.isArray(res?.sleepNightsTracker) && res.sleepNightsTracker.length > 1) {
+                window.TrackerSalvarLoteNoitesSonoHC(res.sleepNightsTracker, {
+                    ignorarData: res.sleepTracker?.data || null
+                }).catch(err => console.warn('Aviso ao importar histórico de sono:', err));
+            }
                 sonoAtualizarEstadoUploadHome();
                 showToast('Sono sincronizado (' + sonoFormatarMinutos(sonoHcData.tempoTotalMin) + ')!');
             } catch (err) {
