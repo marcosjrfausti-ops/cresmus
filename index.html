@@ -3559,6 +3559,126 @@
             color: var(--text-secondary);
             line-height: 1.4;
         }
+        /* =========================================================
+           TELA 4: CAMPO CURTO DE RELATO EMPÍRICO DA SESSÃO
+           ========================================================= */
+        .exec-relato-card {
+            display: none;
+            flex-direction: column;
+            gap: 10px;
+            background: var(--surface-color);
+            border: 1px solid var(--border-color);
+            border-left: 4px solid var(--accent-color);
+            border-radius: var(--border-radius);
+            padding: 14px 16px;
+            margin-top: 20px;
+        }
+        .exec-relato-card.visible {
+            display: flex;
+        }
+        .exec-relato-card.is-saved {
+            border-left-color: var(--secondary-accent);
+        }
+        .exec-relato-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+        .exec-relato-title {
+            font-size: 0.86rem;
+            font-weight: 800;
+            color: var(--accent-color);
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+        }
+        .exec-relato-badge {
+            display: none;
+            font-size: 0.7rem;
+            font-weight: 700;
+            color: var(--secondary-accent);
+            background: rgba(3, 218, 198, 0.12);
+            border: 1px solid rgba(3, 218, 198, 0.35);
+            padding: 2px 8px;
+            border-radius: 999px;
+            text-transform: uppercase;
+        }
+        .exec-relato-card.is-saved .exec-relato-badge {
+            display: inline-flex;
+        }
+        .exec-relato-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+        .exec-relato-tag-btn {
+            background: var(--bg-color);
+            border: 1px solid var(--border-color);
+            color: var(--text-secondary);
+            padding: 5px 10px;
+            border-radius: 999px;
+            font-size: 0.74rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            user-select: none;
+        }
+        .exec-relato-tag-btn:hover {
+            border-color: var(--accent-color);
+            color: var(--text-primary);
+        }
+        .exec-relato-tag-btn.active {
+            background: rgba(187, 134, 252, 0.18);
+            border-color: var(--accent-color);
+            color: var(--accent-color);
+            font-weight: 700;
+        }
+        .exec-relato-textarea {
+            width: 100%;
+            min-height: 74px;
+            resize: vertical;
+            background: var(--bg-color);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 10px 12px;
+            color: var(--text-primary);
+            font-size: 0.88rem;
+            line-height: 1.45;
+        }
+        .exec-relato-textarea:focus {
+            outline: none;
+            border-color: var(--accent-color);
+        }
+        .exec-relato-footer {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+        .exec-relato-counter {
+            font-size: 0.72rem;
+            color: var(--text-secondary);
+        }
+        .btn-save-relato {
+            background: var(--accent-color);
+            color: #000000;
+            border: none;
+            padding: 9px 16px;
+            border-radius: 8px;
+            font-size: 0.8rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            cursor: pointer;
+            transition: filter 0.15s ease;
+        }
+        .btn-save-relato:hover:not(:disabled) {
+            filter: brightness(1.08);
+        }
+        .btn-save-relato:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
     </style>
 </head>
 <body>
@@ -4345,6 +4465,7 @@
         <div id="exec-watch-card" class="exec-watch-card" aria-live="polite"></div>
 
         <div id="exec-container"></div>
+        <div id="exec-relato-card" class="exec-relato-card" aria-live="polite"></div>
         <div id="exec-clear-day-wrap" style="display: none; margin: 24px 0 16px 0;">
             <button type="button" id="btn-open-clear-day" class="btn-secondary" style="width: 100%; border-color: rgba(207, 102, 121, 0.55); color: var(--danger-color); font-size: 0.82rem; padding: 12px;">
                 🗑 Limpar treinos salvos desta data
@@ -8490,7 +8611,8 @@
             await Promise.all([
                 sincronizarSessaoPeloDia(novoDiaSemana),
                 carregarContextoTaticoTela4(val, false),
-                carregarSessaoRelogioTela4(val, false)
+                carregarSessaoRelogioTela4(val, false),
+                carregarRelatoEmpiricoTela4()
             ]);
             renderizarAjusteTaticoTela4();
         });
@@ -8517,6 +8639,7 @@
             atualizarTodosCardsTelemetriaTela4();
             renderizarCardRelogioTela4();
             renderizarAjusteTaticoTela4();
+            await carregarRelatoEmpiricoTela4();
         }
 
         async function abrirRotinaNaTela4(rotina) {
@@ -8538,7 +8661,8 @@
             await Promise.all([
                 sincronizarSessaoPeloDia(diaHoje),
                 carregarContextoTaticoTela4(dateInput.value, true),
-                carregarSessaoRelogioTela4(dateInput.value, true)
+                carregarSessaoRelogioTela4(dateInput.value, true),
+                carregarRelatoEmpiricoTela4()
             ]);
             renderizarAjusteTaticoTela4();
         }
@@ -8548,10 +8672,205 @@
                 exibirEstadoVazioTela4(dayRefHeader.textContent);
                 renderizarCardRelogioTela4();
                 renderizarAjusteTaticoTela4();
+                await carregarRelatoEmpiricoTela4();
                 return;
             }
             await renderSession(rotinaAtivaAtual.sessoes[e.target.value]);
         });
+
+        // =========================================================================
+        // RELATO EMPÍRICO DA SESSÃO (CAPTURA QUALITATIVA -> PONTE NOTEBOOK)
+        // =========================================================================
+        const RELATO_EMPIRICO_TAGS = [
+            'Limitação / Dor',
+            'Ajuste técnico',
+            'Pump / Estímulo',
+            'Lado fraco',
+            'Exercício suspenso'
+        ];
+
+        const execRelatoCardEl = document.getElementById('exec-relato-card');
+        let relatoLoadSeq = 0;
+
+        function gerarDocIdRelatoSessao(uid, dataIso, nomeRotina, nomeTreino) {
+            const slug = (v) => normalizarTexto(v || 'geral')
+                .replace(/[^a-z0-9]+/g, '_')
+                .replace(/^_|_$/g, '') || 'geral';
+            return `${uid}_${dataIso}_${slug(nomeRotina)}_${slug(nomeTreino)}`;
+        }
+
+        function obterChaveLocalRelato(docId) {
+            return `tracker_relato_${docId}`;
+        }
+
+        function renderizarCardRelatoEmpiricoTela4(dados = null) {
+            if (!execRelatoCardEl) return;
+
+            if (!usuarioAtivo || !rotinaAtivaAtual || !dateInput.value) {
+                execRelatoCardEl.className = 'exec-relato-card';
+                execRelatoCardEl.innerHTML = '';
+                return;
+            }
+
+            const tagsSalvas = new Set(Array.isArray(dados?.tags) ? dados.tags : []);
+            const textoSalvo = String(dados?.texto || '');
+            const jaSalvo = Boolean(textoSalvo.trim() || tagsSalvas.size > 0);
+
+            execRelatoCardEl.className = `exec-relato-card visible${jaSalvo ? ' is-saved' : ''}`;
+            execRelatoCardEl.innerHTML = `
+                <div class="exec-relato-header">
+                    <span class="exec-relato-title">Relato Empírico da Sessão</span>
+                    <span class="exec-relato-badge">✓ Salvo</span>
+                </div>
+                <div class="exec-relato-tags">
+                    ${RELATO_EMPIRICO_TAGS.map(tag => `
+                        <button type="button" class="exec-relato-tag-btn${tagsSalvas.has(tag) ? ' active' : ''}" data-tag="${tag}">
+                            ${tag}
+                        </button>
+                    `).join('')}
+                </div>
+                <textarea id="exec-relato-text" class="exec-relato-textarea" maxlength="600" placeholder="Observações curtas da sessão (ex.: desconforto localizado, ajuste de plano/pegada, resposta muscular)...">${textoSalvo.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</textarea>
+                <div class="exec-relato-footer">
+                    <span id="exec-relato-counter" class="exec-relato-counter">${textoSalvo.length}/600</span>
+                    <button type="button" id="btn-save-relato" class="btn-save-relato">Salvar Relato</button>
+                </div>
+            `;
+
+            const textareaEl = document.getElementById('exec-relato-text');
+            const counterEl = document.getElementById('exec-relato-counter');
+            const btnSave = document.getElementById('btn-save-relato');
+
+            execRelatoCardEl.querySelectorAll('.exec-relato-tag-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    btn.classList.toggle('active');
+                    execRelatoCardEl.classList.remove('is-saved');
+                });
+            });
+
+            textareaEl?.addEventListener('input', () => {
+                if (counterEl) counterEl.textContent = `${textareaEl.value.length}/600`;
+                execRelatoCardEl.classList.remove('is-saved');
+            });
+
+            btnSave?.addEventListener('click', salvarRelatoEmpiricoTela4);
+        }
+
+        async function carregarRelatoEmpiricoTela4() {
+            if (!execRelatoCardEl || !usuarioAtivo || !rotinaAtivaAtual || !dateInput.value) return;
+            const seq = ++relatoLoadSeq;
+            const sessaoAtual = obterSessaoAtualTela4();
+            const docId = gerarDocIdRelatoSessao(
+                usuarioAtivo,
+                dateInput.value,
+                rotinaAtivaAtual.nomeRotina,
+                sessaoAtual.nomeSessao
+            );
+
+            let dadosLocal = null;
+            try {
+                const raw = localStorage.getItem(obterChaveLocalRelato(docId));
+                if (raw) dadosLocal = JSON.parse(raw);
+            } catch (_) { /* ignore */ }
+
+            renderizarCardRelatoEmpiricoTela4(dadosLocal);
+
+            try {
+                const snap = await getDoc(doc(db, 'relatos_sessao', docId));
+                if (seq !== relatoLoadSeq) return;
+                if (snap.exists()) {
+                    const dadosDb = snap.data();
+                    try {
+                        localStorage.setItem(obterChaveLocalRelato(docId), JSON.stringify(dadosDb));
+                    } catch (_) { /* ignore */ }
+                    renderizarCardRelatoEmpiricoTela4(dadosDb);
+                }
+            } catch (err) {
+                console.warn('Aviso ao carregar relato empírico:', err);
+            }
+        }
+
+        async function salvarRelatoEmpiricoTela4() {
+            if (!usuarioAtivo || !rotinaAtivaAtual || !dateInput.value) return;
+
+            const textareaEl = document.getElementById('exec-relato-text');
+            const btnSave = document.getElementById('btn-save-relato');
+            const texto = (textareaEl?.value || '').trim();
+            const tags = Array.from(execRelatoCardEl.querySelectorAll('.exec-relato-tag-btn.active'))
+                .map(b => b.dataset.tag)
+                .filter(Boolean);
+
+            const sessaoAtual = obterSessaoAtualTela4();
+            const docId = gerarDocIdRelatoSessao(
+                usuarioAtivo,
+                dateInput.value,
+                rotinaAtivaAtual.nomeRotina,
+                sessaoAtual.nomeSessao
+            );
+
+            try {
+                if (btnSave) {
+                    btnSave.disabled = true;
+                    btnSave.textContent = 'Salvando...';
+                }
+
+                if (!texto && tags.length === 0) {
+                    localStorage.removeItem(obterChaveLocalRelato(docId));
+                    await salvarComSuporteOffline(deleteDoc(doc(db, 'relatos_sessao', docId)));
+                    execRelatoCardEl.classList.remove('is-saved');
+                    showToast('Relato vazio removido.');
+                    return;
+                }
+
+                const payload = {
+                    usuario: usuarioAtivo,
+                    dataExecucao: dateInput.value,
+                    diaSemana: dayRefHeader.textContent || '',
+                    nomeRotina: rotinaAtivaAtual.nomeRotina,
+                    nomeTreino: sessaoAtual.nomeSessao,
+                    tags,
+                    texto,
+                    atualizadoEm: new Date().toISOString()
+                };
+
+                try {
+                    localStorage.setItem(obterChaveLocalRelato(docId), JSON.stringify(payload));
+                } catch (_) { /* ignore */ }
+
+                const res = await salvarComSuporteOffline(
+                    setDoc(doc(db, 'relatos_sessao', docId), payload, { merge: true })
+                );
+                execRelatoCardEl.classList.add('is-saved');
+                showToast(res.offline ? 'Relato salvo offline!' : 'Relato empírico salvo!');
+            } catch (err) {
+                console.error('Erro ao salvar relato empírico:', err);
+                showToast('Erro ao salvar relato.');
+            } finally {
+                if (btnSave) {
+                    btnSave.disabled = false;
+                    btnSave.textContent = 'Salvar Relato';
+                }
+            }
+        }
+
+        // Helper reutilizável para PDF Tático e Backup JSON
+        window.TrackerBuscarRelatosEmpiricos = async function(filtros = {}) {
+            const uidAlvo = filtros.usuario || usuarioAtivo;
+            if (!uidAlvo) return [];
+
+            const snap = await getDocs(query(collection(db, 'relatos_sessao'), where('usuario', '==', uidAlvo)));
+            const lista = [];
+            snap.forEach(d => {
+                const item = d.data();
+                if (!item || (!item.texto && (!Array.isArray(item.tags) || item.tags.length === 0))) return;
+                if (filtros.dataStart && item.dataExecucao < filtros.dataStart) return;
+                if (filtros.dataEnd && item.dataExecucao > filtros.dataEnd) return;
+                if (filtros.rotina && filtros.rotina !== 'TODAS' && item.nomeRotina !== filtros.rotina) return;
+                if (Array.isArray(filtros.sessoes) && filtros.sessoes.length > 0 && !filtros.sessoes.includes(item.nomeTreino)) return;
+                lista.push({ id: d.id, ...item });
+            });
+
+            return lista.sort((a, b) => (a.dataExecucao || '').localeCompare(b.dataExecucao || ''));
+        };
 
         // =========================================================================
         // FUSÃO TREINO MANUAL + RELÓGIO (HEALTH CONNECT) & GRÁFICO INTERATIVO DE FC
@@ -15412,13 +15731,15 @@
                         rotinas: snapRotinas ? snapRotinas.size : 0,
                         treinos_executados: snapTreinos ? snapTreinos.size : 0,
                         registros_sono: snapSono ? snapSono.size : 0,
-                        exercicios_customizados: snapCustom ? snapCustom.size : 0
+                        exercicios_customizados: snapCustom ? snapCustom.size : 0,
+                        relatos_sessao: pacote.relatos_sessao.length
                     },
                     dados: {
                         rotinas: extrair(snapRotinas),
                         treinos_executados: extrair(snapTreinos),
                         registros_sono: extrair(snapSono),
-                        exercicios_customizados: extrair(snapCustom)
+                        exercicios_customizados: extrair(snapCustom),
+                        relatos_sessao: await window.TrackerBuscarRelatosEmpiricos({ usuario: usuarioAtivo })
                     }
                 };
 
