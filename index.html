@@ -3779,6 +3779,7 @@
                     <li><strong>&lt; −5% isolado (Âmbar):</strong> queda pontual — observar recuperação.</li>
                     <li><strong>&lt; −5% em 2+ sessões seguidas (Vermelho):</strong> alerta de fadiga / recuperação insuficiente.</li>
                     <li><strong>Cruzamento com Sono (noite anterior + Méd. 3d):</strong> no tooltip (destacado pela cor da nota: azul excelente, verde boa, amarelo razoável e âmbar insuficiente) e no selo de status, diferencia <em>Fadiga aguda por sono</em> (&lt; −5% com sono &lt; 6h30 ou Nota &lt; 60), <em>Fadiga real de treino/SNC</em> (&lt; −5% com sono ≥ 7h e Nota ≥ 75), <em>Resiliência aguda</em> (força estável/alta sob sono curto) e <em>Sinal verde pleno</em> (&gt; +1% com sono bom).</li>
+                    <li><strong>SNC via Relógio (HRV + FC de Repouso):</strong> compara os valores do dia com sua média móvel pessoal dos 14 dias anteriores (mín. 3 dias de base). Queda de <strong>HRV ≤ −15%</strong> ou alta de <strong>FC de repouso ≥ +5 bpm</strong> dispara alerta de estresse sistêmico/SNC no tooltip e no selo.</li>
                 </ul>
             </div>
         </div>
@@ -8809,9 +8810,31 @@
                     existente.reg.nota !== ''
                 );
 
-                // Preserva noites que você já conferiu e salvou com SH_2
+                // Preserva noites já revisadas com SH_2, mas preenche HRV / FC repouso se ainda faltarem
                 if (jaTemNotaSH2 && !sobrescreverRevisados) {
-                    ignoradas++;
+                    const novoHrv = noite.biometria?.hrv ?? null;
+                    const novoFcr = noite.biometria?.fcRepouso ?? null;
+                    const faltaHrv = novoHrv !== null && (existente.reg.hrv == null && existente.reg.biometria?.hrv == null);
+                    const faltaFcr = novoFcr !== null && (existente.reg.fcRepouso == null && existente.reg.biometria?.fcRepouso == null);
+
+                    if (faltaHrv || faltaFcr) {
+                        const patchBio = {
+                            biometria: { ...(existente.reg.biometria || {}), ...(noite.biometria || {}) },
+                            ...(novoHrv !== null ? { hrv: novoHrv } : {}),
+                            ...(novoFcr !== null ? { fcRepouso: novoFcr } : {}),
+                            atualizadoEm: agoraIso
+                        };
+                        const bytesPatch = estimarBytesFirestore(patchBio);
+                        if (opsNoLote > 0 && (opsNoLote + 1 > MAX_OPS || bytesNoLote + bytesPatch > MAX_BYTES)) {
+                            await commitarLoteSono();
+                        }
+                        batch.set(doc(db, 'registros_sono', existente.id), patchBio, { merge: true });
+                        opsNoLote += 1;
+                        bytesNoLote += bytesPatch;
+                        salvas += 1;
+                    } else {
+                        ignoradas++;
+                    }
                     continue;
                 }
 
@@ -8834,6 +8857,8 @@
                 }
                 if (noite.biometria) {
                     payload.biometria = noite.biometria;
+                    if (noite.biometria.hrv != null) payload.hrv = noite.biometria.hrv;
+                    if (noite.biometria.fcRepouso != null) payload.fcRepouso = noite.biometria.fcRepouso;
                 }
 
                 const bytesDoc = estimarBytesFirestore(payload);
@@ -9983,19 +10008,32 @@
                     (existente.nota === null && nota !== null) ||
                     (atualizadoEm >= (existente.atualizadoEm || ''));
 
+                const existenteBio = mapaSonoPorDataG7.get(dataIso);
+                const hrvVal = reg?.hrv ?? reg?.biometria?.hrv ?? existenteBio?.hrv ?? null;
+                const fcRepousoVal = reg?.fcRepouso ?? reg?.biometria?.fcRepouso ?? existenteBio?.fcRepouso ?? null;
+                const biometriaFinal = reg?.biometria || existenteBio?.biometria || null;
+
                 if (substituir) {
                     mapaSonoPorDataG7.set(dataIso, {
                         dataRegistro: dataIso,
                         duracaoMin,
                         nota,
                         recuperacaoFisicaPct,
+                        hrv: hrvVal,
+                        fcRepouso: fcRepousoVal,
+                        biometria: biometriaFinal,
                         notaStatus: reg?.notaStatus || reg?.statusNota || null,
                         isManual: reg?.isManual === true || reg?.origem === 'manual' || reg?.modo === 'manual' || nota === null,
                         atualizadoEm
                     });
+                } else if (existenteBio && ((existenteBio.hrv == null && hrvVal != null) || (existenteBio.fcRepouso == null && fcRepousoVal != null))) {
+                    mapaSonoPorDataG7.set(dataIso, {
+                        ...existenteBio,
+                        hrv: existenteBio.hrv ?? hrvVal,
+                        fcRepouso: existenteBio.fcRepouso ?? fcRepousoVal,
+                        biometria: existenteBio.biometria || biometriaFinal
+                    });
                 }
-            });
-        }
 
         async function carregarDadosDashboardBI() {
             try {
@@ -13072,6 +13110,95 @@
             return `${ano}-${mes}-${dia}`;
         }
 
+        function extrairNumeroBiometriaG7(val, min, max) {
+            if (val === null || val === undefined || val === '') return null;
+            const n = Number(val);
+            if (!Number.isFinite(n) || n < min || n > max) return null;
+            return Math.round(n);
+        }
+
+        function obterContextoSncParaDataG7(dataIso) {
+            const noiteAtual = mapaSonoPorDataG7.get(dataIso) || null;
+            const hrv = extrairNumeroBiometriaG7(noiteAtual?.hrv ?? noiteAtual?.biometria?.hrv, 5, 300);
+            const fcRepouso = extrairNumeroBiometriaG7(noiteAtual?.fcRepouso ?? noiteAtual?.biometria?.fcRepouso, 25, 140);
+
+            const hrvHist = [];
+            const fcrHist = [];
+            for (let offset = 1; offset <= 14; offset++) {
+                const diaChave = subtrairDiasIsoG7(dataIso, offset);
+                const reg = diaChave ? mapaSonoPorDataG7.get(diaChave) : null;
+                if (!reg) continue;
+                const h = extrairNumeroBiometriaG7(reg?.hrv ?? reg?.biometria?.hrv, 5, 300);
+                const f = extrairNumeroBiometriaG7(reg?.fcRepouso ?? reg?.biometria?.fcRepouso, 25, 140);
+                if (h !== null) hrvHist.push(h);
+                if (f !== null) fcrHist.push(f);
+            }
+
+            const hrvBase = hrvHist.length >= 3
+                ? Math.round(hrvHist.reduce((acc, v) => acc + v, 0) / hrvHist.length)
+                : null;
+            const fcrBase = fcrHist.length >= 3
+                ? Math.round(fcrHist.reduce((acc, v) => acc + v, 0) / fcrHist.length)
+                : null;
+
+            const hrvDeltaPct = (hrv !== null && hrvBase !== null && hrvBase > 0)
+                ? Number((((hrv - hrvBase) / hrvBase) * 100).toFixed(1))
+                : null;
+            const fcrDeltaBpm = (fcRepouso !== null && fcrBase !== null)
+                ? Math.round(fcRepouso - fcrBase)
+                : null;
+
+            const hrvAlerta = hrvDeltaPct !== null && hrvDeltaPct <= -15;
+            const fcrAlerta = fcrDeltaBpm !== null && fcrDeltaBpm >= 5;
+            const alertaSnc = hrvAlerta || fcrAlerta;
+            const temDados = hrv !== null || fcRepouso !== null;
+
+            let status = 'sem_dados';
+            if (temDados) {
+                if (alertaSnc) status = 'alerta';
+                else if ((hrv !== null && hrvBase !== null) || (fcRepouso !== null && fcrBase !== null)) status = 'ok';
+                else status = 'formacao';
+            }
+
+            const partes = [];
+            if (hrv !== null) {
+                let txt = `HRV ${hrv} ms`;
+                if (hrvDeltaPct !== null) {
+                    const pctArred = Math.round(hrvDeltaPct);
+                    txt += ` (${pctArred > 0 ? '+' : ''}${pctArred}% vs. base ${hrvBase})`;
+                } else {
+                    txt += ` (base ${hrvHist.length}/3d)`;
+                }
+                partes.push(txt);
+            }
+            if (fcRepouso !== null) {
+                let txt = `FC Rep. ${fcRepouso} bpm`;
+                if (fcrDeltaBpm !== null) {
+                    txt += ` (${fcrDeltaBpm > 0 ? '+' : ''}${fcrDeltaBpm} vs. base ${fcrBase})`;
+                } else {
+                    txt += ` (base ${fcrHist.length}/3d)`;
+                }
+                partes.push(txt);
+            }
+
+            return {
+                temDados,
+                status,
+                alertaSnc,
+                hrv,
+                hrvBase,
+                hrvBaseCount: hrvHist.length,
+                hrvDeltaPct,
+                hrvAlerta,
+                fcRepouso,
+                fcrBase,
+                fcrBaseCount: fcrHist.length,
+                fcrDeltaBpm,
+                fcrAlerta,
+                resumoTexto: partes.length > 0 ? `SNC: ${partes.join(' • ')}` : ''
+            };
+        }
+
         function obterContextoSonoParaDataG7(dataIso) {
             const noiteAtual = mapaSonoPorDataG7.get(dataIso) || null;
 
@@ -13130,11 +13257,45 @@
             };
         }
 
-        function avaliarDiagnosticoProntidaoSono(deltaPct, quedasConsecutivas, estiloBase, ctxSono) {
+        function avaliarDiagnosticoProntidaoSono(deltaPct, quedasConsecutivas, estiloBase, ctxSono, ctxSnc = null) {
+            if (ctxSnc?.alertaSnc) {
+                if (deltaPct < -5) {
+                    if (ctxSono?.classificacao === 'ruim') {
+                        return {
+                            origemSnc: true,
+                            titulo: 'Fadiga sistêmica (Sono + SNC)',
+                            acao: 'Sono curto e biometria (HRV/FC repouso) confirmam sobrecarga — reduza intensidade e priorize recuperação.',
+                            badgeTexto: quedasConsecutivas >= 2
+                                ? 'Alerta • SNC + Sono (2+ quedas)'
+                                : 'Atenção • SNC + Sono',
+                            badgeClasse: quedasConsecutivas >= 2 ? 'status-alerta' : 'status-atencao'
+                        };
+                    }
+                    return {
+                        origemSnc: true,
+                        titulo: 'Fadiga de SNC confirmada',
+                        acao: 'Queda de força acompanhada de alteração em HRV/FC repouso — sinal objetivo de estresse do SNC ou quadro inflamatório.',
+                        badgeTexto: quedasConsecutivas >= 2
+                            ? 'Alerta • Fadiga de SNC'
+                            : 'Atenção • Fadiga de SNC',
+                        badgeClasse: quedasConsecutivas >= 2 ? 'status-alerta' : 'status-atencao'
+                    };
+                }
+
+                return {
+                    origemSnc: true,
+                    titulo: 'Alerta precoce de SNC',
+                    acao: 'A força ainda sustentou, mas HRV/FC repouso já sinalizam sobrecarga sistêmica (ou início de virose) — evite séries extras.',
+                    badgeTexto: 'Atenção • Alerta precoce SNC',
+                    badgeClasse: 'status-atencao'
+                };
+            }
+
             if (!ctxSono || !ctxSono.temDados) return null;
 
             if (deltaPct < -5 && ctxSono.classificacao === 'ruim') {
                 return {
+                    origemSnc: false,
                     titulo: 'Fadiga aguda por sono',
                     acao: 'Segure a carga ou use RIR mais conservador hoje; não precisa alterar a ficha.',
                     badgeTexto: quedasConsecutivas >= 2
@@ -13146,6 +13307,7 @@
 
             if (deltaPct < -5 && ctxSono.classificacao === 'bom') {
                 return {
+                    origemSnc: false,
                     titulo: 'Fadiga real de treino / SNC',
                     acao: 'Alerta autêntico: volume ou proximidade da falha acima do limite recuperável.',
                     badgeTexto: quedasConsecutivas >= 2
@@ -13157,6 +13319,7 @@
 
             if (deltaPct >= -5 && ctxSono.classificacao === 'ruim') {
                 return {
+                    origemSnc: false,
                     titulo: 'Resiliência aguda',
                     acao: 'Desempenho sustentado sob sono curto — risco tendíneo/sistêmico elevado; evite séries extras.',
                     badgeTexto: 'Pronto • Resiliência (sono curto)',
@@ -13166,6 +13329,7 @@
 
             if (deltaPct > 1 && ctxSono.classificacao === 'bom') {
                 return {
+                    origemSnc: false,
                     titulo: 'Sinal verde pleno',
                     acao: 'Liberado para Dupla Progressão ou teste de aumento de carga.',
                     badgeTexto: 'Pronto • Sinal verde pleno',
@@ -13175,6 +13339,7 @@
 
             if (deltaPct >= -5 && ctxSono.classificacao === 'bom') {
                 return {
+                    origemSnc: false,
                     titulo: 'Recuperação sólida (força estável)',
                     acao: 'Sono em dia — manter a progressão planejada.',
                     badgeTexto: 'Pronto • Sono bom',
@@ -13183,6 +13348,7 @@
             }
 
             return {
+                origemSnc: false,
                 titulo: deltaPct < -5 ? 'Queda sob sono moderado' : 'Sono moderado',
                 acao: deltaPct < -5
                     ? 'Observar sono e recuperação antes de ajustar o volume da ficha.'
@@ -13204,8 +13370,12 @@
             const diag = ultimoPonto.diagnosticoSono;
             statusPillProntidao.textContent = diag ? diag.badgeTexto : ultimoPonto.estilo.badgeTexto;
             statusPillProntidao.classList.add(diag ? diag.badgeClasse : ultimoPonto.estilo.badgeClasse);
-            if (diag) {
-                statusPillProntidao.title = `${ultimoPonto.sono.resumoTexto} — ${diag.titulo}: ${diag.acao}`;
+            if (diag || ultimoPonto.snc?.temDados) {
+                const resumoPartes = [];
+                if (ultimoPonto.sono?.temDados) resumoPartes.push(ultimoPonto.sono.resumoTexto);
+                if (ultimoPonto.snc?.temDados) resumoPartes.push(ultimoPonto.snc.resumoTexto);
+                const detalheDiag = diag ? ` — ${diag.titulo}: ${diag.acao}` : '';
+                statusPillProntidao.title = `${resumoPartes.join(' | ')}${detalheDiag}`;
             }
         }
 
@@ -13262,11 +13432,48 @@
             }
             html += `</div>`;
 
-            if (p.diagnosticoSono) {
+            if (p.diagnosticoSono && !p.diagnosticoSono.origemSnc) {
                 html += `<div class="bi-p-tt-diag-title" style="color:${tc.cor};">${escapeHtmlG7(p.diagnosticoSono.titulo)}</div>`;
                 html += `<div class="bi-p-tt-diag-acao">${escapeHtmlG7(p.diagnosticoSono.acao)}</div>`;
             }
             html += `</div>`;
+
+            const snc = p.snc;
+            if (snc && snc.temDados) {
+                const corSnc = snc.alertaSnc
+                    ? (p.deltaPct < -5 ? '#ef4444' : '#f59e0b')
+                    : (snc.status === 'ok' ? '#10b981' : '#a0a0a0');
+                const bgSnc = snc.alertaSnc
+                    ? (p.deltaPct < -5 ? 'rgba(239, 68, 68, 0.14)' : 'rgba(245, 158, 11, 0.14)')
+                    : (snc.status === 'ok' ? 'rgba(16, 185, 129, 0.11)' : 'rgba(160, 160, 160, 0.08)');
+                const borderSnc = snc.alertaSnc
+                    ? (p.deltaPct < -5 ? 'rgba(239, 68, 68, 0.45)' : 'rgba(245, 158, 11, 0.45)')
+                    : (snc.status === 'ok' ? 'rgba(16, 185, 129, 0.35)' : 'rgba(160, 160, 160, 0.28)');
+
+                html += `<div class="bi-p-tt-sono-box" style="background:${bgSnc}; border-color:${borderSnc}; border-left-color:${corSnc};">`;
+                html += `<div class="bi-p-tt-sono-top">`;
+                if (snc.hrv !== null) {
+                    const corHrv = snc.hrvAlerta ? corSnc : '#e0e0e0';
+                    const compHrv = snc.hrvDeltaPct !== null
+                        ? ` (${snc.hrvDeltaPct > 0 ? '+' : ''}${Math.round(snc.hrvDeltaPct)}% vs. ${snc.hrvBase})`
+                        : ` (base ${snc.hrvBaseCount}/3d)`;
+                    html += `<span>HRV: <strong style="color:${corHrv};">${snc.hrv} ms</strong><span class="bi-p-tt-muted">${escapeHtmlG7(compHrv)}</span></span>`;
+                }
+                if (snc.fcRepouso !== null) {
+                    const corFcr = snc.fcrAlerta ? corSnc : '#e0e0e0';
+                    const compFcr = snc.fcrDeltaBpm !== null
+                        ? ` (${snc.fcrDeltaBpm > 0 ? '+' : ''}${snc.fcrDeltaBpm} vs. ${snc.fcrBase})`
+                        : ` (base ${snc.fcrBaseCount}/3d)`;
+                    html += `<span>FC Rep.: <strong style="color:${corFcr};">${snc.fcRepouso} bpm</strong><span class="bi-p-tt-muted">${escapeHtmlG7(compFcr)}</span></span>`;
+                }
+                html += `</div>`;
+
+                if (p.diagnosticoSono && p.diagnosticoSono.origemSnc) {
+                    html += `<div class="bi-p-tt-diag-title" style="color:${corSnc};">${escapeHtmlG7(p.diagnosticoSono.titulo)}</div>`;
+                    html += `<div class="bi-p-tt-diag-acao">${escapeHtmlG7(p.diagnosticoSono.acao)}</div>`;
+                }
+                html += `</div>`;
+            }
 
             if (p.modoIndividual) {
                 const d = p.detalheUnico;
@@ -13499,7 +13706,8 @@
 
                 const estilo = obterEstiloProntidao(deltaMedio, quedasConsecutivas);
                 const sono = obterContextoSonoParaDataG7(dataIso);
-                const diagnosticoSono = avaliarDiagnosticoProntidaoSono(deltaMedio, quedasConsecutivas, estilo, sono);
+                const snc = obterContextoSncParaDataG7(dataIso);
+                const diagnosticoSono = avaliarDiagnosticoProntidaoSono(deltaMedio, quedasConsecutivas, estilo, sono, snc);
 
                 let melhorEx = lista[0];
                 let piorEx = lista[0];
@@ -13518,6 +13726,7 @@
                     quedasConsecutivas,
                     estilo,
                     sono,
+                    snc,
                     diagnosticoSono,
                     modoIndividual,
                     detalheUnico: lista[0],
@@ -16014,14 +16223,28 @@
                 return;
             }
 
+            const hcBioDireta = (typeof sonoHcData !== 'undefined' && sonoHcData?.data === payload.dataRegistro)
+                ? (sonoHcData.biometria || null)
+                : null;
+            const hcBioDia = window.TrackerHealth?.lastSync?.biometriaPorDia?.[payload.dataRegistro] || null;
+            const bioCombinada = (hcBioDireta || hcBioDia)
+                ? { ...(hcBioDia || {}), ...(hcBioDireta || {}) }
+                : null;
+
+            if (bioCombinada) {
+                payload.biometria = { ...(payload.biometria || {}), ...bioCombinada };
+                if (bioCombinada.hrv != null) payload.hrv = bioCombinada.hrv;
+                if (bioCombinada.fcRepouso != null) payload.fcRepouso = bioCombinada.fcRepouso;
+            }
+
             btnSaveSonoConf.disabled = true;
             btnSaveSonoConf.textContent = 'SALVANDO...';
             try {
                 const docId = `${usuarioAtivo}_${payload.dataRegistro}`;
-                const resSono = await salvarComSuporteOffline(setDoc(doc(db, 'registros_sono', docId), payload));
+                const resSono = await salvarComSuporteOffline(setDoc(doc(db, 'registros_sono', docId), payload, { merge: true }));
 
                 const idx = rawRegistrosSono.findIndex(r => r.dataRegistro === payload.dataRegistro);
-                if (idx >= 0) rawRegistrosSono[idx] = { id: docId, ...payload };
+                if (idx >= 0) rawRegistrosSono[idx] = { ...rawRegistrosSono[idx], id: docId, ...payload };
                 else rawRegistrosSono.push({ id: docId, ...payload });
 
                 sonoLimparUploadsHome();
