@@ -13,7 +13,9 @@
     <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
 
     <style>
-        /* Variáveis de Tema Escuro */
+/* =========================================================
+   CSS: TEMA ESCURO, RESET, BASE E CONTROLE DE TELAS
+   ========================================================= */      
         :root {
             --bg-color: #121212;
             --surface-color: #1e1e1e;
@@ -97,8 +99,9 @@
             border-color: var(--secondary-accent);
             color: var(--secondary-accent);
         }
-
-        /* ---- TELA 0, 1, 3, 6 & 7 Layout ---- */
+/* =========================================================
+   CSS: LAYOUT BASE (TELAS 0, 1, 3, 6 E 7) E LOGIN
+   ========================================================= */
         #screen-0, #screen-1, #screen-3, #screen-6, #screen-7 {
             flex: 1;
             justify-content: center;
@@ -176,8 +179,9 @@
         .divider { width: 80%; border: 0; border-top: 1px dashed var(--border-color); margin: 16px 0; }
         .screen-title { font-size: 1.5rem; color: var(--accent-color); margin-bottom: 24px; text-transform: uppercase; text-align: center; }
         .screen-subtitle { font-size: 0.95rem; color: var(--text-secondary); margin-top: -16px; margin-bottom: 16px; text-align: center; }
-
-        /* ---- TELA 2 (Componentes herdados e Edição) ---- */
+/* =========================================================
+   CSS: TELA 2 — FORMULÁRIO, DROPDOWN DE EXERCÍCIOS E MODAL
+   ========================================================= */
         .header-form {
             display: flex; flex-direction: column; gap: 20px; margin-bottom: 24px;
             background: var(--surface-color); padding: 20px; border-radius: var(--border-radius); border: 1px solid var(--border-color);
@@ -355,8 +359,9 @@
             flex: 1;
             padding: 12px;
         }
-        
-        /* ---- ESTRUTURA DE GRUPOS E CARROSSEL (TELAS 2 e 4) ---- */
+/* =========================================================
+   CSS: TELAS 2 E 4 — GRUPOS MUSCULARES, CARROSSEL E CARDS
+   ========================================================= */
         .exec-header {
             display: flex; justify-content: space-between; align-items: center;
             padding-bottom: 16px; border-bottom: 1px solid var(--border-color); margin-bottom: 20px;
@@ -493,8 +498,9 @@
             color: var(--text-primary);
             border: 1px solid var(--text-secondary);
         }
-
-        /* ---- BOTTOM SHEET CUSTOMIZADO DE NÚMEROS (TECLADO CLÁSSICO) ---- */
+/* =========================================================
+   CSS: COMPONENTE GLOBAL — TECLADO NUMÉRICO (BOTTOM SHEET)
+   ========================================================= */
         .bottom-sheet-overlay {
             display: none;
             position: fixed;
@@ -703,8 +709,9 @@
         .card-telemetry-item strong { color: var(--text-primary); font-weight: 700; }
         .card-telemetry-item.tel-hr strong { color: #ff758f; }
         .card-telemetry-item.tel-rest strong { color: var(--secondary-accent); }
-
-        /* Card de Resumo Cardiovascular + Gráfico Interativo de FC (Tela 4) */
+/* =========================================================
+   CSS: TELA 4 — RESUMO CARDIOVASCULAR E GRÁFICO DE FC (RELÓGIO)
+   ========================================================= */
         .exec-watch-card {
             display: none;
             flex-direction: column;
@@ -876,8 +883,9 @@
         .nav-back { color: var(--text-secondary); cursor: pointer; margin-bottom: 24px; display: inline-block; font-size: 0.9rem; }
         .nav-back:hover { color: var(--accent-color); }
         .empty-msg { color: var(--text-secondary); text-align: center; margin-top: 16px; font-size: 0.95rem; }
-
-        /* ---- BARRA DE NAVEGAÇÃO FIXA NO RODAPÉ (MOBILE) ---- */
+/* =========================================================
+   CSS: NAVEGAÇÃO MOBILE — BARRA FIXA NO RODAPÉ
+   ========================================================= */
         body.has-bottom-nav {
             padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px));
         }
@@ -3685,8 +3693,9 @@
 
     <div id="offline-banner">Modo Offline — alterações salvas no celular e sincronizadas ao reconectar</div>
     <div id="toast">Salvo com sucesso!</div>
-
-    <!-- Bottom Sheet Modal: Seletor de Números -->
+<!-- =========================================================
+     HTML: MODAIS GLOBAIS (TECLADO NUMÉRICO E NOVO EXERCÍCIO)
+     ========================================================= -->
     <div id="number-picker-overlay" class="bottom-sheet-overlay">
         <div class="bottom-sheet">
             <div class="bottom-sheet-header">
@@ -3728,7 +3737,9 @@
             </div>
         </div>
     </div>
-    <!-- Modal de Informação: Gráfico e1RM -->
+<!-- =========================================================
+     HTML: MODAIS DE INFORMAÇÃO ("i") DO DASHBOARD BI E PDF
+     ========================================================= -->
     <div id="modal-info-e1rm" class="modal-overlay">
         <div class="modal-card">
             <div class="bi-info-modal-header">
@@ -3974,7 +3985,9 @@
             </div>
         </div>
     </div>
-    <!-- Modal: Conferência e Edição dos Dados Extraídos do Sono -->
+<!-- =========================================================
+     HTML: MODAIS DE SONO (CONFERÊNCIA, FATORES E MANUAL) E EXCLUSÃO
+     ========================================================= -->
     <div id="modal-sono-conferencia" class="modal-overlay">
         <div class="modal-card sono-modal-card">
             <div class="sono-modal-header">
@@ -4199,7 +4212,9 @@
             </div>
         </div>
     </div>
-    <!-- TELA 0: Login / Cadastro -->
+<!-- =========================================================
+     HTML: TELA 0 — LOGIN, CADASTRO E RECUPERAÇÃO DE SENHA
+     ========================================================= -->
     <div id="screen-0" class="screen active">
         <h2 class="screen-title" id="auth-title">Acesso ao Tracker</h2>
         <div class="login-card">
@@ -4220,8 +4235,9 @@
             </div>
         </div>
     </div>
-
-    <!-- TELA 1: Home -->
+<!-- =========================================================
+     HTML: TELA 1 — HOME (DISPOSIÇÃO 7D, CHECK-IN, SEMÁFORO/HEATMAP E SONO)
+     ========================================================= -->
     <div id="screen-1" class="screen">
         <div class="home-top-bar">
             <div class="home-greeting-wrap">
@@ -4367,9 +4383,9 @@
             </div>
         </aside>
     </div>
-    
-
-    <!-- TELA 2: Cadastro e Edição de Rotina -->
+<!-- =========================================================
+     HTML: TELA 2 — CADASTRO E EDIÇÃO DE ROTINA
+     ========================================================= -->
     <div id="screen-2" class="screen">
         <div class="nav-back" id="back-from-s2">← Cancelar e Voltar</div>
         <h2 class="screen-title" id="s2-mode-title" style="margin-bottom: 16px;">Nova Rotina</h2>
@@ -4418,15 +4434,17 @@
             <button type="button" id="btn-concluir-rotina" class="btn-primary">Concluir Rotina</button>
         </div>
     </div>
-
-    <!-- TELA 3: Cronograma -->
+<!-- =========================================================
+     HTML: TELA 3 — CRONOGRAMA (LISTA DE ROTINAS)
+     ========================================================= -->
     <div id="screen-3" class="screen">
         <div class="nav-back" id="back-to-home">← Voltar</div>
         <h2 class="screen-title">Suas Rotinas</h2>
         <div id="routines-list" style="width: 100%; display: flex; flex-direction: column; align-items: center;"></div>
     </div>
-
-    <!-- TELA 4: Execução -->
+<!-- =========================================================
+     HTML: TELA 4 — EXECUÇÃO (AJUSTE TÁTICO, RELÓGIO, SÉRIES E RELATO)
+     ========================================================= -->
     <div id="screen-4" class="screen">
         <div class="nav-back" id="back-to-menu">← Voltar às Rotinas</div>
 
@@ -4472,8 +4490,9 @@
             </button>
         </div>
     </div>
-
-    <!-- TELA 5: Dashboard (Somente Cabeçalho e Filtro Global) -->
+<!-- =========================================================
+     HTML: TELA 5 — DASHBOARD BI (FILTRO GLOBAL + GRÁFICOS 1 A 8)
+     ========================================================= -->
     <div id="screen-5" class="screen">
         <div class="bi-top-bar">
             <div class="nav-back" id="back-from-s5" style="margin-bottom: 0;">← Voltar à Home</div>
@@ -5049,7 +5068,9 @@
             </div>
         </section>
     </div>
-    <!-- TELA 6: Seleção de Rotina para Alterar -->
+<!-- =========================================================
+     HTML: TELAS 6 E 7 — SELEÇÃO DE ROTINA E SESSÃO PARA EDIÇÃO
+     ========================================================= -->
     <div id="screen-6" class="screen">
         <div class="nav-back" id="back-from-s6">← Voltar à Home</div>
         <h2 class="screen-title">Alterar Rotina</h2>
@@ -5064,8 +5085,9 @@
         <p class="screen-subtitle">Selecione o treino para editar seus exercícios e séries:</p>
         <div id="edit-sessions-list" style="width: 100%; display: flex; flex-direction: column; align-items: center;"></div>
     </div>
-
-    <!-- TELA CHECK-IN DETALHADO -->
+<!-- =========================================================
+     HTML: TELA CHECK-IN DIÁRIO DETALHADO (DOR MUSCULAR E ARTICULAR)
+     ========================================================= -->
     <div id="screen-checkin" class="screen">
         <div class="nav-back" id="back-from-checkin">‹ Voltar</div>
         <div id="checkin-date-subtitle" class="checkin-meta-date">CHECK-IN · --/--</div>
@@ -5118,8 +5140,9 @@
             </button>
         </div>
     </div>
-
-    <!-- BARRA DE NAVEGAÇÃO FIXA NO RODAPÉ (MOBILE) -->
+<!-- =========================================================
+     HTML: NAVEGAÇÃO MOBILE — BARRA FIXA NO RODAPÉ
+     ========================================================= -->
     <nav id="mobile-bottom-nav" class="mobile-bottom-nav" aria-label="Navegação principal">
         <button type="button" class="mobile-nav-btn" data-nav="home">
             <svg viewBox="0 0 24 24"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"/></svg>
@@ -5134,8 +5157,9 @@
             <span>Dashboard</span>
         </button>
     </nav>
-
-    <!-- INTEGRAÇÃO COM FIREBASE E AUTH -->
+/* =========================================================
+   JS: ARQUITETURA DE DADOS — FIREBASE, CACHE OFFLINE E FALLBACK
+   ========================================================= */
     <script type="module" src="./health.js"></script>
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
@@ -5254,8 +5278,9 @@
                 }
             };
         }
-
-        // --- REPOSITÓRIO ROBUSTO (PLANILHA MME TRANSCRITA) ---
+/* =========================================================
+   JS: REPOSITÓRIO MME, CLASSIFICAÇÃO MUSCULAR E EXERCÍCIOS CUSTOMIZADOS
+   ========================================================= */
         const exercisesRepository = [
             { nome: "Remada Articulada Fechada", musculo: "COSTAS", isCustom: false, criadoPor: "sistema", mme: { protagonista: "Dorsal", pctProtagonista: 70, secundario: "Bíceps", pctSecundario: 30, terciario: null, pctTerciario: null } },
             { nome: "Remada Aberta Polia", musculo: "COSTAS", isCustom: false, criadoPor: "sistema", mme: { protagonista: "Dorsal", pctProtagonista: 60, secundario: "Deltoide Posterior", pctSecundario: 25, terciario: "Bíceps", pctTerciario: 15 } },
@@ -5412,8 +5437,9 @@
                 console.error("Erro ao carregar exercícios customizados:", err);
             }
         }
-
-        // --- NAVEGAÇÃO ENTRE AS TELAS ---
+/* =========================================================
+   JS: NAVEGAÇÃO MOBILE, TROCA DE TELAS E BOTÃO VOLTAR NATIVO
+   ========================================================= */
         const screens = {
             s0: document.getElementById('screen-0'),
             s1: document.getElementById('screen-1'),
@@ -5586,8 +5612,9 @@
             showToast('Toque novamente em Voltar para sair');
             return true;
         };
-
-        // --- LÓGICA DE LOGIN CLÁSSICO E CADASTRO COM FIREBASE AUTH ---
+/* =========================================================
+   JS: AUTENTICAÇÃO — LOGIN, CADASTRO, RESET DE SENHA E LOGOUT
+   ========================================================= */
         const inputLoginUser = document.getElementById('login-user');
         const inputLoginPass = document.getElementById('login-pass');
         const displayUsername = document.getElementById('display-username');
@@ -5734,8 +5761,9 @@
                 showToast("Erro ao sair.");
             }
         });
-       
-        // --- BOTTOM SHEET DE NÚMEROS (TECLADO CLÁSSICO 1-9 E 0) ---
+/* =========================================================
+   JS: COMPONENTE GLOBAL — TECLADO NUMÉRICO (BOTTOM SHEET)
+   ========================================================= */
         const numberPickerOverlay = document.getElementById('number-picker-overlay');
         const numberPickerTitle = document.getElementById('number-picker-title');
         const numberPickerClose = document.getElementById('number-picker-close');
@@ -5882,8 +5910,9 @@
         numberPickerOverlay.addEventListener('click', (e) => {
             if (e.target === numberPickerOverlay) closeNumberPicker();
         });
-
-        // --- DROPDOWN CUSTOMIZADO (TELA 2) ---
+/* =========================================================
+   JS: TELA 2 — DROPDOWN DE EXERCÍCIOS E MODAL DE NOVO EXERCÍCIO
+   ========================================================= */
         const customDropdown = document.getElementById('custom-exercise-dropdown');
         const dropdownTrigger = document.getElementById('dropdown-trigger');
         const dropdownMenu = document.getElementById('dropdown-menu');
@@ -5943,7 +5972,6 @@
                 dropdownExerciseList.appendChild(li);
             });
         }
-
         // --- MODAL DE ADICIONAR NOVO EXERCÍCIO ---
         const modalNewExercise = document.getElementById('modal-new-exercise');
         const inputNewExName = document.getElementById('new-ex-name');
