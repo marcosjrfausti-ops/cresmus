@@ -5157,11 +5157,12 @@
             <span>Dashboard</span>
         </button>
     </nav>
-/* =========================================================
-   JS: ARQUITETURA DE DADOS — FIREBASE, CACHE OFFLINE E FALLBACK
-   ========================================================= */
+
     <script type="module" src="./health.js"></script>
     <script type="module">
+  /* =========================================================
+   JS: ARQUITETURA DE DADOS — FIREBASE, CACHE OFFLINE E FALLBACK
+   ========================================================= */
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import { initializeFirestore, getFirestore, persistentLocalCache, persistentMultipleTabManager, collection, addDoc, updateDoc, setDoc, doc, getDoc as _getDoc, getDocFromCache, getDocs as _getDocs, getDocsFromCache, query, where, deleteDoc, writeBatch } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
         import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, sendPasswordResetEmail, signOut, onAuthStateChanged, EmailAuthProvider, reauthenticateWithCredential } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
