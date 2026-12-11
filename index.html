@@ -4328,7 +4328,7 @@
         </section>
         <div id="sono-home-card" class="sono-home-card">
             <div class="sono-home-header">
-                <span class="sono-home-title">Sono — Health Connect + SH_2</span>
+                <span class="sono-home-title">Sono</span>
                 <button type="button" id="btn-hc-settings" class="sono-hc-settings-btn" title="Configurações do Health Connect">⚙ Permissões</button>
             </div>
 
@@ -4336,7 +4336,7 @@
                 <div id="sono-hc-box" class="sono-upload-box">
                     <button type="button" id="sono-clear-hc" class="sono-clear-file" title="Limpar leitura">✕</button>
                     <span class="sono-upload-tag">HEALTH CONNECT</span>
-                    <span class="sono-upload-desc">Fases & Horários (Auto)</span>
+                    <span class="sono-upload-desc">-</span>
                     <span id="sono-status-hc" class="sono-upload-status">Toque para sincronizar</span>
                 </div>
 
@@ -4344,7 +4344,7 @@
                     <button type="button" id="sono-clear-sh2" class="sono-clear-file" title="Remover SH_2">✕</button>
                     <input type="file" id="sono-input-sh2" accept="image/*" hidden>
                     <span class="sono-upload-tag">SH_2</span>
-                    <span class="sono-upload-desc">Nota & 5 Fatores (1 print)</span>
+                    <span class="sono-upload-desc">-</span>
                     <span id="sono-status-sh2" class="sono-upload-status">Toque para escolher</span>
                 </div>
             </div>
@@ -4355,7 +4355,7 @@
                 SINCRONIZE OU ESCOLHA SH_2
             </button>
             <button type="button" id="btn-abrir-sono-manual" class="sono-manual-trigger">
-                + Registrar só horário (sem relógio)
+                Registro sem Relógio
             </button>
 
             <div id="sono-progress-wrap" class="sono-progress-wrap">
@@ -4503,13 +4503,13 @@
             </div>
         </div>
 
-        <h2 class="screen-title" style="margin-bottom: 16px;">Dashboard BI — Performance & MME</h2>
+        <h2 class="screen-title" style="margin-bottom: 16px;">Performance</h2>
 
         <!-- Filtro Global -->
         <section class="bi-global-filter-card">
             <div class="bi-global-filter-header">
-                <h3>Filtro Global de Período e Contexto</h3>
-                <button type="button" id="btn-reset-global-filter" class="btn-bi-clear">Limpar Global</button>
+                <h3>Filtro Global</h3>
+                <button type="button" id="btn-reset-global-filter" class="btn-bi-clear">Limpar Filtro</button>
             </div>
             <div class="bi-filter-grid">
                 <div class="bi-filter-item">
@@ -4538,8 +4538,8 @@
         <section class="bi-chart-card" id="card-grafico-e1rm">
             <div class="bi-chart-header">
                 <div class="bi-chart-title-wrap">
-                    <h3>1. Evolução de Força — e1RM</h3>
-                    <p>1RM Estimado (Epley) por sessão • Séries de aquecimento excluídas</p>
+                    <h3>1. Evolução de Força</h3>
+                    <p>Acompanhe seu ganho de força em cada treino</p>
                 </div>
                 <button type="button" id="btn-info-e1rm" class="btn-chart-info" title="Sobre este gráfico">i</button>
             </div>
@@ -4547,7 +4547,7 @@
             <div class="bi-chart-controls">
                 <!-- Filtro obrigatório: 1 exercício por vez -->
                 <div class="bi-filter-item">
-                    <label for="bi-e1rm-exercicio">Exercício (obrigatório):</label>
+                    <label for="bi-e1rm-exercicio">Exercício:</label>
                     <select id="bi-e1rm-exercicio">
                         <option value="">Sem exercícios no período</option>
                     </select>
@@ -4565,7 +4565,7 @@
                 <!-- Toggle da linha de tendência (MM3) -->
                 <label class="bi-trend-toggle-label">
                     <input type="checkbox" id="bi-e1rm-trend-toggle" checked>
-                    <span>Tendência (MM 3)</span>
+                    <span>Tendência</span>
                 </label>
             </div>
 
@@ -4581,8 +4581,8 @@
         <section class="bi-chart-card" id="card-grafico-base100">
             <div class="bi-chart-header">
                 <div class="bi-chart-title-wrap">
-                    <h3>2. Índice de Evolução Normalizado (Base 100)</h3>
-                    <p>Velocidade proporcional de progresso por grupo muscular • Início = 100</p>
+                    <h3>2. Velocidade de Evolução </h3>
+                    <p>Compare quais grupos musculares estão evoluindo mais rápido</p>
                 </div>
                 <button type="button" id="btn-info-base100" class="btn-chart-info" title="Sobre este gráfico">i</button>
             </div>
@@ -4607,10 +4607,10 @@
 
                 <!-- Métrica Base -->
                 <div class="bi-filter-item">
-                    <label>Métrica Base:</label>
+                    <label>Compare por:</label>
                     <div class="bi-segmented-toggle" id="bi-base100-metrica-toggle">
-                        <button type="button" class="bi-seg-btn active" data-metrica="vc">VC / Série</button>
-                        <button type="button" class="bi-seg-btn" data-metrica="e1rm">e1RM Médio</button>
+                        <button type="button" class="bi-seg-btn active" data-metrica="vc">Carga x Reps.</button>
+                        <button type="button" class="bi-seg-btn" data-metrica="e1rm">Força Máxima</button>
                     </div>
                 </div>
             </div>
@@ -4639,8 +4639,8 @@
         <section class="bi-chart-card" id="card-grafico-vcserie">
             <div class="bi-chart-header">
                 <div class="bi-chart-title-wrap">
-                    <h3>3. Volume-Carga por Série (Qualidade vs. Quantidade)</h3>
-                    <p>Qualidade (kg/série na linha) vs. Quantidade (séries válidas nas barras)</p>
+                    <h3>3. Peso por Série vs. Quantidade de Séries</h3>
+                    <p>Veja se você evoluiu aumentando a carga por série (linha) ou fazendo mais séries (barras)</p>
                 </div>
                 <button type="button" id="btn-info-vcserie" class="btn-chart-info" title="Sobre este gráfico">i</button>
             </div>
@@ -4648,7 +4648,7 @@
             <!-- KPIs rápidos -->
             <div class="bi-kpi-row" id="bi-vcserie-kpis">
                 <div class="bi-kpi-box">
-                    <span class="bi-kpi-label">Média VC / Série no Período</span>
+                    <span class="bi-kpi-label">PESO MÉDIO POR SÉRIE</span>
                     <div class="bi-kpi-value-wrap">
                         <span class="bi-kpi-value" id="kpi-vcserie-media">--</span>
                         <span class="bi-kpi-unit">kg/série</span>
@@ -4656,7 +4656,7 @@
                     </div>
                 </div>
                 <div class="bi-kpi-box">
-                    <span class="bi-kpi-label" id="kpi-vcserie-series-label">Média de Séries / Semana</span>
+                    <span class="bi-kpi-label" id="kpi-vcserie-series-label">Média de Séries Por Semana</span>
                     <div class="bi-kpi-value-wrap">
                         <span class="bi-kpi-value" id="kpi-vcserie-series">--</span>
                         <span class="bi-kpi-unit">séries válidas</span>
@@ -4668,7 +4668,7 @@
             <div class="bi-chart-controls">
                 <!-- 1. Grupamento Muscular (obrigatório, sem "Todos") -->
                 <div class="bi-filter-item">
-                    <label for="bi-vcserie-grupo">Grupo Muscular (obrigatório):</label>
+                    <label for="bi-vcserie-grupo">Grupo Muscular:</label>
                     <select id="bi-vcserie-grupo">
                         <option value="">Sem grupos no período</option>
                     </select>
@@ -4684,7 +4684,7 @@
 
                 <!-- 3. Agrupamento Temporal -->
                 <div class="bi-filter-item">
-                    <label>Agrupamento Temporal:</label>
+                    <label>Período:</label>
                     <div class="bi-segmented-toggle" id="bi-vcserie-gran-toggle">
                         <button type="button" class="bi-seg-btn active" data-gran="semanal">Semanal</button>
                         <button type="button" class="bi-seg-btn" data-gran="sessao">Por Sessão</button>
@@ -4705,7 +4705,7 @@
         <section class="bi-chart-card" id="card-grafico-frac">
             <div class="bi-chart-header">
                 <div class="bi-chart-title-wrap">
-                    <h3>4. Séries Válidas Fracionadas (Meta: 8–14/semana)</h3>
+                    <h3>4. Séries por Semana (Meta: 8–14)</h3>
                     <p id="bi-frac-subtitle">Média semanal • aguardando dados</p>
                 </div>
                 <div class="bi-prontidao-header-actions">
@@ -4768,8 +4768,8 @@
         <section class="bi-chart-card" id="card-grafico-simetria">
             <div class="bi-chart-header">
                 <div class="bi-chart-title-wrap">
-                    <h3>5. Simetria Superiores vs. Inferiores (Carga Efetiva)</h3>
-                    <p>Proporção de Volume-Carga Efetivo • Core excluído</p>
+                    <h3>5. Simetria Superiores vs. Inferiores</h3>
+                    <p>Proporção de Volume-Carga Efetivo</p>
                 </div>
                 <button type="button" id="btn-info-simetria" class="btn-chart-info" title="Sobre este gráfico">i</button>
             </div>
@@ -4824,8 +4824,8 @@
         <section class="bi-chart-card" id="card-grafico-dropoff">
             <div class="bi-chart-header">
                 <div class="bi-chart-title-wrap">
-                    <h3>6. Taxa de Queda Intra-Sessão (Drop-off de Fadiga)</h3>
-                    <p>Queda média de Volume-Carga entre a 1ª e a última série válida • Mín. 2 séries/sessão</p>
+                    <h3>6. Queda de Rendimento no Treino</h3>
+                    <p>Veja quanto sua força cai da 1ª para a última série do mesmo exercício</p>
                 </div>
                 <button type="button" id="btn-info-dropoff" class="btn-chart-info" title="Sobre este gráfico">i</button>
             </div>
@@ -4833,7 +4833,7 @@
             <div class="bi-chart-controls">
                 <!-- Filtro local: Rotina / Sessão -->
                 <div class="bi-filter-item">
-                    <label for="bi-dropoff-rotina">Rotina / Sessão:</label>
+                    <label for="bi-dropoff-rotina">Rotina / Treino:</label>
                     <select id="bi-dropoff-rotina">
                         <option value="TODAS">Todas</option>
                     </select>
@@ -4873,8 +4873,8 @@
         <section class="bi-chart-card" id="card-grafico-prontidao">
             <div class="bi-chart-header">
                 <div class="bi-chart-title-wrap">
-                    <h3>7. Termômetro de Prontidão (MM 3)</h3>
-                    <p>Variação de força real (1ª série válida) vs. média das 3 sessões anteriores</p>
+                    <h3>7. Nível de Prontidão e Força</h3>
+                    <p>Saiba se sua força no início do treino está acima ou abaixo da sua média recente</p>
                 </div>
                 <div class="bi-prontidao-header-actions">
                     <span id="bi-prontidao-status-pill" class="bi-status-pill">Sem dados</span>
@@ -4928,8 +4928,8 @@
         <section class="bi-chart-card" id="card-grafico-fcmeta">
             <div class="bi-chart-header">
                 <div class="bi-chart-title-wrap">
-                    <h3>8. Custo Metabólico — Tempo no Pico de FC</h3>
-                    <p>Duração com batimento no topo (Pico − Tolerância) • Relógio + Treino</p>
+                    <h3>8. Tempo no Pico de Batimentos</h3>
+                    <p>Veja quanto tempo seu coração ficou perto do pico máximo em cada exercício</p>
                 </div>
                 <button type="button" id="btn-info-fcmeta" class="btn-chart-info" title="Sobre este gráfico">i</button>
             </div>
@@ -4977,12 +4977,12 @@
                 <canvas id="chart-fcmeta"></canvas>
             </div>
         </section>
-        <!-- Gráfico 8: Sono & Recuperação (Samsung Health) -->
+        <!-- Gráfico 9: Sono & Recuperação (Samsung Health) -->
         <section class="bi-chart-card" id="card-grafico-8-sono">
             <div class="bi-chart-header">
                 <div class="bi-chart-title-wrap">
-                    <h3>8. Sono & Recuperação</h3>
-                    <p>Barras: Tempo de Sono (Meta 7h–9h) • Linha: Nota Diária (0–100) • Clique em um dia para abrir o Raio-X</p>
+                    <h3>9. Sono & Recuperação</h3>
+                    <p>Compare suas horas dormidas (barras) com a nota do sono (linha) • Clique em um dia para ver o Raio-X</p>
                 </div>
             </div>
 
@@ -10642,7 +10642,7 @@
 
             const datasets = [
                 {
-                    label: 'e1RM (kg)',
+                    label: 'Força Estimada (kg)',
                     data: valoresE1RM,
                     borderColor: '#bb86fc',
                     backgroundColor: 'rgba(187, 134, 252, 0.14)',
@@ -10668,7 +10668,7 @@
 
             if (mostrarTendencia) {
                 datasets.push({
-                    label: 'Tendência (MM 3)',
+                    label: 'Tendência',
                     data: calcularMediaMovel3(pontos),
                     borderColor: '#03dac6',
                     borderWidth: 2,
@@ -10730,7 +10730,7 @@
                                         return ` e1RM: ${formatarNumeroBR(p.e1rm, 1)} kg (${p.kg} kg × ${p.reps} reps)`;
                                     }
                                     if (ctx.parsed.y !== null) {
-                                        return ` Tendência (MM 3): ${formatarNumeroBR(ctx.parsed.y, 1)} kg`;
+                                        return ` Tendência: ${formatarNumeroBR(ctx.parsed.y, 1)} kg`;
                                     }
                                     return null;
                                 },
@@ -11116,7 +11116,7 @@
                 ctx.fillStyle = 'rgba(224, 224, 224, 0.42)';
                 ctx.textAlign = 'left';
                 ctx.textBaseline = 'bottom';
-                ctx.fillText('Base 100', chartArea.left + 4, yPos - 4);
+                ctx.fillText('0%', chartArea.left + 4, yPos - 4);
                 ctx.restore();
             }
         };
@@ -11702,7 +11702,7 @@
                     datasets: [
                         {
                             type: 'line',
-                            label: 'Qualidade (VC / Série)',
+                            label: 'Carga por Série',
                             data: dadosLinha,
                             yAxisID: 'yQualidade',
                             order: 1,
@@ -11733,7 +11733,7 @@
                         },
                         {
                             type: 'bar',
-                            label: 'Quantidade (Séries Válidas)',
+                            label: 'Séries Válidas',
                             data: dadosBarras,
                             yAxisID: 'yQuantidade',
                             order: 2,
@@ -15118,7 +15118,7 @@
                     labels: pontos.map(p => p.labelX),
                     datasets: [
                         {
-                            label: 'e1RM (kg)',
+                            label: 'Força Estimada (kg)',
                             data: pontos.map(p => p.e1rm),
                             borderColor: '#7c3aed',
                             backgroundColor: 'rgba(124, 58, 237, 0.12)',
@@ -15139,7 +15139,7 @@
                             }
                         },
                         {
-                            label: 'Tendência (MM 3)',
+                            label: 'Tendência',
                             data: mm3,
                             borderColor: '#0d9488',
                             borderWidth: 2,
