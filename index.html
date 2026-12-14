@@ -939,6 +939,28 @@
     color: var(--text-secondary);
     line-height: 1.4;
 }
+.ciclo-weeks-row {
+    display: flex;
+    gap: 8px;
+}
+.ciclo-week-btn {
+    flex: 1;
+    background: var(--bg-color);
+    border: 1px solid var(--border-color);
+    color: var(--text-secondary);
+    padding: 9px 8px;
+    border-radius: 8px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+.ciclo-week-btn.active {
+    background: rgba(187, 134, 252, 0.16);
+    border-color: var(--accent-color);
+    color: var(--accent-color);
+}
+        
 /* =========================================================
    CSS: NAVEGAÇÃO MOBILE — BARRA FIXA NO RODAPÉ
    ========================================================= */
@@ -3994,6 +4016,38 @@
             </div>
         </div>
     </div>
+    <!-- Modal: Auditoria de Ciclo (3-5 semanas — Seleção apenas de Rotina) -->
+<div id="modal-export-ciclo" class="modal-overlay">
+    <div class="modal-card pdf-modal-card">
+        <div class="bi-info-modal-header">
+            <h3>Auditoria de Ciclo (3–5 sem.)</h3>
+            <button type="button" id="btn-close-ciclo-modal" class="btn-close-info-modal" title="Fechar">✕</button>
+        </div>
+
+        <div class="bi-filter-item">
+            <label for="ciclo-select-rotina">Treino (Rotina):</label>
+            <select id="ciclo-select-rotina"></select>
+        </div>
+
+        <div class="bi-filter-item">
+            <label>Janela Automática (ancorada no último treino):</label>
+            <div class="ciclo-weeks-row" id="ciclo-weeks-toggle">
+                <button type="button" class="ciclo-week-btn" data-weeks="3">3 sem. (21d)</button>
+                <button type="button" class="ciclo-week-btn" data-weeks="4">4 sem. (28d)</button>
+                <button type="button" class="ciclo-week-btn active" data-weeks="5">5 sem. (35d)</button>
+            </div>
+        </div>
+
+        <div id="ciclo-preview-summary" class="pdf-preview-summary">
+            Selecione um treino para visualizar o ciclo detectado.
+        </div>
+
+        <div class="modal-actions">
+            <button type="button" id="btn-cancel-ciclo" class="btn-secondary">Cancelar</button>
+            <button type="button" id="btn-confirm-generate-ciclo" class="btn-primary">Gerar Auditoria</button>
+        </div>
+    </div>
+</div>
     <!-- Modal: Configurar e Gerar Relatório Tático em PDF -->
     <div id="modal-export-pdf" class="modal-overlay">
         <div class="modal-card pdf-modal-card">
@@ -5160,6 +5214,15 @@
                     Sono e regulador de volume, séries fracionadas (8–14/sem), simetria Sup/Inf, prontidão (MM3), raio-x por exercício (e1RM, VC/série, Drop-off) e log das últimas execuções.
                 </span>
             </button>
+            <button type="button" id="btn-hub-ciclo" class="pdf-hub-card" style="border-left-color: var(--secondary-accent);">
+            <div class="pdf-hub-card-top">
+                <span class="pdf-hub-card-title">2. Auditoria de Ciclo (3–5 sem.)</span>
+                <span class="pdf-hub-card-tag">Revisão de Programa</span>
+            </div>
+            <span class="pdf-hub-card-desc">
+                Evolução Base 100 por grupo, auditoria de volume (8–14 séries/sem) com sinal de ajuste (+volume / manter / deload), simetria Sup/Inf, consistência e status da Meta 20 kg.
+            </span>
+        </button>
         </div>
     </div>
     
@@ -14809,6 +14872,648 @@
 
         if (btnHubDossie) {
             btnHubDossie.addEventListener('click', abrirModalExportPdf);
+        }
+        /* =========================================================================
+           EXPORTAÇÃO PDF 2 — AUDITORIA DE CICLO (3 A 5 SEMANAS — REVISÃO DE PROGRAMA)
+           ========================================================================= */
+        const btnHubCiclo = document.getElementById('btn-hub-ciclo');
+        const modalExportCiclo = document.getElementById('modal-export-ciclo');
+        const btnCloseCicloModal = document.getElementById('btn-close-ciclo-modal');
+        const btnCancelCiclo = document.getElementById('btn-cancel-ciclo');
+        const btnConfirmGenerateCiclo = document.getElementById('btn-confirm-generate-ciclo');
+        const cicloSelectRotina = document.getElementById('ciclo-select-rotina');
+        const cicloWeeksToggle = document.getElementById('ciclo-weeks-toggle');
+        const cicloPreviewSummary = document.getElementById('ciclo-preview-summary');
+
+        let cicloSemanasSelecionadas = 5;
+
+        function obterJanelaAutomaticaCiclo(rotinaVal, numSemanas) {
+            const regsRotina = rawTreinosExecutados.filter(docItem => {
+                if (!docItem.dataExecucao || !docItem.exercicio || !Array.isArray(docItem.series)) return false;
+                if (!docItem.series.some(isSerieValidaE1RM)) return false;
+                if (rotinaVal && rotinaVal !== 'TODAS') {
+                    if ((docItem.nomeRotina || '').trim().toUpperCase() !== rotinaVal) return false;
+                }
+                return true;
+            });
+
+            if (regsRotina.length === 0) {
+                return { cStart: '', cEnd: '', registros: [], diasTreinados: 0, semanasReais: numSemanas };
+            }
+
+            const datasOrdenadas = Array.from(new Set(regsRotina.map(r => r.dataExecucao))).sort((a, b) => a.localeCompare(b));
+            const cEnd = datasOrdenadas[datasOrdenadas.length - 1];
+            const endMs = parseIsoParaUtcMs(cEnd);
+            const diasJanela = numSemanas * 7;
+            const startMs = endMs - (diasJanela - 1) * 86400000;
+            const cStart = new Date(startMs).toISOString().slice(0, 10);
+
+            const registrosNoCiclo = regsRotina.filter(r => r.dataExecucao >= cStart && r.dataExecucao <= cEnd);
+            const datasCiclo = Array.from(new Set(registrosNoCiclo.map(r => r.dataExecucao))).sort((a, b) => a.localeCompare(b));
+
+            const primeiroDiaRealMs = datasCiclo.length > 0 ? parseIsoParaUtcMs(datasCiclo[0]) : startMs;
+            const diasDecorridos = Math.max(1, Math.floor((endMs - primeiroDiaRealMs) / 86400000) + 1);
+            const semanasReais = Math.max(1, diasDecorridos / 7);
+
+            return {
+                cStart,
+                cEnd,
+                registros: registrosNoCiclo,
+                diasTreinados: datasCiclo.length,
+                semanasReais,
+                diasDecorridos
+            };
+        }
+
+        function atualizarResumoModalCiclo() {
+            const rotVal = cicloSelectRotina.value;
+            const info = obterJanelaAutomaticaCiclo(rotVal, cicloSemanasSelecionadas);
+
+            if (!info.cEnd || info.registros.length === 0) {
+                cicloPreviewSummary.textContent = 'Nenhum treino válido encontrado para esta rotina.';
+                btnConfirmGenerateCiclo.disabled = true;
+                return;
+            }
+
+            const exerciciosUnicos = new Set(info.registros.map(r => normalizarTexto(r.exercicio)));
+            cicloPreviewSummary.textContent =
+                `Janela automática: ${formatarDataCompleta(info.cStart)} a ${formatarDataCompleta(info.cEnd)} • ${info.diasTreinados} dia(s) treinado(s) e ${exerciciosUnicos.size} exercício(s).`;
+            btnConfirmGenerateCiclo.disabled = false;
+        }
+
+        function abrirModalExportCiclo() {
+            if (!rawTreinosExecutados || rawTreinosExecutados.length === 0) {
+                showToast('Nenhum dado carregado no Dashboard para exportar.');
+                return;
+            }
+
+            const rotinasSet = new Set();
+            rawTreinosExecutados.forEach(item => {
+                if (item.nomeRotina) rotinasSet.add(item.nomeRotina.trim().toUpperCase());
+            });
+            const listaRotinas = Array.from(rotinasSet).sort((a, b) => a.localeCompare(b, 'pt-BR'));
+
+            cicloSelectRotina.innerHTML = '';
+            listaRotinas.forEach(rot => {
+                const opt = document.createElement('option');
+                opt.value = rot;
+                opt.textContent = rot;
+                cicloSelectRotina.appendChild(opt);
+            });
+
+            if (listaRotinas.length > 1) {
+                const optTodas = document.createElement('option');
+                optTodas.value = 'TODAS';
+                optTodas.textContent = 'Todas as Rotinas (Consolidado)';
+                cicloSelectRotina.appendChild(optTodas);
+            }
+
+            const globalRot = (biGlobalRotina?.value || '').trim().toUpperCase();
+            if (globalRot && globalRot !== 'TODAS' && listaRotinas.includes(globalRot)) {
+                cicloSelectRotina.value = globalRot;
+            } else if (listaRotinas.length > 0) {
+                cicloSelectRotina.value = listaRotinas[0];
+            }
+
+            atualizarResumoModalCiclo();
+            modalExportCiclo.classList.add('open');
+        }
+
+        function fecharModalExportCiclo() {
+            modalExportCiclo.classList.remove('open');
+        }
+
+        if (btnHubCiclo) btnHubCiclo.addEventListener('click', abrirModalExportCiclo);
+        if (btnCloseCicloModal) btnCloseCicloModal.addEventListener('click', fecharModalExportCiclo);
+        if (btnCancelCiclo) btnCancelCiclo.addEventListener('click', fecharModalExportCiclo);
+        if (modalExportCiclo) {
+            modalExportCiclo.addEventListener('click', (e) => {
+                if (e.target === modalExportCiclo) fecharModalExportCiclo();
+            });
+        }
+        if (cicloSelectRotina) {
+            cicloSelectRotina.addEventListener('change', atualizarResumoModalCiclo);
+        }
+        if (cicloWeeksToggle) {
+            cicloWeeksToggle.querySelectorAll('.ciclo-week-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    cicloWeeksToggle.querySelectorAll('.ciclo-week-btn').forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    cicloSemanasSelecionadas = Number(btn.dataset.weeks) || 5;
+                    atualizarResumoModalCiclo();
+                });
+            });
+        }
+
+        // Calcula evolução proporcional Base 100 por Grupo Muscular (sem efeito mix: normaliza exercício por exercício)
+        function calcularEvolucaoBase100CicloPdf(registrosCiclo) {
+            function obterChaveSemanaIso(dataIso) {
+                const ms = parseIsoParaUtcMs(dataIso);
+                if (ms === null) return dataIso;
+                const dt = new Date(ms);
+                const diaSem = (dt.getUTCDay() + 6) % 7; // Seg=0 ... Dom=6
+                const segMs = ms - diaSem * 86400000;
+                return new Date(segMs).toISOString().slice(0, 10);
+            }
+
+            // Mapa: grupo -> exNorm -> semanaKey -> { somaVC, qtdSeries, e1rm1a }
+            const porGrupo = new Map();
+
+            registrosCiclo.forEach(docItem => {
+                const validas = docItem.series.filter(isSerieValidaE1RM);
+                if (validas.length === 0) return;
+
+                const grupo = classificarGrupoMuscularExercicio(docItem.exercicio, docItem.musculo) || 'OUTROS';
+                const exNorm = normalizarTexto(docItem.exercicio);
+                const semKey = obterChaveSemanaIso(docItem.dataExecucao);
+
+                if (!porGrupo.has(grupo)) porGrupo.set(grupo, new Map());
+                const mapaEx = porGrupo.get(grupo);
+                if (!mapaEx.has(exNorm)) mapaEx.set(exNorm, new Map());
+                const mapaSem = mapaEx.get(exNorm);
+
+                if (!mapaSem.has(semKey)) {
+                    mapaSem.set(semKey, { somaVC: 0, qtdSeries: 0, somaE1rm: 0, qtdSess: 0 });
+                }
+                const cell = mapaSem.get(semKey);
+
+                validas.forEach(s => {
+                    cell.somaVC += Number(s.kg) * Number(s.reps);
+                    cell.qtdSeries += 1;
+                });
+
+                const s1 = validas.find(s => /^1[ªa]/.test(normalizarTexto(s.serie))) || validas[0];
+                cell.somaE1rm += calcularEpley(Number(s1.kg), Number(s1.reps));
+                cell.qtdSess += 1;
+            });
+
+            const resultado = [];
+            porGrupo.forEach((mapaEx, grupo) => {
+                const indicesVC = [];
+                const indicesE1 = [];
+                let qtdExAvaliados = 0;
+
+                mapaEx.forEach(mapaSem => {
+                    const sems = Array.from(mapaSem.keys()).sort((a, b) => a.localeCompare(b));
+                    if (sems.length < 2) return;
+
+                    const ini = mapaSem.get(sems[0]);
+                    const fim = mapaSem.get(sems[sems.length - 1]);
+
+                    const vcIni = ini.qtdSeries > 0 ? ini.somaVC / ini.qtdSeries : 0;
+                    const vcFim = fim.qtdSeries > 0 ? fim.somaVC / fim.qtdSeries : 0;
+                    const e1Ini = ini.qtdSess > 0 ? ini.somaE1rm / ini.qtdSess : 0;
+                    const e1Fim = fim.qtdSess > 0 ? fim.somaE1rm / fim.qtdSess : 0;
+
+                    if (vcIni > 0 && vcFim > 0) indicesVC.push((vcFim / vcIni) * 100);
+                    if (e1Ini > 0 && e1Fim > 0) indicesE1.push((e1Fim / e1Ini) * 100);
+                    qtdExAvaliados += 1;
+                });
+
+                if (qtdExAvaliados === 0) return;
+
+                const idxVC = indicesVC.length > 0 ? indicesVC.reduce((a, b) => a + b, 0) / indicesVC.length : 100;
+                const idxE1 = indicesE1.length > 0 ? indicesE1.reduce((a, b) => a + b, 0) / indicesE1.length : 100;
+                const deltaVC = idxVC - 100;
+                const deltaE1 = idxE1 - 100;
+
+                let tendencia = 'Estavel';
+                if (deltaE1 >= 3 || deltaVC >= 4) tendencia = 'Em Alta';
+                else if (deltaE1 <= -3 || deltaVC <= -4) tendencia = 'Queda';
+                else if (Math.abs(deltaE1) < 1.5 && Math.abs(deltaVC) < 2) tendencia = 'Estagnado';
+
+                resultado.push({
+                    grupo,
+                    qtdExAvaliados,
+                    idxVC,
+                    deltaVC,
+                    idxE1,
+                    deltaE1,
+                    tendencia
+                });
+            });
+
+            resultado.sort((a, b) => b.deltaE1 - a.deltaE1);
+            return resultado;
+        }
+
+        async function gerarRelatorioAuditoriaCicloPDF() {
+            if (!window.jspdf || !window.jspdf.jsPDF) {
+                showToast('Biblioteca jsPDF não carregada. Verifique sua conexão.');
+                return;
+            }
+
+            const pRotina = cicloSelectRotina.value || 'TODAS';
+            const info = obterJanelaAutomaticaCiclo(pRotina, cicloSemanasSelecionadas);
+
+            if (!info.cEnd || info.registros.length === 0) {
+                showToast('Nenhum treino válido encontrado neste ciclo.');
+                return;
+            }
+
+            btnConfirmGenerateCiclo.disabled = true;
+            btnConfirmGenerateCiclo.textContent = 'GERANDO AUDITORIA...';
+
+            try {
+                const { cStart, cEnd, registros: regsCiclo, diasTreinados, semanasReais, diasDecorridos } = info;
+
+                // 1. Consistência e Sessões executadas
+                const contagemSessoes = new Map();
+                const datasPorSessao = new Map();
+                let totalSeriesValidas = 0;
+
+                regsCiclo.forEach(r => {
+                    const validas = r.series.filter(isSerieValidaE1RM);
+                    totalSeriesValidas += validas.length;
+                    const nomeSessao = (r.nomeTreino || 'SEM SESSAO').trim().toUpperCase();
+                    if (!datasPorSessao.has(nomeSessao)) datasPorSessao.set(nomeSessao, new Set());
+                    datasPorSessao.get(nomeSessao).add(r.dataExecucao);
+                });
+                datasPorSessao.forEach((setDatas, nome) => contagemSessoes.set(nome, setDatas.size));
+                const resumoSessoesStr = Array.from(contagemSessoes.entries())
+                    .sort((a, b) => a[0].localeCompare(b[0], 'pt-BR'))
+                    .map(([nome, qtd]) => `${nome}: ${qtd}x`)
+                    .join(' | ');
+
+                // 2. Sono, Prontidão e Simetria
+                const resumoSono = resumirSonoPeriodoPdf(cStart, cEnd);
+                const historicoRotinaCompleto = rawTreinosExecutados.filter(docItem => {
+                    if (!docItem.dataExecucao || !docItem.exercicio || !Array.isArray(docItem.series)) return false;
+                    if (!docItem.series.some(isSerieValidaE1RM)) return false;
+                    if (pRotina !== 'TODAS' && (docItem.nomeRotina || '').trim().toUpperCase() !== pRotina) return false;
+                    return true;
+                });
+                const eventosProntidao = calcularHistoricoDeltasPorExercicio(historicoRotinaCompleto);
+                const todosExSet = new Set(regsCiclo.map(r => normalizarTexto(r.exercicio)));
+                const prontidaoCiclo = montarSerieProntidaoPdf(eventosProntidao, todosExSet, cStart, cEnd, false);
+
+                const pesoInput = Number(document.getElementById('bi-simetria-peso')?.value);
+                const pesoAtual = Number.isFinite(pesoInput) && pesoInput > 0 ? pesoInput : 57;
+                const simetria = calcularSimetriaPdf(regsCiclo, pesoAtual);
+
+                // 3. Volume Fracionado + Base 100 por Grupo
+                const { linhas: linhasFrac } = calcularMapaSeriesFracionadasPdf(regsCiclo, cStart, cEnd);
+                const base100Grupos = calcularEvolucaoBase100CicloPdf(regsCiclo);
+
+                // 4. Evolução por Exercício + Auditoria Meta 1 (20 kg na 1ª série em 8-12 reps)
+                const mapaEx = new Map();
+                regsCiclo.forEach(r => {
+                    const exNorm = normalizarTexto(r.exercicio);
+                    if (!mapaEx.has(exNorm)) {
+                        mapaEx.set(exNorm, {
+                            exNorm,
+                            nome: r.exercicio.trim(),
+                            musculo: r.musculo,
+                            prot: r.mme?.protagonista || r.musculo || ''
+                        });
+                    }
+                });
+
+                const comparativoEx = [];
+                let atingiramMeta20kg = 0;
+
+                mapaEx.forEach(exObj => {
+                    const porData = new Map();
+                    regsCiclo
+                        .filter(r => normalizarTexto(r.exercicio) === exObj.exNorm)
+                        .forEach(r => {
+                            const validas = r.series.filter(isSerieValidaE1RM);
+                            if (validas.length === 0) return;
+                            if (!porData.has(r.dataExecucao)) porData.set(r.dataExecucao, []);
+                            porData.get(r.dataExecucao).push(...validas);
+                        });
+
+                    const datas = Array.from(porData.keys()).sort((a, b) => a.localeCompare(b));
+                    if (datas.length === 0) return;
+
+                    const pegar1a = (d) => {
+                        const arr = porData.get(d);
+                        return arr.find(s => /^1[ªa]/.test(normalizarTexto(s.serie))) || arr[0];
+                    };
+
+                    const sIni = pegar1a(datas[0]);
+                    const sFim = pegar1a(datas[datas.length - 1]);
+                    const kgIni = Number(sIni.kg);
+                    const repsIni = Number(sIni.reps);
+                    const kgFim = Number(sFim.kg);
+                    const repsFim = Number(sFim.reps);
+
+                    const e1Ini = calcularEpley(kgIni, repsIni);
+                    const e1Fim = calcularEpley(kgFim, repsFim);
+                    const deltaE1Pct = e1Ini > 0 ? ((e1Fim - e1Ini) / e1Ini) * 100 : 0;
+
+                    const bateuMeta = kgFim >= 20 && repsFim >= 8;
+                    if (bateuMeta) atingiramMeta20kg += 1;
+
+                    comparativoEx.push({
+                        ...exObj,
+                        sessoes: datas.length,
+                        iniStr: `${formatarValorCompacto(kgIni)}x${repsIni}`,
+                        fimStr: `${formatarValorCompacto(kgFim)}x${repsFim}`,
+                        e1Ini,
+                        e1Fim,
+                        deltaE1Pct,
+                        bateuMeta
+                    });
+                });
+
+                comparativoEx.sort((a, b) => b.deltaE1Pct - a.deltaE1Pct);
+                const pctMeta20kg = comparativoEx.length > 0 ? (atingiramMeta20kg / comparativoEx.length) * 100 : 0;
+
+                // Montagem do PDF A4 (100% textual/tabular)
+                const { jsPDF } = window.jspdf;
+                const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+                const pageW = pdf.internal.pageSize.getWidth();
+                const pageH = pdf.internal.pageSize.getHeight();
+                const marginX = 10;
+                const contentW = pageW - marginX * 2;
+                const bottomLimit = pageH - 12;
+                let y = 12;
+
+                function garantirEspaco(alturaMm) {
+                    if (y + alturaMm > bottomLimit) {
+                        pdf.addPage();
+                        y = 12;
+                    }
+                }
+
+                function escreverTituloSecao(titulo) {
+                    garantirEspaco(9);
+                    y += 2;
+                    pdf.setFillColor(243, 244, 246);
+                    pdf.rect(marginX, y - 4, contentW, 6.2, 'F');
+                    pdf.setFont('helvetica', 'bold');
+                    pdf.setFontSize(9.5);
+                    pdf.setTextColor(15, 118, 110);
+                    pdf.text(limparTextoPDF(titulo), marginX + 2, y + 0.3);
+                    y += 5;
+                }
+
+                function escreverLinhas(texto, fontSize = 8.2, colorRgb = [31, 41, 55], isBold = false, indentMm = 0) {
+                    pdf.setFont('helvetica', isBold ? 'bold' : 'normal');
+                    pdf.setFontSize(fontSize);
+                    pdf.setTextColor(...colorRgb);
+                    const linhas = pdf.splitTextToSize(limparTextoPDF(texto), contentW - indentMm);
+                    const lineHeight = fontSize * 0.43;
+                    linhas.forEach(linha => {
+                        garantirEspaco(lineHeight + 1);
+                        pdf.text(linha, marginX + indentMm, y);
+                        y += lineHeight;
+                    });
+                }
+
+                function desenharTabela(colunas, linhasDados, fontSize = 7.4) {
+                    const rowPadY = 1.6;
+                    const lineH = fontSize * 0.42;
+
+                    function desenharCabecalho() {
+                        garantirEspaco(7);
+                        pdf.setFillColor(31, 41, 55);
+                        pdf.rect(marginX, y - 3.6, contentW, 5.4, 'F');
+                        pdf.setFont('helvetica', 'bold');
+                        pdf.setFontSize(fontSize);
+                        pdf.setTextColor(255, 255, 255);
+                        let x = marginX;
+                        colunas.forEach(col => {
+                            const txt = limparTextoPDF(col.label);
+                            const tx = col.align === 'right' ? x + col.w - 1.2 : x + 1.2;
+                            pdf.text(txt, tx, y, { align: col.align || 'left' });
+                            x += col.w;
+                        });
+                        y += 3.2;
+                    }
+
+                    desenharCabecalho();
+
+                    linhasDados.forEach((row, idx) => {
+                        pdf.setFont('helvetica', 'normal');
+                        pdf.setFontSize(fontSize);
+
+                        const celulasQuebradas = colunas.map((col, cIdx) =>
+                            pdf.splitTextToSize(limparTextoPDF(row[cIdx] ?? '--'), col.w - 2.2)
+                        );
+                        const maxLinhas = Math.max(...celulasQuebradas.map(arr => arr.length), 1);
+                        const rowH = maxLinhas * lineH + rowPadY * 1.4;
+
+                        if (y + rowH > bottomLimit) {
+                            pdf.addPage();
+                            y = 12;
+                            desenharCabecalho();
+                        }
+
+                        if (idx % 2 === 1) {
+                            pdf.setFillColor(249, 250, 251);
+                            pdf.rect(marginX, y - 2.6, contentW, rowH, 'F');
+                        }
+
+                        pdf.setTextColor(31, 41, 55);
+                        let x = marginX;
+                        colunas.forEach((col, cIdx) => {
+                            const linhasCel = celulasQuebradas[cIdx];
+                            const tx = col.align === 'right' ? x + col.w - 1.2 : x + 1.2;
+                            linhasCel.forEach((lTxt, lIdx) => {
+                                pdf.text(lTxt, tx, y + lIdx * lineH, { align: col.align || 'left' });
+                            });
+                            x += col.w;
+                        });
+
+                        pdf.setDrawColor(229, 231, 235);
+                        pdf.line(marginX, y + rowH - 2.6, marginX + contentW, y + rowH - 2.6);
+                        y += rowH;
+                    });
+                    y += 2;
+                }
+
+                // =========================================================
+                // CABEÇALHO DO CICLO
+                // =========================================================
+                pdf.setFillColor(24, 24, 32);
+                pdf.roundedRect(marginX, y, contentW, 25, 2, 2, 'F');
+                pdf.setTextColor(3, 218, 198);
+                pdf.setFont('helvetica', 'bold');
+                pdf.setFontSize(12);
+                pdf.text(limparTextoPDF(`AUDITORIA DE CICLO (${cicloSemanasSelecionadas} SEMANAS) — REVISAO DE PROGRAMA`), marginX + 3.5, y + 6.8);
+
+                pdf.setTextColor(229, 231, 235);
+                pdf.setFont('helvetica', 'normal');
+                pdf.setFontSize(8);
+                pdf.text(
+                    limparTextoPDF(`Rotina: ${pRotina}  |  Janela: ${formatarDataCompleta(cStart)} a ${formatarDataCompleta(cEnd)} (${diasDecorridos}d / ${formatarNumeroBR(semanasReais, 1)} sem reais)`),
+                    marginX + 3.5,
+                    y + 12.5
+                );
+                pdf.text(
+                    limparTextoPDF(`Frequencia: ${diasTreinados} dias treinados (${formatarNumeroBR(diasTreinados / semanasReais, 1)}x/sem)  |  Series Validas: ${totalSeriesValidas}  |  Peso ref.: ${formatarNumeroBR(pesoAtual, 1)} kg`),
+                    marginX + 3.5,
+                    y + 17.3
+                );
+                pdf.setTextColor(156, 163, 175);
+                pdf.setFontSize(7.4);
+                pdf.text(
+                    limparTextoPDF(`Distribuicao: ${resumoSessoesStr}  |  Gerado em: ${formatarDataCompleta(obterHojeIsoLocal())}`),
+                    marginX + 3.5,
+                    y + 22
+                );
+                y += 29;
+
+                // =========================================================
+                // 1. RECUPERACAO SISTEMICA, SONO E PRONTIDAO DO CICLO
+                // =========================================================
+                escreverTituloSecao('1. RECUPERACAO SISTEMICA, SONO E PRONTIDAO NO CICLO');
+                if (resumoSono) {
+                    escreverLinhas(
+                        `Sono (${resumoSono.qtdNoites} noites | ${resumoSono.noitesAbaixo7h} < 7h): Media ${resumoSono.mediaSonoStr} | Nota Media: ${resumoSono.mediaNota ?? '--'}/100 | Rec. Fisica: ${resumoSono.mediaRecFis !== null ? resumoSono.mediaRecFis + '%' : '--'} | HRV: ${resumoSono.mediaHrv !== null ? resumoSono.mediaHrv + ' ms' : '--'} | FC Repouso: ${resumoSono.mediaFcr !== null ? resumoSono.mediaFcr + ' bpm' : '--'}`,
+                        8,
+                        [31, 41, 55]
+                    );
+                    escreverLinhas(`Regulador de Volume (Sono): ${resumoSono.reguladorVolume}`, 8, [15, 118, 110], true);
+                } else {
+                    escreverLinhas('Sem registros de sono neste ciclo.', 8, [107, 114, 128]);
+                }
+
+                if (prontidaoCiclo.length > 0) {
+                    const mediaDeltaPront = prontidaoCiclo.reduce((acc, p) => acc + p.deltaPct, 0) / prontidaoCiclo.length;
+                    const quedasAbaixo5 = prontidaoCiclo.filter(p => p.deltaPct < -5).length;
+                    const maxQuedasSeguidas = Math.max(...prontidaoCiclo.map(p => p.quedasConsecutivas));
+                    escreverLinhas(
+                        `Prontidao Neuromuscular (${prontidaoCiclo.length} dias avaliados): Delta Medio ${formatarDeltaPctProntidao(mediaDeltaPront)} | Dias com queda < -5%: ${quedasAbaixo5} | Max. quedas consecutivas: ${maxQuedasSeguidas}`,
+                        8,
+                        [55, 65, 81],
+                        true
+                    );
+                }
+
+                // =========================================================
+                // 2. EVOLUCAO PROPORCIONAL POR GRUPO (BASE 100 — SEM EFEITO MIX)
+                // =========================================================
+                escreverTituloSecao('2. EVOLUCAO PROPORCIONAL POR GRUPO MUSCULAR (BASE 100: 1a vs. ULTIMA SEMANA)');
+                if (base100Grupos.length > 0) {
+                    const colsB100 = [
+                        { label: 'Grupo Muscular', w: 46, align: 'left' },
+                        { label: 'Ex. Aval.', w: 18, align: 'right' },
+                        { label: 'Base 100 (e1RM)', w: 32, align: 'right' },
+                        { label: 'Delta e1RM', w: 26, align: 'right' },
+                        { label: 'Base 100 (VC/s)', w: 32, align: 'right' },
+                        { label: 'Diagnostico', w: 36, align: 'left' }
+                    ];
+                    const rowsB100 = base100Grupos.map(g => {
+                        const sinalE1 = g.deltaE1 >= 0 ? '+' : '';
+                        const sinalVC = g.deltaVC >= 0 ? '+' : '';
+                        return [
+                            g.grupo,
+                            String(g.qtdExAvaliados),
+                            formatarNumeroBR(g.idxE1, 1),
+                            `${sinalE1}${formatarNumeroBR(g.deltaE1, 1)}%`,
+                            `${formatarNumeroBR(g.idxVC, 1)} (${sinalVC}${formatarNumeroBR(g.deltaVC, 1)}%)`,
+                            g.tendencia
+                        ];
+                    });
+                    desenharTabela(colsB100, rowsB100, 7.4);
+                } else {
+                    escreverLinhas('Sao necessarias ao menos 2 semanas distintas com treino para calcular a evolucao Base 100.', 8, [107, 114, 128]);
+                }
+
+                // =========================================================
+                // 3. VOLUME SEMANAL EFETIVO + SINAL DE AJUSTE DO CICLO (8-14 SERIES)
+                // =========================================================
+                escreverTituloSecao('3. AUDITORIA DE VOLUME SEMANAL E SINAL DE AJUSTE (REGRA 3-5 SEMANAS)');
+                const sonoBaixo = resumoSono && ((resumoSono.mediaNota !== null && resumoSono.mediaNota < 65) || resumoSono.noitesAbaixo7h > resumoSono.qtdNoites * 0.5);
+
+                if (linhasFrac.length > 0) {
+                    const colsVol = [
+                        { label: 'Macrogrupo', w: 44, align: 'left' },
+                        { label: 'Dir./sem', w: 20, align: 'right' },
+                        { label: 'Ind./sem', w: 20, align: 'right' },
+                        { label: 'Total/sem', w: 22, align: 'right' },
+                        { label: 'Max/Sessao', w: 22, align: 'right' },
+                        { label: 'Sugestao Tecnica (Nova Era)', w: 62, align: 'left' }
+                    ];
+                    const rowsVol = linhasFrac.map(l => {
+                        let sugestao = 'Manter faixa (8-14/sem)';
+                        if (l.maxSessao > 12) {
+                            sugestao = 'Redistribuir (alerta volume lixo/sessao)';
+                        } else if (sonoBaixo && l.total > 11) {
+                            sugestao = 'Reduzir p/ 8-10/sem (sono limitado)';
+                        } else if (l.total < 8) {
+                            sugestao = 'Abaixo do piso -> subir +2-3 series/sem';
+                        } else if (l.total > 14) {
+                            sugestao = 'Acima de 14 -> manter so se for prioridade';
+                        }
+                        return [
+                            l.musculo,
+                            formatarNumeroBR(l.diretas, 1),
+                            formatarNumeroBR(l.indiretas, 1),
+                            formatarNumeroBR(l.total, 1),
+                            formatarNumeroBR(l.maxSessao, 1),
+                            sugestao
+                        ];
+                    });
+                    desenharTabela(colsVol, rowsVol, 7.2);
+                }
+
+                if (simetria) {
+                    escreverLinhas(
+                        `Simetria Carga Efetiva no Ciclo (Core excluido): Superiores ${formatarNumeroBR(simetria.pctSup, 1)}%  vs.  Inferiores ${formatarNumeroBR(simetria.pctInf, 1)}%`,
+                        8,
+                        [55, 65, 81],
+                        true
+                    );
+                }
+
+                // =========================================================
+                // 4. RANKING DE EXERCICIOS NO CICLO + STATUS META 20 KG
+                // =========================================================
+                escreverTituloSecao(`4. PROGRESSAO POR EXERCICIO NO CICLO & META 20 KG (${atingiramMeta20kg}/${comparativoEx.length} = ${formatarNumeroBR(pctMeta20kg, 0)}%)`);
+                const colsExCiclo = [
+                    { label: 'Exercicio (Protagonista)', w: 54, align: 'left' },
+                    { label: 'Sess.', w: 12, align: 'right' },
+                    { label: '1a Serie (Ini -> Fim)', w: 42, align: 'left' },
+                    { label: 'e1RM (Ini -> Fim)', w: 40, align: 'left' },
+                    { label: 'Delta %', w: 20, align: 'right' },
+                    { label: 'Meta 20kg', w: 22, align: 'left' }
+                ];
+                const rowsExCiclo = comparativoEx.map(e => {
+                    const sinal = e.deltaE1Pct >= 0 ? '+' : '';
+                    return [
+                        `${e.nome} (${e.prot})`,
+                        String(e.sessoes),
+                        `${e.iniStr} -> ${e.fimStr}`,
+                        `${formatarNumeroBR(e.e1Ini, 1)} -> ${formatarNumeroBR(e.e1Fim, 1)}`,
+                        e.sessoes > 1 ? `${sinal}${formatarNumeroBR(e.deltaE1Pct, 1)}%` : '--',
+                        e.bateuMeta ? 'OK (>=20)' : 'Em curso'
+                    ];
+                });
+                desenharTabela(colsExCiclo, rowsExCiclo, 7.1);
+
+                // Rodapé com numeração
+                const totalPaginas = pdf.internal.getNumberOfPages();
+                for (let p = 1; p <= totalPaginas; p++) {
+                    pdf.setPage(p);
+                    pdf.setFont('helvetica', 'normal');
+                    pdf.setFontSize(7.2);
+                    pdf.setTextColor(156, 163, 175);
+                    pdf.text(
+                        limparTextoPDF(`Perfil: ${usuarioEmail || 'Ativo'} | Auditoria de Ciclo (${cicloSemanasSelecionadas} sem.) | Pagina ${p}/${totalPaginas}`),
+                        marginX,
+                        pageH - 6
+                    );
+                }
+
+                const nomeArquivo = `Auditoria_Ciclo_${cicloSemanasSelecionadas}sem_${(pRotina || 'TODAS').replace(/\s+/g, '_')}_${obterHojeIsoLocal()}.pdf`;
+                pdf.save(nomeArquivo);
+                showToast('Auditoria de Ciclo gerada com sucesso!');
+                fecharModalExportCiclo();
+            } catch (err) {
+                console.error('Erro ao gerar Auditoria de Ciclo:', err);
+                showToast('Erro ao gerar Auditoria de Ciclo. Veja o console.');
+            } finally {
+                btnConfirmGenerateCiclo.disabled = false;
+                btnConfirmGenerateCiclo.textContent = 'Gerar Auditoria';
+            }
+        }
+
+        if (btnConfirmGenerateCiclo) {
+            btnConfirmGenerateCiclo.addEventListener('click', gerarRelatorioAuditoriaCicloPDF);
         }
         btnClosePdfModal.addEventListener('click', fecharModalExportPdf);
         btnCancelPdf.addEventListener('click', fecharModalExportPdf);
