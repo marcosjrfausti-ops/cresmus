@@ -2837,7 +2837,35 @@
          border-color: #ef4444;
          color: #fca5a5;
      }
-
+        .exec-day-flags-row {
+         display: flex;
+         flex-wrap: wrap;
+         justify-content: center;
+         gap: 8px;
+         margin-top: 6px;
+     }
+     .btn-feriado-dia {
+         background: transparent;
+         border: 1px dashed rgba(245, 158, 11, 0.55);
+         color: var(--text-secondary);
+         padding: 7px 14px;
+         border-radius: 999px;
+         font-size: 0.76rem;
+         font-weight: 700;
+         cursor: pointer;
+         transition: all 0.18s ease;
+     }
+     .btn-feriado-dia.ativo {
+         background: rgba(245, 158, 11, 0.16);
+         border-style: solid;
+         border-color: #f59e0b;
+         color: #fcd34d;
+     }
+     .home-day-status.status-holiday,
+     #home-month-summary .count-holiday {
+         color: #f59e0b;
+         font-weight: 800;
+     }
         .home-section-divider {
             width: 72%;
             margin: 4px auto;
@@ -4643,9 +4671,13 @@
             <div class="date-wrapper">
                 <label for="exec-date">Data de Execução:</label>
                 <input type="date" id="exec-date" class="date-input">
+                <div class="exec-day-flags-row">
                 <button type="button" id="btn-toggle-preservacao" class="btn-preservacao-dia">
-                 <span style="color:#ef4444; font-weight:900;">+</span> Marcar data como Preservação
-             </button>
+                    <span style="color:#ef4444; font-weight:900;">+</span> Marcar data como Preservação
+                </button>
+                <button type="button" id="btn-toggle-feriado" class="btn-feriado-dia">
+                    <span style="color:#f59e0b; font-weight:900;">F</span> Marcar data como Feriado
+                </button>
             </div>
             <select id="exec-session-select" class="session-select"></select>
 
@@ -7150,7 +7182,8 @@
             // Busca treinos executados, registros de sono e dias de preservação
          const treinosPorDia = new Map();
          const sonoPorDia = new Map();
-         const preservacaoDiasSet = new Set();
+        const preservacaoDiasSet = new Set();
+         const feriadoDiasSet = new Set();
 
          try {
              const qTreinos = query(collection(db, "treinos_executados"), where("usuario", "==", usuarioAtivo));
@@ -7221,6 +7254,9 @@
                      if (reg?.preservacao && reg?.data) {
                          preservacaoDiasSet.add(reg.data);
                      }
+                     if (reg?.feriado && reg?.data) {
+                         feriadoDiasSet.add(reg.data);
+                     }
                  });
              }
             } catch (err) {
@@ -7234,8 +7270,9 @@
             janela.forEach(d => {
              const treinou = atingiuMetaTreinoHome(treinosPorDia.get(d.iso));
              const isPreservacao = preservacaoDiasSet.has(d.iso);
+             const isFeriado = feriadoDiasSet.has(d.iso);
              const isDiaOff = temRotinaFixa && !diasProgramadosSet.has(d.dowChave);
-             const mostrarOff = isDiaOff && !treinou && !isPreservacao;
+             const mostrarOff = isDiaOff && !treinou && !isPreservacao && !isFeriado;
 
              let moodClass = '';
              if (d.offset <= 0 && !mostrarOff) {
@@ -7247,6 +7284,8 @@
                  statusHtml = '<span class="home-day-status status-done" title="Treino concluído">✓</span>';
              } else if (isPreservacao) {
                  statusHtml = '<span class="home-day-status status-health" title="Preservação / Saúde">+</span>';
+             } else if (isFeriado) {
+                 statusHtml = '<span class="home-day-status status-holiday" title="Feriado">F</span>';
              } else if (isDiaOff) {
                  statusHtml = '<span class="home-day-status status-off" title="Dia Off">—</span>';
              } else if (d.offset < 0) {
@@ -7289,6 +7328,7 @@
                 let totalCheck = 0;
                 let totalMissed = 0;
                 let totalPreservacao = 0;
+                let totalFeriado = 0;
 
                 for (let dia = 1; dia <= totalDiasMes; dia++) {
                     const dtMes = new Date(anoAtual, mesAtual, dia);
@@ -7296,12 +7336,15 @@
                     const dowChaveMes = normalizarTexto(HOME_DIAS_SEMANA_CHAVE[dtMes.getDay()]);
                     const treinouDia = atingiuMetaTreinoHome(treinosPorDia.get(isoMes));
                     const isPresDia = preservacaoDiasSet.has(isoMes);
+                    const isFerDia = feriadoDiasSet.has(isoMes);
                     const isOffDia = temRotinaFixa && !diasProgramadosSet.has(dowChaveMes);
 
                     if (treinouDia) {
                         totalCheck++;
                     } else if (isPresDia) {
                         totalPreservacao++;
+                    } else if (isFerDia) {
+                        totalFeriado++;
                     } else if (isoMes < hojeIso && temRotinaFixa && !isOffDia) {
                         totalMissed++;
                     }
@@ -7312,6 +7355,7 @@
                     <span>-</span>
                     <span class="count-missed">✗: ${totalMissed}</span>
                     ${totalPreservacao > 0 ? `<span>-</span><span class="count-health">+: ${totalPreservacao}</span>` : ''}
+                    ${totalFeriado > 0 ? `<span>-</span><span class="count-holiday">F: ${totalFeriado}</span>` : ''}
                 `;
             }
                 if (typeof atualizarSemaforoHeatmapHome === 'function') {
@@ -19831,32 +19875,46 @@
                 btnConfirmClearDay.textContent = 'Limpar Dia';
             }
         });
-        // =========================================================================
-        // DIA DE PRESERVAÇÃO / SAÚDE (+) NA TELA 4
+        // DIA DE PRESERVAÇÃO / SAÚDE (+) E FERIADO (F) NA TELA 4
         // =========================================================================
         const btnTogglePreservacao = document.getElementById('btn-toggle-preservacao');
+        const btnToggleFeriado = document.getElementById('btn-toggle-feriado');
         let preservacaoDataAtual = false;
+        let feriadoDataAtual = false;
 
         function atualizarVisualBotaoPreservacao(ativo) {
             preservacaoDataAtual = Boolean(ativo);
             if (!btnTogglePreservacao) return;
             btnTogglePreservacao.classList.toggle('ativo', preservacaoDataAtual);
             btnTogglePreservacao.innerHTML = preservacaoDataAtual
-                ? '<span style="color:#ef4444; font-weight:900;">+</span> Dia em Preservação (toque para desfazer)'
+                ? '<span style="color:#ef4444; font-weight:900;">+</span> Dia em Preservação (desfazer)'
                 : '<span style="color:#ef4444; font-weight:900;">+</span> Marcar data como Preservação';
         }
 
-        async function carregarStatusPreservacaoTela4(dataIso) {
+        function atualizarVisualBotaoFeriado(ativo) {
+            feriadoDataAtual = Boolean(ativo);
+            if (!btnToggleFeriado) return;
+            btnToggleFeriado.classList.toggle('ativo', feriadoDataAtual);
+            btnToggleFeriado.innerHTML = feriadoDataAtual
+                ? '<span style="color:#f59e0b; font-weight:900;">F</span> Dia marcado como Feriado (desfazer)'
+                : '<span style="color:#f59e0b; font-weight:900;">F</span> Marcar data como Feriado';
+        }
+
+        async function carregarStatusDiaTela4(dataIso) {
             if (!usuarioAtivo || !dataIso) {
                 atualizarVisualBotaoPreservacao(false);
+                atualizarVisualBotaoFeriado(false);
                 return;
             }
             try {
                 const docId = `${usuarioAtivo}_${dataIso}`;
                 const snap = await getDoc(doc(db, 'checkins_diarios', docId));
-                atualizarVisualBotaoPreservacao(snap.exists() && Boolean(snap.data()?.preservacao));
+                const dados = snap.exists() ? snap.data() : {};
+                atualizarVisualBotaoPreservacao(Boolean(dados?.preservacao));
+                atualizarVisualBotaoFeriado(Boolean(dados?.feriado));
             } catch (_) {
                 atualizarVisualBotaoPreservacao(false);
+                atualizarVisualBotaoFeriado(false);
             }
         }
 
@@ -19865,6 +19923,7 @@
             if (!usuarioAtivo || !dataIso) return;
 
             const novoEstado = !preservacaoDataAtual;
+            const novoFeriado = novoEstado ? false : feriadoDataAtual;
             const docId = `${usuarioAtivo}_${dataIso}`;
             btnTogglePreservacao.disabled = true;
 
@@ -19874,10 +19933,12 @@
                         usuario: usuarioAtivo,
                         data: dataIso,
                         preservacao: novoEstado,
+                        feriado: novoFeriado,
                         atualizadoEm: new Date().toISOString()
                     }, { merge: true })
                 );
                 atualizarVisualBotaoPreservacao(novoEstado);
+                atualizarVisualBotaoFeriado(novoFeriado);
                 showToast(novoEstado ? 'Data marcada como Preservação (+)' : 'Preservação removida desta data.');
             } catch (err) {
                 console.error('Erro ao salvar preservação:', err);
@@ -19887,14 +19948,44 @@
             }
         });
 
+        btnToggleFeriado?.addEventListener('click', async () => {
+            const dataIso = dateInput?.value || '';
+            if (!usuarioAtivo || !dataIso) return;
+
+            const novoEstado = !feriadoDataAtual;
+            const novaPreservacao = novoEstado ? false : preservacaoDataAtual;
+            const docId = `${usuarioAtivo}_${dataIso}`;
+            btnToggleFeriado.disabled = true;
+
+            try {
+                await salvarComSuporteOffline(
+                    setDoc(doc(db, 'checkins_diarios', docId), {
+                        usuario: usuarioAtivo,
+                        data: dataIso,
+                        feriado: novoEstado,
+                        preservacao: novaPreservacao,
+                        atualizadoEm: new Date().toISOString()
+                    }, { merge: true })
+                );
+                atualizarVisualBotaoFeriado(novoEstado);
+                atualizarVisualBotaoPreservacao(novaPreservacao);
+                showToast(novoEstado ? 'Data marcada como Feriado (F)' : 'Feriado removido desta data.');
+            } catch (err) {
+                console.error('Erro ao salvar feriado:', err);
+                showToast('Erro ao salvar feriado.');
+            } finally {
+                btnToggleFeriado.disabled = false;
+            }
+        });
+
         dateInput?.addEventListener('change', (e) => {
-            if (e.target.value) carregarStatusPreservacaoTela4(e.target.value);
+            if (e.target.value) carregarStatusDiaTela4(e.target.value);
         });
 
         if (screens.s4) {
             new MutationObserver(() => {
                 if (screens.s4.classList.contains('active') && dateInput?.value) {
-                    carregarStatusPreservacaoTela4(dateInput.value);
+                    carregarStatusDiaTela4(dateInput.value);
                 }
             }).observe(screens.s4, { attributes: true, attributeFilter: ['class'] });
         }
