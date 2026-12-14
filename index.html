@@ -883,6 +883,62 @@
         .nav-back { color: var(--text-secondary); cursor: pointer; margin-bottom: 24px; display: inline-block; font-size: 0.9rem; }
         .nav-back:hover { color: var(--accent-color); }
         .empty-msg { color: var(--text-secondary); text-align: center; margin-top: 16px; font-size: 0.95rem; }
+
+        /* =========================================================
+   CSS: TELA INTERMEDIÁRIA — CENTRAL DE RELATÓRIOS PDF
+   ========================================================= */
+.pdf-hub-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    width: 100%;
+    margin-top: 8px;
+}
+.pdf-hub-card {
+    background: var(--surface-color);
+    border: 1px solid var(--border-color);
+    border-left: 4px solid var(--accent-color);
+    border-radius: var(--border-radius);
+    padding: 16px;
+    text-align: left;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    transition: transform 0.15s ease, border-color 0.2s ease, background 0.2s ease;
+}
+.pdf-hub-card:hover {
+    background: var(--surface-highlight);
+    border-color: var(--accent-color);
+    transform: translateY(-1px);
+}
+.pdf-hub-card-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+}
+.pdf-hub-card-title {
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--text-primary);
+}
+.pdf-hub-card-tag {
+    font-size: 0.7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: rgba(3, 218, 198, 0.14);
+    color: var(--secondary-accent);
+    white-space: nowrap;
+}
+.pdf-hub-card-desc {
+    font-size: 0.84rem;
+    color: var(--text-secondary);
+    line-height: 1.4;
+}
 /* =========================================================
    CSS: NAVEGAÇÃO MOBILE — BARRA FIXA NO RODAPÉ
    ========================================================= */
@@ -5085,6 +5141,28 @@
         <p class="screen-subtitle">Selecione o treino para editar seus exercícios e séries:</p>
         <div id="edit-sessions-list" style="width: 100%; display: flex; flex-direction: column; align-items: center;"></div>
     </div>
+
+<!-- =========================================================
+     HTML: TELA INTERMEDIÁRIA — CENTRAL DE RELATÓRIOS PDF
+     ========================================================= -->
+    <div id="screen-pdf-hub" class="screen">
+        <div class="nav-back" id="back-from-pdf-hub">← Voltar ao Dashboard</div>
+        <h2 class="screen-title">Central de Relatórios PDF</h2>
+        <p class="screen-subtitle">Escolha o relatório textual/numérico para exportar e analisar:</p>
+    
+        <div class="pdf-hub-list">
+            <button type="button" id="btn-hub-dossie" class="pdf-hub-card">
+                <div class="pdf-hub-card-top">
+                    <span class="pdf-hub-card-title">1. Dossiê Tático de Sessão</span>
+                    <span class="pdf-hub-card-tag">Texto & Tabelas</span>
+                </div>
+                <span class="pdf-hub-card-desc">
+                    Sono e regulador de volume, séries fracionadas (8–14/sem), simetria Sup/Inf, prontidão (MM3), raio-x por exercício (e1RM, VC/série, Drop-off) e log das últimas execuções.
+                </span>
+            </button>
+        </div>
+    </div>
+    
 <!-- =========================================================
      HTML: TELA CHECK-IN DIÁRIO DETALHADO (DOR MUSCULAR E ARTICULAR)
      ========================================================= -->
@@ -5450,7 +5528,7 @@
             s5: document.getElementById('screen-5'),
             s6: document.getElementById('screen-6'),
             s7: document.getElementById('screen-7'),
-            sCheckin: document.getElementById('screen-checkin')
+            sCheckin: document.getElementById('screen-checkin'), sPdfHub: document.getElementById('screen-pdf-hub')
         };
 
         const mobileBottomNav = document.getElementById('mobile-bottom-nav');
@@ -5464,7 +5542,7 @@
 
             let abaAtiva = 'home';
             if (activeScreen === screens.s3 || activeScreen === screens.s4) abaAtiva = 'cronograma';
-            else if (activeScreen === screens.s5) abaAtiva = 'dashboard';
+            else if (activeScreen === screens.s5 || activeScreen === screens.sPdfHub) abaAtiva = 'dashboard';
 
             mobileNavButtons.forEach(btn => {
                 btn.classList.toggle('active', btn.dataset.nav === abaAtiva);
@@ -5584,6 +5662,11 @@
             if (screens.s4.classList.contains('active')) {
                 switchScreen(screens.s3);
                 return true;
+            }
+            
+            if (screens.sPdfHub && screens.sPdfHub.classList.contains('active')) {
+            switchScreen(screens.s5);
+            return true;
             }
             if (screens.s3.classList.contains('active') || screens.s5.classList.contains('active') || screens.sCheckin.classList.contains('active')) {
                 switchScreen(screens.s1);
@@ -14709,7 +14792,24 @@
             modalExportPdf.classList.remove('open');
         }
 
-        btnOpenPdfModal.addEventListener('click', abrirModalExportPdf);
+        const backFromPdfHub = document.getElementById('back-from-pdf-hub');
+        const btnHubDossie = document.getElementById('btn-hub-dossie');
+
+        btnOpenPdfModal.addEventListener('click', () => {
+            if (!rawTreinosExecutados || rawTreinosExecutados.length === 0) {
+                showToast('Nenhum dado carregado no Dashboard para exportar.');
+                return;
+            }
+            switchScreen(screens.sPdfHub);
+        });
+
+        if (backFromPdfHub) {
+            backFromPdfHub.addEventListener('click', () => switchScreen(screens.s5));
+        }
+
+        if (btnHubDossie) {
+            btnHubDossie.addEventListener('click', abrirModalExportPdf);
+        }
         btnClosePdfModal.addEventListener('click', fecharModalExportPdf);
         btnCancelPdf.addEventListener('click', fecharModalExportPdf);
         modalExportPdf.addEventListener('click', (e) => {
