@@ -4786,7 +4786,7 @@
                 <!-- Input compacto de Peso Corporal -->
                 <div class="bi-filter-item bi-simetria-peso-item">
                     <label for="bi-simetria-peso">Peso Atual (kg):</label>
-                    <input type="number" id="bi-simetria-peso" step="0.1" min="0" value="55">
+                    <input type="number" id="bi-simetria-peso" step="0.1" min="0" value="57">
                 </div>
 
                 <!-- Toggle discreto de Correção de Peso Corporal -->
@@ -14741,156 +14741,7 @@
             atualizarResumoModalPdf();
         });
 
-        /* --- Helpers de Cálculo Dedicados ao PDF (sem alterar os filtros da tela) --- */
-
-        // Plugin de fundo branco para gráficos exportados no PDF
-        const pdfChartWhiteBgPlugin = {
-            id: 'pdfChartWhiteBg',
-            beforeDraw(chart) {
-                const { ctx, width, height } = chart;
-                ctx.save();
-                ctx.fillStyle = '#ffffff';
-                ctx.fillRect(0, 0, width, height);
-                ctx.restore();
-            }
-        };
-
-        // Plugin de linhas 0% e -5% adaptado para fundo claro no PDF
-        const pdfProntidaoRefLinesPlugin = {
-            id: 'pdfProntidaoRefLines',
-            beforeDatasetsDraw(chart) {
-                const { ctx, chartArea, scales } = chart;
-                if (!chartArea || !scales?.y) return;
-
-                const yZero = scales.y.getPixelForValue(0);
-                const yLim = scales.y.getPixelForValue(-5);
-
-                ctx.save();
-                if (yZero >= chartArea.top && yZero <= chartArea.bottom) {
-                    ctx.beginPath();
-                    ctx.setLineDash([]);
-                    ctx.strokeStyle = 'rgba(55, 65, 81, 0.45)';
-                    ctx.lineWidth = 1;
-                    ctx.moveTo(chartArea.left, yZero);
-                    ctx.lineTo(chartArea.right, yZero);
-                    ctx.stroke();
-                }
-                if (yLim >= chartArea.top && yLim <= chartArea.bottom) {
-                    ctx.beginPath();
-                    ctx.setLineDash([4, 4]);
-                    ctx.strokeStyle = 'rgba(217, 119, 6, 0.75)';
-                    ctx.lineWidth = 1.2;
-                    ctx.moveTo(chartArea.left, yLim);
-                    ctx.lineTo(chartArea.right, yLim);
-                    ctx.stroke();
-
-                    ctx.setLineDash([]);
-                    ctx.font = '700 10px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
-                    ctx.fillStyle = '#b45309';
-                    ctx.textAlign = 'left';
-                    ctx.textBaseline = 'bottom';
-                    ctx.fillText('-5%', chartArea.left + 4, yLim - 3);
-                }
-                ctx.restore();
-            }
-        };
-
-        // Plugin da faixa 8-14 adaptado para fundo claro no PDF (Gráfico 4)
-        const pdfFracMetaBandPlugin = {
-            id: 'pdfFracMetaBand',
-            beforeDatasetsDraw(chart) {
-                const { ctx, chartArea, scales } = chart;
-                if (!chartArea || !scales?.x) return;
-
-                const x8 = scales.x.getPixelForValue(8);
-                const x14 = scales.x.getPixelForValue(14);
-
-                ctx.save();
-                ctx.fillStyle = 'rgba(13, 148, 136, 0.10)';
-                ctx.fillRect(x8, chartArea.top, x14 - x8, chartArea.bottom - chartArea.top);
-
-                ctx.strokeStyle = 'rgba(13, 148, 136, 0.55)';
-                ctx.lineWidth = 1;
-                ctx.setLineDash([4, 4]);
-                [x8, x14].forEach(xPos => {
-                    ctx.beginPath();
-                    ctx.moveTo(xPos, chartArea.top);
-                    ctx.lineTo(xPos, chartArea.bottom);
-                    ctx.stroke();
-                });
-
-                ctx.setLineDash([]);
-                ctx.font = '700 10px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
-                ctx.fillStyle = '#0f766e';
-                ctx.textAlign = 'center';
-                ctx.textBaseline = 'bottom';
-                ctx.fillText('8', x8, chartArea.top - 4);
-                ctx.fillText('14', x14, chartArea.top - 4);
-                ctx.restore();
-            }
-        };
-
-        // Plugin de rótulo total na ponta das barras do Gráfico 4 no PDF
-        const pdfFracTotalsPlugin = {
-            id: 'pdfFracTotals',
-            afterDatasetsDraw(chart) {
-                const { ctx, scales } = chart;
-                const linhas = chart.data?.datasets?.[0]?._linhasPdfFrac || [];
-                if (!scales?.x || !scales?.y || linhas.length === 0) return;
-
-                ctx.save();
-                ctx.font = '700 11px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
-                ctx.textAlign = 'left';
-                ctx.textBaseline = 'middle';
-
-                linhas.forEach((linha, idx) => {
-                    let xEnd = scales.x.getPixelForValue(0);
-                    let yPos = scales.y.getPixelForValue(idx);
-                    chart.data.datasets.forEach((_, dsIdx) => {
-                        const barEl = chart.getDatasetMeta(dsIdx)?.data?.[idx];
-                        if (barEl && !Number.isNaN(barEl.x) && !Number.isNaN(barEl.y)) {
-                            xEnd = Math.max(xEnd, barEl.x);
-                            yPos = barEl.y;
-                        }
-                    });
-                    const corPdf = linha.total < 8 ? '#6b7280' : (linha.total <= 14 ? '#0f766e' : '#d97706');
-                    ctx.fillStyle = corPdf;
-                    ctx.fillText(`${formatarNumeroBR(linha.total, 1)}/sem`, xEnd + 8, yPos + 0.5);
-                });
-                ctx.restore();
-            }
-        };
-
-        // Renderiza qualquer configuração Chart.js em PNG de alta nitidez (offscreen)
-        function renderizarChartOffscreenBase64(widthPx, heightPx, chartConfig) {
-            const container = document.createElement('div');
-            container.style.cssText = `position:fixed;left:-99999px;top:0;width:${widthPx}px;height:${heightPx}px;visibility:hidden;pointer-events:none;`;
-            const canvas = document.createElement('canvas');
-            canvas.width = widthPx;
-            canvas.height = heightPx;
-            container.appendChild(canvas);
-            document.body.appendChild(container);
-
-            let instance = null;
-            try {
-                const plugins = [pdfChartWhiteBgPlugin, ...(chartConfig.plugins || [])];
-                instance = new Chart(canvas.getContext('2d'), {
-                    ...chartConfig,
-                    plugins,
-                    options: {
-                        ...chartConfig.options,
-                        responsive: false,
-                        maintainAspectRatio: false,
-                        animation: false,
-                        devicePixelRatio: 2
-                    }
-                });
-                return instance.toBase64Image('image/png', 1.0);
-            } finally {
-                if (instance) instance.destroy();
-                container.remove();
-            }
-        }
+        /* --- Helpers de Cálculo Dedicados ao PDF (100% Textual/Numérico para Análise IA) --- */
 
         // 1) Monta série de Prontidão (Gráfico 7) mantendo histórico completo da rotina para MM3 e streak
         function montarSerieProntidaoPdf(eventosComDelta, exNormSetOuUnico, pStart, pEnd, modoIndividual) {
@@ -14915,11 +14766,9 @@
 
                 let melhorEx = lista[0];
                 let piorEx = lista[0];
-                let qtdBaseFormacao = 0;
                 lista.forEach(i => {
                     if (i.deltaPct > melhorEx.deltaPct) melhorEx = i;
                     if (i.deltaPct < piorEx.deltaPct) piorEx = i;
-                    if (i.baseEmFormacao) qtdBaseFormacao += 1;
                 });
 
                 return {
@@ -14928,78 +14777,16 @@
                     deltaPct: Number(deltaMedio.toFixed(1)),
                     quedasConsecutivas,
                     estilo: obterEstiloProntidao(deltaMedio, quedasConsecutivas),
-                    detalheUnico: lista[0],
                     qtdExercicios: lista.length,
                     melhorEx,
-                    piorEx,
-                    qtdBaseFormacao
+                    piorEx
                 };
             });
 
-            const visiveis = serieCompleta.filter(p => {
+            return serieCompleta.filter(p => {
                 if (pStart && p.dataIso < pStart) return false;
                 if (pEnd && p.dataIso > pEnd) return false;
                 return true;
-            });
-
-            const anos = new Set(visiveis.map(p => p.dataIso.slice(0, 4)));
-            visiveis.forEach(p => {
-                p.labelX = formatarDataCurta(p.dataIso, anos.size > 1);
-            });
-            return visiveis;
-        }
-
-        function gerarImagemGrafico7Pdf(pontos, widthPx = 760, heightPx = 220) {
-            const labels = pontos.map(p => p.labelX);
-            const valores = pontos.map(p => p.deltaPct);
-            const cores = pontos.map(p => p.estilo.cor);
-
-            const maxVal = Math.max(...valores, 2);
-            const minVal = Math.min(...valores, -6);
-            const amp = Math.max(maxVal - minVal, 10);
-
-            return renderizarChartOffscreenBase64(widthPx, heightPx, {
-                type: 'bar',
-                data: {
-                    labels,
-                    datasets: [{
-                        label: 'Prontidão (Δ%)',
-                        data: valores,
-                        backgroundColor: cores,
-                        borderRadius: (ctx) => (ctx.raw >= 0
-                            ? { topLeft: 4, topRight: 4, bottomLeft: 0, bottomRight: 0 }
-                            : { topLeft: 0, topRight: 0, bottomLeft: 4, bottomRight: 4 }),
-                        borderSkipped: false,
-                        maxBarThickness: 34,
-                        datalabels: {
-                            display: true,
-                            anchor: (ctx) => (ctx.dataset.data[ctx.dataIndex] >= 0 ? 'end' : 'start'),
-                            align: (ctx) => (ctx.dataset.data[ctx.dataIndex] >= 0 ? 'top' : 'bottom'),
-                            offset: 3,
-                            clamp: true,
-                            color: '#111827',
-                            font: { size: 10, weight: '700' },
-                            formatter: (val) => formatarDeltaPctProntidao(val)
-                        }
-                    }]
-                },
-                plugins: [ChartDataLabels, pdfProntidaoRefLinesPlugin],
-                options: {
-                    layout: { padding: { top: 20, right: 12, left: 12, bottom: 10 } },
-                    plugins: { legend: { display: false } },
-                    scales: {
-                        x: {
-                            grid: { display: false },
-                            border: { color: '#d1d5db' },
-                            ticks: { color: '#374151', font: { size: 10, weight: '600' } }
-                        },
-                        y: {
-                            display: false,
-                            min: minVal - amp * 0.25,
-                            max: maxVal + amp * 0.25
-                        }
-                    }
-                }
             });
         }
 
@@ -15035,7 +14822,7 @@
 
             let somaDropOff = 0;
             let qtdSessoes = 0;
-            let ultima = null;
+            let dropRecente = null;
 
             porSessao.forEach(sess => {
                 if (sess.seriesValidas.length < 2) return;
@@ -15048,38 +14835,18 @@
                 const dropSessao = (1 - (vcUlt / vc1)) * 100;
                 somaDropOff += dropSessao;
                 qtdSessoes += 1;
-
-                const ehMaisRecente = !ultima ||
-                    sess.dataExecucao > ultima.dataExecucao ||
-                    (sess.dataExecucao === ultima.dataExecucao && sess.atualizadoEm >= ultima.atualizadoEm);
-
-                if (ehMaisRecente) {
-                    ultima = {
-                        dataExecucao: sess.dataExecucao,
-                        atualizadoEm: sess.atualizadoEm,
-                        dropOffRecente: dropSessao,
-                        pctRecente: Math.round(dropSessao),
-                        primeira: { kg: Number(primeira.kg), reps: Number(primeira.reps) },
-                        ultima: { kg: Number(ultSerie.kg), reps: Number(ultSerie.reps) }
-                    };
-                }
+                dropRecente = Math.round(dropSessao);
             });
 
             if (qtdSessoes === 0) return null;
 
-            const dropOffMedio = somaDropOff / qtdSessoes;
-            const pctMedio = Math.round(dropOffMedio);
-            return {
-                dropOffMedio,
-                pctMedio,
-                faixa: obterFaixaDropOff(pctMedio),
-                qtdSessoes,
-                ultima
-            };
+            const pctMedio = Math.round(somaDropOff / qtdSessoes);
+            const status = pctMedio < 10 ? 'Conservador' : (pctMedio <= 35 ? 'Produtivo' : 'Alerta');
+            return { pctMedio, dropRecente, status, qtdSessoes };
         }
 
-        // 3) Monta e1RM (Gráfico 1 — 1ª Série Válida + MM3) no período e rotina do PDF
-        function montarSerieE1RMPdf(exNorm, registrosRotinaPeriodo) {
+        // 3) Monta e1RM (1ª Série Válida + MM3) e VC/Série por sessão no período
+        function montarMetricasExercicioPdf(exNorm, registrosRotinaPeriodo) {
             const porData = new Map();
             registrosRotinaPeriodo.forEach(docItem => {
                 if (normalizarTexto(docItem.exercicio) !== exNorm) return;
@@ -15090,90 +14857,48 @@
             });
 
             const datas = Array.from(porData.keys()).sort((a, b) => a.localeCompare(b));
-            const anos = new Set(datas.map(d => d.slice(0, 4)));
+            let minReps = Infinity;
+            let maxReps = 0;
 
             const pontos = datas.map(dataIso => {
                 const validas = porData.get(dataIso);
                 const escolhida = validas.find(s => /^1[ªa]/.test(normalizarTexto(s.serie))) || validas[0];
-                const kg = Number(escolhida.kg);
-                const reps = Number(escolhida.reps);
+                const kg1 = Number(escolhida.kg);
+                const reps1 = Number(escolhida.reps);
+
+                let somaVC = 0;
+                let somaReps = 0;
+                validas.forEach(s => {
+                    const k = Number(s.kg);
+                    const r = Number(s.reps);
+                    somaVC += k * r;
+                    somaReps += r;
+                    if (r < minReps) minReps = r;
+                    if (r > maxReps) maxReps = r;
+                });
+
                 return {
                     dataIso,
-                    labelX: formatarDataCurta(dataIso, anos.size > 1),
-                    dataCurtaAno: formatarDataCurta(dataIso, true),
-                    e1rm: Number(calcularEpley(kg, reps).toFixed(1)),
-                    kg,
-                    reps
+                    dataCurta: formatarDataCurta(dataIso, true),
+                    e1rm: Number(calcularEpley(kg1, reps1).toFixed(1)),
+                    vcSerie: Number((somaVC / validas.length).toFixed(1)),
+                    cargaMediaRep: somaReps > 0 ? Number((somaVC / somaReps).toFixed(1)) : 0,
+                    qtdSeries: validas.length,
+                    seriesTexto: validas.map(s => `${formatarValorCompacto(Number(s.kg))}x${s.reps}`).join(' | ')
                 };
             });
 
-            const mm3 = calcularMediaMovel3(pontos);
-            return { pontos, mm3 };
+            const mm3Arr = calcularMediaMovel3(pontos);
+            const mm3Atual = mm3Arr.length > 0 ? mm3Arr[mm3Arr.length - 1] : null;
+
+            return {
+                pontos,
+                mm3Atual,
+                faixaReps: minReps <= maxReps ? `${minReps}-${maxReps}` : '--'
+            };
         }
 
-        function gerarImagemGrafico1Pdf(pontos, mm3, widthPx = 760, heightPx = 210) {
-            return renderizarChartOffscreenBase64(widthPx, heightPx, {
-                type: 'line',
-                data: {
-                    labels: pontos.map(p => p.labelX),
-                    datasets: [
-                        {
-                            label: 'Força Estimada (kg)',
-                            data: pontos.map(p => p.e1rm),
-                            borderColor: '#7c3aed',
-                            backgroundColor: 'rgba(124, 58, 237, 0.12)',
-                            borderWidth: 2.4,
-                            tension: 0.12,
-                            fill: true,
-                            pointRadius: 4.5,
-                            pointBackgroundColor: '#7c3aed',
-                            pointBorderColor: '#ffffff',
-                            pointBorderWidth: 1.5,
-                            datalabels: {
-                                display: true,
-                                align: 'top',
-                                offset: 5,
-                                color: '#111827',
-                                font: { size: 10, weight: '700' },
-                                formatter: (val) => formatarNumeroBR(val, 1)
-                            }
-                        },
-                        {
-                            label: 'Tendência',
-                            data: mm3,
-                            borderColor: '#0d9488',
-                            borderWidth: 2,
-                            borderDash: [6, 4],
-                            tension: 0.25,
-                            fill: false,
-                            pointRadius: 0,
-                            spanGaps: false,
-                            datalabels: { display: false }
-                        }
-                    ]
-                },
-                plugins: [ChartDataLabels],
-                options: {
-                    layout: { padding: { top: 22, right: 16, left: 16, bottom: 4 } },
-                    plugins: {
-                        legend: {
-                            display: true,
-                            position: 'bottom',
-                            labels: { color: '#374151', usePointStyle: true, boxWidth: 8, font: { size: 10 } }
-                        }
-                    },
-                    scales: {
-                        x: {
-                            grid: { color: 'rgba(0,0,0,0.06)' },
-                            ticks: { color: '#374151', font: { size: 10, weight: '600' } }
-                        },
-                        y: { display: false, grace: '18%' }
-                    }
-                }
-            });
-        }
-
-        // 4) Calcula Séries Válidas Fracionadas (Gráfico 4) sobre a rotina no período selecionado
+        // 4) Calcula Séries Válidas Fracionadas (Meta 8-14/sem) + Máximo de séries em 1 sessão (Anti-Volume Lixo)
         function calcularMapaSeriesFracionadasPdf(registrosRotinaPeriodo, pStart, pEnd) {
             const hojeMs = parseIsoParaUtcMs(obterHojeIsoLocal());
             const datas = registrosRotinaPeriodo
@@ -15198,12 +14923,21 @@
             const semanas = Math.max(1, dias / 7);
 
             const mapa = new Map();
-            function somar(macro, tipo, qtd) {
+            const porSessaoMacro = new Map(); // chave: data||rot||treino||macro -> series fracionadas na sessão
+
+            function somar(macro, tipo, qtd, chaveSessao) {
                 if (!macro || qtd <= 0) return;
                 if (!mapa.has(macro)) {
-                    mapa.set(macro, { musculo: macro, diretas: 0, secundarias: 0, terciarias: 0 });
+                    mapa.set(macro, { musculo: macro, diretas: 0, secundarias: 0, terciarias: 0, maxSessao: 0 });
                 }
                 mapa.get(macro)[tipo] += qtd;
+
+                const chaveSM = `${chaveSessao}||${macro}`;
+                const acum = (porSessaoMacro.get(chaveSM) || 0) + qtd;
+                porSessaoMacro.set(chaveSM, acum);
+                if (acum > mapa.get(macro).maxSessao) {
+                    mapa.get(macro).maxSessao = acum;
+                }
             }
 
             registrosRotinaPeriodo.forEach(docItem => {
@@ -15212,7 +14946,9 @@
                 const mme = docItem.mme || criarEstruturaMmeFallback(docItem.musculo).mme;
                 if (!mme) return;
 
+                const chaveSessao = `${docItem.dataExecucao}||${(docItem.nomeRotina || '').toUpperCase()}||${(docItem.nomeTreino || '').toUpperCase()}`;
                 const usados = new Set();
+
                 function aplicar(raw, tipo, peso) {
                     extrairMusculosMmeFrac(raw).forEach(m => {
                         const macro = mapearMacrogrupoFrac(m);
@@ -15220,7 +14956,7 @@
                         const chave = normalizarParaClassificacao(macro);
                         if (usados.has(chave)) return;
                         usados.add(chave);
-                        somar(macro, tipo, qtdValidas * peso);
+                        somar(macro, tipo, qtdValidas * peso, chaveSessao);
                     });
                 }
 
@@ -15229,96 +14965,135 @@
                 aplicar(mme.terciario, 'terciarias', PESOS_SERIES_FRAC.terciario);
             });
 
-            const resultado = new Map();
+            const linhas = [];
             mapa.forEach((v, k) => {
                 const diretas = v.diretas / semanas;
                 const indiretas = (v.secundarias + v.terciarias) / semanas;
                 const total = diretas + indiretas;
-                resultado.set(k, {
+                const status = total < 8 ? 'Abaixo (<8)' : (total <= 14 ? 'Ideal (8-14)' : 'Acima (>14)');
+                linhas.push({
                     musculo: k,
                     diretas,
                     indiretas,
                     total,
-                    status: obterStatusMetaFrac(total)
+                    maxSessao: v.maxSessao,
+                    status
                 });
             });
 
-            return { mapa: resultado, semanas };
+            linhas.sort((a, b) => b.total - a.total);
+            return { linhas, semanas, dias };
         }
 
-        function obterMacrogruposDoExercicioPdf(docItem) {
-            const mme = docItem.mme || criarEstruturaMmeFallback(docItem.musculo).mme;
-            const lista = [];
-            const vistos = new Set();
+        // 5) Calcula Simetria Superiores vs. Inferiores (Carga Efetiva com fator k, Core excluído)
+        function calcularSimetriaPdf(registrosRotinaPeriodo, pesoCorporalKg) {
+            const peso = Number.isFinite(pesoCorporalKg) && pesoCorporalKg > 0 ? pesoCorporalKg : 57;
 
-            const adicionar = (raw, papel) => {
-                extrairMusculosMmeFrac(raw).forEach(m => {
-                    const macro = mapearMacrogrupoFrac(m);
-                    if (!macro) return;
-                    const chave = normalizarParaClassificacao(macro);
-                    if (vistos.has(chave)) return;
-                    vistos.add(chave);
-                    lista.push({ macro, papel });
+            function fatorK(nomeEx) {
+                const n = normalizarParaClassificacao(nomeEx);
+                if (/(bulgaro|afundo|passada)/.test(n)) return 0.70;
+                if (/(agachamento|gemeos em pe|panturrilha em pe)/.test(n)) return 0.85;
+                if (/(barra fixa|paralelas|mergulho)/.test(n)) return 0.95;
+                if (/(flexao de braco)/.test(n)) return 0.65;
+                if (/(banco romano|hiperextensao)/.test(n)) return 0.50;
+                return 0;
+            }
+
+            function regiaoProtagonista(prot) {
+                const p = normalizarParaClassificacao(prot);
+                if (/(abdomen|abdominal|lombar|core)/.test(p)) return 'CORE';
+                if (/(perna|quadriceps|posterior|isquio|gluteo|panturrilha|adutor|abdutor|coxa|soleo|gastrocnemio)/.test(p)) return 'INF';
+                return 'SUP';
+            }
+
+            let vcSup = 0;
+            let vcInf = 0;
+
+            registrosRotinaPeriodo.forEach(docItem => {
+                const prot = docItem.mme?.protagonista || docItem.musculo || '';
+                const reg = regiaoProtagonista(prot);
+                if (reg === 'CORE') return;
+
+                const k = fatorK(docItem.exercicio);
+                (docItem.series || []).forEach(s => {
+                    const nomeSerie = normalizarTexto(s?.serie || '');
+                    if (nomeSerie.includes('aquecimento') || nomeSerie.includes('reconhecimento')) return;
+                    const cargaExt = Number(s?.kg) || 0;
+                    const reps = Number(s?.reps) || 0;
+                    if (reps <= 0) return;
+                    if (cargaExt <= 0 && k <= 0) return;
+
+                    const vcEfetivo = (cargaExt + k * peso) * reps;
+                    if (reg === 'SUP') vcSup += vcEfetivo;
+                    else vcInf += vcEfetivo;
                 });
+            });
+
+            const total = vcSup + vcInf;
+            if (total <= 0) return null;
+            return {
+                peso,
+                vcSup,
+                vcInf,
+                pctSup: (vcSup / total) * 100,
+                pctInf: (vcInf / total) * 100
+            };
+        }
+
+        // 6) Resumo de Sono e Biometria (SNC) no período a partir de mapaSonoPorDataG7
+        function resumirSonoPeriodoPdf(pStart, pEnd) {
+            if (!(mapaSonoPorDataG7 instanceof Map) || mapaSonoPorDataG7.size === 0) return null;
+
+            const lista = [];
+            mapaSonoPorDataG7.forEach((reg, dataIso) => {
+                if (pStart && dataIso < pStart) return;
+                if (pEnd && dataIso > pEnd) return;
+                lista.push(reg);
+            });
+            if (lista.length === 0) return null;
+
+            const duracoes = lista.map(r => r.duracaoMin).filter(v => Number.isFinite(v) && v > 0);
+            const notas = lista.map(r => r.nota).filter(v => Number.isFinite(v));
+            const recFis = lista.map(r => r.recuperacaoFisicaPct).filter(v => Number.isFinite(v));
+            const hrvs = lista.map(r => Number(r.hrv)).filter(v => Number.isFinite(v) && v > 0);
+            const fcrs = lista.map(r => Number(r.fcRepouso)).filter(v => Number.isFinite(v) && v > 0);
+
+            const media = arr => arr.length > 0 ? arr.reduce((a, b) => a + b, 0) / arr.length : null;
+            const mediaMin = media(duracoes);
+            const mediaNota = media(notas);
+            const mediaRecFis = media(recFis);
+            const mediaHrv = media(hrvs);
+            const mediaFcr = media(fcrs);
+
+            let reguladorVolume = 'Sem dados suficientes';
+            if ((mediaMin !== null && mediaMin < 360) || (mediaRecFis !== null && mediaRecFis < 60)) {
+                reguladorVolume = 'DEFICIT DE SONO (<6h ou Rec.Fis <60%) -> Limitar a ~8-10 series/sem';
+            } else if (mediaMin !== null && mediaMin < 420) {
+                reguladorVolume = 'RECUPERACAO MODERADA (6h-7h) -> Manter volume no piso/meio (8-11 series/sem)';
+            } else if ((mediaMin !== null && mediaMin >= 420) || (mediaNota !== null && mediaNota >= 75)) {
+                reguladorVolume = 'RECUPERACAO PLENA (>=7h ou Nota >=75) -> Faixa 8-14 series/sem liberada';
+            }
+
+            const formatarMin = m => {
+                if (m === null) return '--';
+                const h = Math.floor(m / 60);
+                const min = Math.round(m % 60);
+                return `${h}h${String(min).padStart(2, '0')}m`;
             };
 
-            if (mme) {
-                adicionar(mme.protagonista, 'Protagonista');
-                adicionar(mme.secundario, 'Secundário');
-                adicionar(mme.terciario, 'Terciário');
-            }
-            return lista;
+            return {
+                qtdNoites: lista.length,
+                noitesAbaixo7h: duracoes.filter(d => d < 420).length,
+                mediaSonoStr: formatarMin(mediaMin),
+                mediaNota: mediaNota !== null ? Math.round(mediaNota) : null,
+                mediaRecFis: mediaRecFis !== null ? Math.round(mediaRecFis) : null,
+                mediaHrv: mediaHrv !== null ? Math.round(mediaHrv) : null,
+                mediaFcr: mediaFcr !== null ? Math.round(mediaFcr) : null,
+                reguladorVolume
+            };
         }
 
-        function gerarImagemGrafico4Pdf(linhasFrac, widthPx = 760) {
-            const heightPx = Math.max(92, linhasFrac.length * 32 + 34);
-            const maxVal = Math.max(...linhasFrac.map(l => l.total), 0);
-            const xMax = Math.max(15.5, maxVal * 1.18);
-
-            const img = renderizarChartOffscreenBase64(widthPx, heightPx, {
-                type: 'bar',
-                data: {
-                    labels: linhasFrac.map(l => l.musculo),
-                    datasets: [
-                        {
-                            label: 'Diretas',
-                            data: linhasFrac.map(l => Number(l.diretas.toFixed(2))),
-                            _linhasPdfFrac: linhasFrac,
-                            backgroundColor: '#7c3aed',
-                            borderRadius: 3,
-                            barThickness: 15
-                        },
-                        {
-                            label: 'Indiretas',
-                            data: linhasFrac.map(l => Number(l.indiretas.toFixed(2))),
-                            backgroundColor: 'rgba(124, 58, 237, 0.28)',
-                            borderColor: 'rgba(124, 58, 237, 0.55)',
-                            borderWidth: 1,
-                            borderRadius: 3,
-                            barThickness: 15
-                        }
-                    ]
-                },
-                plugins: [pdfFracMetaBandPlugin, pdfFracTotalsPlugin],
-                options: {
-                    indexAxis: 'y',
-                    layout: { padding: { top: 18, right: 72, left: 4, bottom: 4 } },
-                    plugins: { legend: { display: false } },
-                    scales: {
-                        x: { stacked: true, display: false, min: 0, max: xMax },
-                        y: {
-                            stacked: true,
-                            grid: { display: false },
-                            border: { display: false },
-                            ticks: { autoSkip: false, color: '#1f2937', font: { size: 11, weight: '600' } }
-                        }
-                    }
-                }
-            });
-            return { img, heightPx };
-        }
-
-        /* --- Orquestrador Principal: Montagem do PDF --- */
+        /* --- Orquestrador Principal: Montagem do PDF Leve (Somente Texto e Tabelas) --- */
         async function gerarRelatorioTaticoPDF() {
             if (!window.jspdf || !window.jspdf.jsPDF) {
                 showToast('Biblioteca jsPDF não carregada. Verifique sua conexão.');
@@ -15347,7 +15122,7 @@
             btnConfirmGeneratePdf.textContent = 'GERANDO PDF...';
 
             try {
-                // Histórico completo da rotina (sem recorte de data) para MM3 fiel no Gráfico 7
+                // Histórico completo da rotina para MM3 fiel na Prontidão
                 const historicoRotinaCompleto = rawTreinosExecutados.filter(docItem => {
                     if (!docItem.dataExecucao || !docItem.exercicio || !Array.isArray(docItem.series)) return false;
                     if (!docItem.series.some(isSerieValidaE1RM)) return false;
@@ -15356,21 +15131,25 @@
                 });
                 const eventosProntidaoTodos = calcularHistoricoDeltasPorExercicio(historicoRotinaCompleto);
 
-                // Mapa de séries fracionadas semanais da rotina no período (Gráfico 4)
-                const { mapa: mapaFracSemanal, semanas: semanasFrac } = calcularMapaSeriesFracionadasPdf(
+                const { linhas: linhasFrac, semanas: semanasFrac, dias: diasFrac } = calcularMapaSeriesFracionadasPdf(
                     registrosRotinaPeriodo,
                     pStart,
                     pEnd
                 );
 
-                // Consolida lista única de exercícios presentes nas sessões selecionadas, mantendo a execução mais recente
+                const pesoInput = Number(document.getElementById('bi-simetria-peso')?.value);
+                const pesoAtual = Number.isFinite(pesoInput) && pesoInput > 0 ? pesoInput : 57;
+                const simetria = calcularSimetriaPdf(registrosRotinaPeriodo, pesoAtual);
+                const resumoSono = resumirSonoPeriodoPdf(pStart, pEnd);
+
+                // Consolida exercícios únicos das sessões filtradas
                 const mapaExercicios = new Map();
-                const ordenadosPorDataDesc = [...registrosSessaoPeriodo].sort((a, b) => {
+                const ordenadosDesc = [...registrosSessaoPeriodo].sort((a, b) => {
                     const cmp = (b.dataExecucao || '').localeCompare(a.dataExecucao || '');
                     return cmp !== 0 ? cmp : (b.atualizadoEm || '').localeCompare(a.atualizadoEm || '');
                 });
 
-                ordenadosPorDataDesc.forEach(docItem => {
+                ordenadosDesc.forEach(docItem => {
                     const exNorm = normalizarTexto(docItem.exercicio);
                     if (!mapaExercicios.has(exNorm)) {
                         mapaExercicios.set(exNorm, {
@@ -15389,32 +15168,50 @@
                 });
                 const setExNormSessoes = new Set(listaExercicios.map(e => e.exNorm));
 
-                // Inicia documento A4
+                const datasUnicasTreino = new Set(registrosSessaoPeriodo.map(r => r.dataExecucao));
+                const totalSeriesValidas = registrosSessaoPeriodo.reduce(
+                    (acc, r) => acc + r.series.filter(isSerieValidaE1RM).length,
+                    0
+                );
+
+                // Inicializa documento A4 (100% vetorial/texto -> arquivo final minúsculo)
                 const { jsPDF } = window.jspdf;
                 const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
                 const pageW = pdf.internal.pageSize.getWidth();
                 const pageH = pdf.internal.pageSize.getHeight();
-                const marginX = 12;
+                const marginX = 10;
                 const contentW = pageW - marginX * 2;
-                const bottomLimit = pageH - 14;
-                let y = 14;
+                const bottomLimit = pageH - 12;
+                let y = 12;
 
-                const periodoTexto = `${pStart ? formatarDataCompleta(pStart) : 'Início'} a ${pEnd ? formatarDataCompleta(pEnd) : 'Hoje'}`;
+                const periodoTexto = `${pStart ? formatarDataCompleta(pStart) : 'Inicio'} a ${pEnd ? formatarDataCompleta(pEnd) : 'Hoje'}`;
                 const sessoesTexto = sessoesCheckboxes.map(cb => cb.dataset.label || cb.value).join(', ');
 
                 function garantirEspaco(alturaMm) {
                     if (y + alturaMm > bottomLimit) {
                         pdf.addPage();
-                        y = 14;
+                        y = 12;
                     }
                 }
 
-                function escreverLinhas(texto, fontSize, colorRgb, isBold = false, indentMm = 0) {
+                function escreverTituloSecao(titulo) {
+                    garantirEspaco(9);
+                    y += 2;
+                    pdf.setFillColor(243, 244, 246);
+                    pdf.rect(marginX, y - 4, contentW, 6.2, 'F');
+                    pdf.setFont('helvetica', 'bold');
+                    pdf.setFontSize(9.5);
+                    pdf.setTextColor(88, 28, 135);
+                    pdf.text(limparTextoPDF(titulo), marginX + 2, y + 0.3);
+                    y += 5;
+                }
+
+                function escreverLinhas(texto, fontSize = 8.2, colorRgb = [31, 41, 55], isBold = false, indentMm = 0) {
                     pdf.setFont('helvetica', isBold ? 'bold' : 'normal');
                     pdf.setFontSize(fontSize);
                     pdf.setTextColor(...colorRgb);
                     const linhas = pdf.splitTextToSize(limparTextoPDF(texto), contentW - indentMm);
-                    const lineHeight = fontSize * 0.44;
+                    const lineHeight = fontSize * 0.43;
                     linhas.forEach(linha => {
                         garantirEspaco(lineHeight + 1);
                         pdf.text(linha, marginX + indentMm, y);
@@ -15422,304 +15219,295 @@
                     });
                 }
 
+                // Desenha tabela textual nativa sem dependências extras (com quebra automática de página)
+                function desenharTabela(colunas, linhasDados, fontSize = 7.5) {
+                    const rowPadY = 1.6;
+                    const lineH = fontSize * 0.42;
+
+                    function desenharCabecalho() {
+                        garantirEspaco(7);
+                        pdf.setFillColor(31, 41, 55);
+                        pdf.rect(marginX, y - 3.6, contentW, 5.4, 'F');
+                        pdf.setFont('helvetica', 'bold');
+                        pdf.setFontSize(fontSize);
+                        pdf.setTextColor(255, 255, 255);
+                        let x = marginX;
+                        colunas.forEach(col => {
+                            const txt = limparTextoPDF(col.label);
+                            const tx = col.align === 'right' ? x + col.w - 1.2 : x + 1.2;
+                            pdf.text(txt, tx, y, { align: col.align || 'left' });
+                            x += col.w;
+                        });
+                        y += 3.2;
+                    }
+
+                    desenharCabecalho();
+
+                    linhasDados.forEach((row, idx) => {
+                        pdf.setFont('helvetica', 'normal');
+                        pdf.setFontSize(fontSize);
+
+                        const celulasQuebradas = colunas.map((col, cIdx) =>
+                            pdf.splitTextToSize(limparTextoPDF(row[cIdx] ?? '--'), col.w - 2.2)
+                        );
+                        const maxLinhas = Math.max(...celulasQuebradas.map(arr => arr.length), 1);
+                        const rowH = maxLinhas * lineH + rowPadY * 1.4;
+
+                        if (y + rowH > bottomLimit) {
+                            pdf.addPage();
+                            y = 12;
+                            desenharCabecalho();
+                        }
+
+                        if (idx % 2 === 1) {
+                            pdf.setFillColor(249, 250, 251);
+                            pdf.rect(marginX, y - 2.6, contentW, rowH, 'F');
+                        }
+
+                        pdf.setTextColor(31, 41, 55);
+                        let x = marginX;
+                        colunas.forEach((col, cIdx) => {
+                            const linhasCel = celulasQuebradas[cIdx];
+                            const tx = col.align === 'right' ? x + col.w - 1.2 : x + 1.2;
+                            linhasCel.forEach((lTxt, lIdx) => {
+                                pdf.text(lTxt, tx, y + lIdx * lineH, { align: col.align || 'left' });
+                            });
+                            x += col.w;
+                        });
+
+                        pdf.setDrawColor(229, 231, 235);
+                        pdf.line(marginX, y + rowH - 2.6, marginX + contentW, y + rowH - 2.6);
+                        y += rowH;
+                    });
+                    y += 2;
+                }
+
                 // =========================================================
-                // PÁGINA 1: CABEÇALHO + GRÁFICO 7 GERAL (DADO OS FILTROS)
+                // 1. CABEÇALHO E CONTEXTO DO CICLO
                 // =========================================================
                 pdf.setFillColor(24, 24, 32);
-                pdf.roundedRect(marginX, y, contentW, 25, 2.5, 2.5, 'F');
+                pdf.roundedRect(marginX, y, contentW, 24, 2, 2, 'F');
                 pdf.setTextColor(187, 134, 252);
                 pdf.setFont('helvetica', 'bold');
-                pdf.setFontSize(13);
-                pdf.text(limparTextoPDF('RELATORIO TATICO DE PERFORMANCE — DASHBOARD BI'), marginX + 4, y + 7.5);
+                pdf.setFontSize(12);
+                pdf.text(limparTextoPDF('DOSSIE NUMERICO DE TREINO — ANALISE (NOVA ERA)'), marginX + 3.5, y + 6.8);
 
                 pdf.setTextColor(229, 231, 235);
                 pdf.setFont('helvetica', 'normal');
-                pdf.setFontSize(8.5);
-                pdf.text(limparTextoPDF(`Periodo: ${periodoTexto}   |   Rotina: ${pRotina}`), marginX + 4, y + 14);
-
-                const sessoesLinha = pdf.splitTextToSize(limparTextoPDF(`Sessoes: ${sessoesTexto}`), contentW - 8)[0];
-                pdf.text(sessoesLinha, marginX + 4, y + 19);
+                pdf.setFontSize(8);
+                pdf.text(
+                    limparTextoPDF(`Periodo: ${periodoTexto} (${diasFrac}d / ${formatarNumeroBR(semanasFrac, 1)} sem) | Rotina: ${pRotina}`),
+                    marginX + 3.5,
+                    y + 12.5
+                );
+                const sessoesLinha = pdf.splitTextToSize(limparTextoPDF(`Sessoes: ${sessoesTexto}`), contentW - 7)[0];
+                pdf.text(sessoesLinha, marginX + 3.5, y + 17.2);
 
                 pdf.setTextColor(156, 163, 175);
-                pdf.setFontSize(7.5);
+                pdf.setFontSize(7.4);
                 pdf.text(
-                    limparTextoPDF(`Perfil: ${usuarioEmail || 'Ativo'}   |   Gerado em: ${formatarDataCompleta(obterHojeIsoLocal())}`),
-                    marginX + 4,
-                    y + 23.2
+                    limparTextoPDF(`Treinos: ${datasUnicasTreino.size} dias | Series Validas: ${totalSeriesValidas} | Exercicios: ${listaExercicios.length} | Peso ref.: ${formatarNumeroBR(pesoAtual, 1)} kg | Gerado: ${formatarDataCompleta(obterHojeIsoLocal())}`),
+                    marginX + 3.5,
+                    y + 21.8
                 );
-                y += 31;
+                y += 28;
 
-                // Seção: Gráfico 7 Geral
-                escreverLinhas('GRAFICO 7 GERAL — TERMOMETRO DE PRONTIDAO (MM 3)', 11, [109, 40, 217], true);
-                y += 1;
+                // =========================================================
+                // 2. SONO, BIOMETRIA (SNC) E REGULADOR DE VOLUME
+                // =========================================================
+                escreverTituloSecao('1. SONO, RECUPERACAO E REGULADOR DE VOLUME');
+                if (resumoSono) {
+                    const linhaBio = [
+                        `Noites registradas: ${resumoSono.qtdNoites} (${resumoSono.noitesAbaixo7h} abaixo de 7h)`,
+                        `Media Sono: ${resumoSono.mediaSonoStr}`,
+                        `Nota Media: ${resumoSono.mediaNota ?? '--'}/100`,
+                        `Rec. Fisica: ${resumoSono.mediaRecFis !== null ? resumoSono.mediaRecFis + '%' : '--'}`,
+                        `HRV Medio: ${resumoSono.mediaHrv !== null ? resumoSono.mediaHrv + ' ms' : '--'}`,
+                        `FC Repouso: ${resumoSono.mediaFcr !== null ? resumoSono.mediaFcr + ' bpm' : '--'}`
+                    ].join('  |  ');
+                    escreverLinhas(linhaBio, 8, [31, 41, 55], false);
+                    escreverLinhas(`Diretriz de Volume (Sono): ${resumoSono.reguladorVolume}`, 8, [15, 118, 110], true);
+                } else {
+                    escreverLinhas('Sem registros de sono no periodo filtrado.', 8, [107, 114, 128]);
+                }
 
+                // =========================================================
+                // 3. VOLUME SEMANAL EFETIVO (FRACIONADO) + ANTI-VOLUME LIXO
+                // =========================================================
+                escreverTituloSecao('2. VOLUME SEMANAL EFETIVO (META BASELINE: 8-14 SERIES/SEM | TETO SESSAO: 10-15)');
+                if (linhasFrac.length > 0) {
+                    const colsFrac = [
+                        { label: 'Macrogrupo', w: 50, align: 'left' },
+                        { label: 'Diretas/sem', w: 26, align: 'right' },
+                        { label: 'Indiretas/sem', w: 28, align: 'right' },
+                        { label: 'Total/sem', w: 24, align: 'right' },
+                        { label: 'Max/Sessao', w: 26, align: 'right' },
+                        { label: 'Status Meta', w: 36, align: 'left' }
+                    ];
+                    const rowsFrac = linhasFrac.map(l => [
+                        l.musculo,
+                        formatarNumeroBR(l.diretas, 1),
+                        formatarNumeroBR(l.indiretas, 1),
+                        formatarNumeroBR(l.total, 1),
+                        `${formatarNumeroBR(l.maxSessao, 1)}${l.maxSessao > 10 ? ' (!)' : ''}`,
+                        l.status
+                    ]);
+                    desenharTabela(colsFrac, rowsFrac, 7.6);
+                } else {
+                    escreverLinhas('Nenhuma serie valida encontrada para calculo de volume semanal.', 8, [107, 114, 128]);
+                }
+
+                if (simetria) {
+                    escreverLinhas(
+                        `Simetria Carga Efetiva (Peso ${formatarNumeroBR(simetria.peso, 1)} kg, Core excluido): Superiores ${formatarNumeroBR(simetria.pctSup, 1)}% (${formatarNumeroBR(simetria.vcSup, 0)} kg)  vs.  Inferiores ${formatarNumeroBR(simetria.pctInf, 1)}% (${formatarNumeroBR(simetria.vcInf, 0)} kg).`,
+                        8,
+                        [55, 65, 81],
+                        true
+                    );
+                    y += 1;
+                }
+
+                // =========================================================
+                // 4. TERMOMETRO DE PRONTIDAO GERAL (MM 3)
+                // =========================================================
+                escreverTituloSecao('3. TERMOMETRO DE PRONTIDAO GERAL (1a SERIE VALIDA vs. MM 3)');
                 const pontosG7Geral = montarSerieProntidaoPdf(eventosProntidaoTodos, setExNormSessoes, pStart, pEnd, false);
 
                 if (pontosG7Geral.length > 0) {
                     const ultG7 = pontosG7Geral[pontosG7Geral.length - 1];
+                    const mediaDelta = pontosG7Geral.reduce((acc, p) => acc + p.deltaPct, 0) / pontosG7Geral.length;
+                    const qtdAlertas = pontosG7Geral.filter(p => p.deltaPct < -5).length;
+
                     escreverLinhas(
-                        `Ultimo registro (${ultG7.dataCompleta}): ${formatarDeltaPctProntidao(ultG7.deltaPct)} — Status: ${ultG7.estilo.badgeTexto} | Exercicios avaliados no dia: ${ultG7.qtdExercicios}`,
-                        9,
+                        `Ultimo dia (${ultG7.dataCompleta}): ${formatarDeltaPctProntidao(ultG7.deltaPct)} (${ultG7.estilo.badgeTexto}) | Media periodo: ${formatarDeltaPctProntidao(mediaDelta)} | Sessoes < -5%: ${qtdAlertas}`,
+                        8,
                         [31, 41, 55],
                         true
                     );
-                    if (ultG7.qtdExercicios > 1) {
-                        escreverLinhas(
-                            `Melhor desvio: ${ultG7.melhorEx.exercicio} (${formatarDeltaPctProntidao(ultG7.melhorEx.deltaPct)})   |   Pior desvio: ${ultG7.piorEx.exercicio} (${formatarDeltaPctProntidao(ultG7.piorEx.deltaPct)})`,
-                            8.5,
-                            [75, 85, 99]
-                        );
-                    }
-                    y += 2;
 
-                    const imgG7Geral = gerarImagemGrafico7Pdf(pontosG7Geral, 800, 250);
-                    const imgH = (250 / 800) * contentW;
-                    garantirEspaco(imgH + 4);
-                    pdf.setDrawColor(229, 231, 235);
-                    pdf.rect(marginX, y, contentW, imgH);
-                    pdf.addImage(imgG7Geral, 'PNG', marginX + 0.5, y + 0.5, contentW - 1, imgH - 1);
-                    y += imgH + 6;
+                    const colsG7 = [
+                        { label: 'Data', w: 22, align: 'left' },
+                        { label: 'Delta %', w: 18, align: 'right' },
+                        { label: 'Status', w: 34, align: 'left' },
+                        { label: 'Sono / Nota', w: 28, align: 'left' },
+                        { label: 'Melhor Ex.', w: 44, align: 'left' },
+                        { label: 'Pior Ex.', w: 44, align: 'left' }
+                    ];
+                    const rowsG7 = pontosG7Geral.map(p => {
+                        const sonoDia = mapaSonoPorDataG7.get(p.dataIso);
+                        const sonoStr = sonoDia
+                            ? `${sonoDia.duracaoMin ? Math.floor(sonoDia.duracaoMin / 60) + 'h' + String(sonoDia.duracaoMin % 60).padStart(2, '0') : '--'} / ${sonoDia.nota ?? '--'}`
+                            : '--';
+                        return [
+                            formatarDataCurta(p.dataIso, true),
+                            formatarDeltaPctProntidao(p.deltaPct),
+                            p.estilo.badgeTexto,
+                            sonoStr,
+                            `${p.melhorEx.exercicio} (${formatarDeltaPctProntidao(p.melhorEx.deltaPct)})`,
+                            `${p.piorEx.exercicio} (${formatarDeltaPctProntidao(p.piorEx.deltaPct)})`
+                        ];
+                    });
+                    desenharTabela(colsG7, rowsG7, 7.2);
                 } else {
-                    escreverLinhas(
-                        'Dados insuficientes para o Termometro Geral (sao necessarias pelo menos 2 sessoes validas de um mesmo exercicio no historico).',
-                        8.8,
-                        [107, 114, 128]
-                    );
-                    y += 4;
+                    escreverLinhas('Dados insuficientes para Prontidao (minimo de 2 sessoes do mesmo exercicio).', 8, [107, 114, 128]);
                 }
 
-                // Tópicos rápidos de resumo de todos os exercícios incluídos (opcionalmente útil como índice na Página 1)
-                escreverLinhas('RESUMO RAPIDO — ULTIMA EXECUCAO DOS EXERCICIOS FILTRADOS', 9.5, [15, 118, 110], true);
-                y += 1;
-                listaExercicios.forEach((exObj, idx) => {
-                    const docUlt = exObj.ultimoDoc;
-                    const validas = docUlt.series.filter(isSerieValidaE1RM);
-                    const textoSeries = validas.map(s => `${formatarValorCompacto(Number(s.kg))}kg - ${s.reps} Reps`).join(' & ');
-                    const prot = docUlt.mme?.protagonista || exObj.musculo;
-                    const dataShort = formatarDataCurta(docUlt.dataExecucao, true);
-                    escreverLinhas(
-                        `- ${idx + 1}. ${exObj.nome} (${prot}) - ${textoSeries} (${dataShort})`,
-                        8.3,
-                        [55, 65, 81],
-                        false,
-                        2
-                    );
+                // =========================================================
+                // 5. RAIO-X NUMERICO POR EXERCICIO (FORCA, QUALIDADE E FADIGA)
+                // =========================================================
+                escreverTituloSecao('4. RAIO-X POR EXERCICIO (e1RM, VC/SERIE, FAIXA DE REPS, DROP-OFF E PRONTIDAO)');
+                const colsEx = [
+                    { label: 'Exercicio (Protagonista)', w: 48, align: 'left' },
+                    { label: 'Sess.', w: 10, align: 'right' },
+                    { label: 'e1RM Ini->Fim (Delta)', w: 38, align: 'left' },
+                    { label: 'VC/Serie Ini->Fim', w: 32, align: 'left' },
+                    { label: 'Reps', w: 14, align: 'left' },
+                    { label: 'Drop-off', w: 28, align: 'left' },
+                    { label: 'Pront. Ult.', w: 20, align: 'right' }
+                ];
+
+                const dadosDetalhadosEx = [];
+                const rowsEx = listaExercicios.map(exObj => {
+                    const metricas = montarMetricasExercicioPdf(exObj.exNorm, registrosRotinaPeriodo);
+                    const drop = calcularDropOffExercicioPdf(exObj.exNorm, registrosSessaoPeriodo);
+                    const g7Ex = montarSerieProntidaoPdf(eventosProntidaoTodos, exObj.exNorm, pStart, pEnd, true);
+
+                    const pts = metricas.pontos;
+                    let e1rmStr = '--';
+                    let vcStr = '--';
+                    if (pts.length === 1) {
+                        e1rmStr = `${formatarNumeroBR(pts[0].e1rm, 1)} kg`;
+                        vcStr = `${formatarNumeroBR(pts[0].vcSerie, 0)} kg`;
+                    } else if (pts.length > 1) {
+                        const ini = pts[0];
+                        const fim = pts[pts.length - 1];
+                        const dE1 = ini.e1rm > 0 ? ((fim.e1rm - ini.e1rm) / ini.e1rm) * 100 : 0;
+                        const sinal = dE1 >= 0 ? '+' : '';
+                        e1rmStr = `${formatarNumeroBR(ini.e1rm, 1)}->${formatarNumeroBR(fim.e1rm, 1)} (${sinal}${formatarNumeroBR(dE1, 1)}%)`;
+                        vcStr = `${formatarNumeroBR(ini.vcSerie, 0)}->${formatarNumeroBR(fim.vcSerie, 0)}`;
+                    }
+
+                    const dropStr = drop ? `${drop.pctMedio}% (${drop.status})` : '--';
+                    const prontUlt = g7Ex.length > 0 ? formatarDeltaPctProntidao(g7Ex[g7Ex.length - 1].deltaPct) : '--';
+                    const prot = exObj.ultimoDoc.mme?.protagonista || exObj.musculo || '';
+
+                    dadosDetalhadosEx.push({ exObj, prot, metricas });
+
+                    return [
+                        `${exObj.nome} (${prot})`,
+                        String(pts.length),
+                        e1rmStr,
+                        vcStr,
+                        metricas.faixaReps,
+                        dropStr,
+                        prontUlt
+                    ];
                 });
 
+                desenharTabela(colsEx, rowsEx, 7.1);
+
                 // =========================================================
-                // PÁGINAS SEGUINTES: BLOCO INTERCALADO POR EXERCÍCIO
-                // Ordem: Carga x Reps -> Gráfico 7 -> Gráfico 6 -> Gráfico 1 -> Gráfico 4
+                // 6. LOG COMPACTO DAS ULTIMAS EXECUCOES (ATE 4 DATAS/EXERCICIO)
                 // =========================================================
-                listaExercicios.forEach((exObj, idx) => {
-                    // Cada exercício inicia em página limpa para nunca quebrar um gráfico ao meio
-                    pdf.addPage();
-                    y = 14;
+                escreverTituloSecao('5. LOG COMPACTO DE EXECUCOES (ULTIMAS ATE 4 SESSOES POR EXERCICIO)');
+                dadosDetalhadosEx.forEach(({ exObj, prot, metricas }) => {
+                    const ultimos = metricas.pontos.slice(-4);
+                    if (ultimos.length === 0) return;
 
-                    const docUlt = exObj.ultimoDoc;
-                    const prot = docUlt.mme?.protagonista || exObj.musculo;
-
-                    // Banner do Exercício
-                    pdf.setFillColor(243, 235, 255);
-                    pdf.setDrawColor(124, 58, 237);
-                    pdf.roundedRect(marginX, y, contentW, 11, 2, 2, 'FD');
-                    pdf.setFont('helvetica', 'bold');
-                    pdf.setFontSize(11);
-                    pdf.setTextColor(76, 29, 149);
-                    pdf.text(
-                        limparTextoPDF(`EXERCICIO ${idx + 1}: ${exObj.nome}  (${exObj.musculo} | ${prot})`),
-                        marginX + 3.5,
-                        y + 7
-                    );
-                    y += 15;
-
-                    // 1) CARGA x REPETIÇÃO (Último registro com data — formato tópico)
-                    const validasUlt = docUlt.series.filter(isSerieValidaE1RM);
-                    const seriesStr = validasUlt.map(s => `${formatarValorCompacto(Number(s.kg))}kg - ${s.reps} Reps`).join(' & ');
-                    const dataUltCurta = formatarDataCurta(docUlt.dataExecucao, true);
-
-                    escreverLinhas('CARGA x REPETICAO (ULTIMA EXECUCAO)', 9.2, [109, 40, 217], true);
-                    escreverLinhas(
-                        `- ${exObj.nome} (${prot}) - ${seriesStr} (${dataUltCurta})`,
-                        9.2,
-                        [17, 24, 39],
-                        true,
-                        2
-                    );
-                    y += 3;
-
-                    // 2) GRÁFICO 7 — PRONTIDÃO DO EXERCÍCIO (Δ% + Print)
-                    escreverLinhas('GRAFICO 7 — PRONTIDAO (MM 3)', 9.2, [109, 40, 217], true);
-                    const pontosG7Ex = montarSerieProntidaoPdf(eventosProntidaoTodos, exObj.exNorm, pStart, pEnd, true);
-
-                    if (pontosG7Ex.length > 0) {
-                        const ult = pontosG7Ex[pontosG7Ex.length - 1];
-                        const d = ult.detalheUnico;
-                        const obsBase = d.baseEmFormacao ? ` | Base em formacao: ${d.baseCount}/3 sessoes` : '';
+                    escreverLinhas(`${exObj.nome} [${prot}]${metricas.mm3Atual ? ` | MM3 atual: ${formatarNumeroBR(metricas.mm3Atual, 1)} kg` : ''}`, 8, [17, 24, 39], true);
+                    ultimos.forEach(p => {
                         escreverLinhas(
-                            `- Ultima (${ult.dataCompleta}): ${formatarDeltaPctProntidao(ult.deltaPct)} (${ult.estilo.statusTooltip}) | e1RM Atual: ${formatarNumeroBR(d.e1rmAtual, 1)} kg vs. MM3: ${formatarNumeroBR(d.mm3, 1)} kg${obsBase}`,
-                            8.3,
+                            `- ${p.dataCurta}: ${p.seriesTexto}   (e1RM: ${formatarNumeroBR(p.e1rm, 1)} | VC/s: ${formatarNumeroBR(p.vcSerie, 0)} | Carga/Rep: ${formatarNumeroBR(p.cargaMediaRep, 1)})`,
+                            7.5,
                             [55, 65, 81],
                             false,
                             2
                         );
-                        y += 1.5;
-
-                        const imgG7Ex = gerarImagemGrafico7Pdf(pontosG7Ex, 760, 185);
-                        const hG7 = (185 / 760) * contentW;
-                        garantirEspaco(hG7 + 3);
-                        pdf.setDrawColor(229, 231, 235);
-                        pdf.rect(marginX, y, contentW, hG7);
-                        pdf.addImage(imgG7Ex, 'PNG', marginX + 0.5, y + 0.5, contentW - 1, hG7 - 1);
-                        y += hG7 + 4.5;
-                    } else {
-                        escreverLinhas(
-                            '- Sem historico suficiente para calcular MM3 deste exercicio (minimo 2 sessoes validas).',
-                            8.3,
-                            [107, 114, 128],
-                            false,
-                            2
-                        );
-                        y += 3;
-                    }
-
-                    // 3) GRÁFICO 6 — DROP-OFF DE FADIGA (Médio + Sessão Mais Recente)
-                    escreverLinhas('GRAFICO 6 — TAXA DE QUEDA INTRA-SESSAO (DROP-OFF)', 9.2, [109, 40, 217], true);
-                    const dropOff = calcularDropOffExercicioPdf(exObj.exNorm, registrosSessaoPeriodo);
-
-                    if (dropOff) {
-                        const u = dropOff.ultima;
-                        const plural = dropOff.qtdSessoes === 1 ? '1 sessao analisada' : `${dropOff.qtdSessoes} sessoes analisadas`;
-                        escreverLinhas(
-                            `- Drop-off Medio no periodo: ${dropOff.pctMedio}% (${dropOff.faixa.status}) | Base: ${plural}`,
-                            8.5,
-                            [17, 24, 39],
-                            true,
-                            2
-                        );
-                        escreverLinhas(
-                            `- Sessao mais recente (${formatarDataCompleta(u.dataExecucao)}): ${u.pctRecente}% — 1a serie: ${formatarValorCompacto(u.primeira.kg)} kg x ${u.primeira.reps} reps -> Ultima: ${formatarValorCompacto(u.ultima.kg)} kg x ${u.ultima.reps} reps`,
-                            8.3,
-                            [55, 65, 81],
-                            false,
-                            2
-                        );
-                        if (dropOff.dropOffMedio <= 0) {
-                            escreverLinhas('- Obs.: Ultima serie igual ou superior a 1a serie.', 8, [107, 114, 128], false, 2);
-                        }
-                        y += 3;
-                    } else {
-                        escreverLinhas(
-                            '- Sem sessoes elegiveis para Drop-off no periodo (exige minimo de 2 series validas na mesma sessao).',
-                            8.3,
-                            [107, 114, 128],
-                            false,
-                            2
-                        );
-                        y += 3;
-                    }
-
-                    // 4) GRÁFICO 1 — EVOLUÇÃO DE FORÇA (e1RM — 1ª Série Válida + MM3)
-                    escreverLinhas('GRAFICO 1 — EVOLUCAO DE FORCA (e1RM — 1a SERIE VALIDA)', 9.2, [109, 40, 217], true);
-                    const { pontos: pontosE1rm, mm3: mm3E1rm } = montarSerieE1RMPdf(exObj.exNorm, registrosRotinaPeriodo);
-
-                    if (pontosE1rm.length > 0) {
-                        const ultimosPontos = pontosE1rm.slice(-4);
-                        const resumoE1rm = ultimosPontos
-                            .map(p => `${p.dataCurtaAno}: ${formatarNumeroBR(p.e1rm, 1)} kg (${formatarValorCompacto(p.kg)}x${p.reps})`)
-                            .join('  |  ');
-                        const ultimoMM3 = mm3E1rm[mm3E1rm.length - 1];
-                        const textoMM3 = ultimoMM3 !== null && ultimoMM3 !== undefined
-                            ? ` | Tendencia MM3 atual: ${formatarNumeroBR(ultimoMM3, 1)} kg`
-                            : '';
-
-                        escreverLinhas(`- Ultimos pontos: ${resumoE1rm}${textoMM3}`, 8.3, [55, 65, 81], false, 2);
-                        y += 1.5;
-
-                        const imgG1 = gerarImagemGrafico1Pdf(pontosE1rm, mm3E1rm, 760, 195);
-                        const hG1 = (195 / 760) * contentW;
-                        garantirEspaco(hG1 + 3);
-                        pdf.setDrawColor(229, 231, 235);
-                        pdf.rect(marginX, y, contentW, hG1);
-                        pdf.addImage(imgG1, 'PNG', marginX + 0.5, y + 0.5, contentW - 1, hG1 - 1);
-                        y += hG1 + 4.5;
-                    } else {
-                        escreverLinhas('- Nenhum ponto de e1RM valido no periodo.', 8.3, [107, 114, 128], false, 2);
-                        y += 3;
-                    }
-
-                    // 5) GRÁFICO 4 — SÉRIES VÁLIDAS FRACIONADAS (Grupos acionados por este exercício)
-                    escreverLinhas(
-                        `GRAFICO 4 — VOLUME SEMANAL DOS GRUPOS DO EXERCICIO (META 8-14/SEM • ${formatarNumeroBR(semanasFrac, 1)} SEM.)`,
-                        9.2,
-                        [109, 40, 217],
-                        true
-                    );
-
-                    const macrosEx = obterMacrogruposDoExercicioPdf(docUlt);
-                    const linhasFracEx = macrosEx
-                        .map(item => {
-                            const info = mapaFracSemanal.get(item.macro);
-                            return info ? { ...info, papel: item.papel } : null;
-                        })
-                        .filter(Boolean);
-
-                    if (linhasFracEx.length > 0) {
-                        linhasFracEx.forEach(l => {
-                            escreverLinhas(
-                                `- ${l.musculo} (${l.papel}): ${formatarNumeroBR(l.total, 1)} series/sem (Diretas: ${formatarNumeroBR(l.diretas, 1)} | Indiretas: ${formatarNumeroBR(l.indiretas, 1)}) — ${l.status.label}`,
-                                8.3,
-                                [55, 65, 81],
-                                false,
-                                2
-                            );
-                        });
-                        y += 1.5;
-
-                        const { img: imgG4, heightPx: hPxG4 } = gerarImagemGrafico4Pdf(linhasFracEx, 760);
-                        const hG4 = (hPxG4 / 760) * contentW;
-                        garantirEspaco(hG4 + 2);
-                        pdf.setDrawColor(229, 231, 235);
-                        pdf.rect(marginX, y, contentW, hG4);
-                        pdf.addImage(imgG4, 'PNG', marginX + 0.5, y + 0.5, contentW - 1, hG4 - 1);
-                        y += hG4 + 2;
-                    } else {
-                        escreverLinhas('- Sem dados de volume semanal fracionado no periodo.', 8.3, [107, 114, 128], false, 2);
-                    }
+                    });
+                    y += 1.2;
                 });
 
                 // Rodapé com numeração de páginas
-                const totalPaginas = pdf.getNumberOfPages();
+                const totalPaginas = pdf.internal.getNumberOfPages();
                 for (let p = 1; p <= totalPaginas; p++) {
                     pdf.setPage(p);
                     pdf.setFont('helvetica', 'normal');
-                    pdf.setFontSize(7.5);
+                    pdf.setFontSize(7.2);
                     pdf.setTextColor(156, 163, 175);
                     pdf.text(
-                        limparTextoPDF(`Tracker de Treinos • Relatorio Tatico (${periodoTexto})`),
+                        limparTextoPDF(`Perfil: ${usuarioEmail || 'Ativo'} | Relatorio Textual/Numerico | Pagina ${p}/${totalPaginas}`),
                         marginX,
                         pageH - 6
                     );
-                    pdf.text(`Pagina ${p} de ${totalPaginas}`, pageW - marginX, pageH - 6, { align: 'right' });
                 }
 
-                const nomeArquivoRotina = pRotina.toLowerCase().replace(/[^a-z0-9]+/g, '_');
-                const dataHojeArq = obterHojeIsoLocal();
-                const nomeArqPdf = `relatorio_tatico_${nomeArquivoRotina}_${dataHojeArq}.pdf`;
-
-                let compartilhouNativo = false;
-                if (typeof window.TrackerHealth?.shareFile === 'function') {
-                    const base64Pdf = pdf.output('datauristring').split(',')[1];
-                    compartilhouNativo = await window.TrackerHealth.shareFile(nomeArqPdf, base64Pdf, true);
-                }
-                if (!compartilhouNativo) {
-                    pdf.save(nomeArqPdf);
-                }
-
+                const nomeArquivo = `Dossie_Treino_${(pRotina || 'TODAS').replace(/\s+/g, '_')}_${obterHojeIsoLocal()}.pdf`;
+                pdf.save(nomeArquivo);
+                showToast('PDF leve gerado com sucesso!');
                 fecharModalExportPdf();
-                showToast(compartilhouNativo ? 'PDF pronto para compartilhar!' : 'PDF tático gerado com sucesso!');
-            } catch (error) {
-                console.error('Erro ao gerar PDF:', error);
-                showToast('Erro ao gerar o PDF. Veja o console para detalhes.');
+            } catch (err) {
+                console.error('Erro ao gerar PDF:', err);
+                showToast('Erro ao gerar PDF. Veja o console.');
             } finally {
                 btnConfirmGeneratePdf.disabled = false;
                 btnConfirmGeneratePdf.textContent = 'Gerar PDF';
