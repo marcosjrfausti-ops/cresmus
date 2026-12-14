@@ -4016,6 +4016,44 @@
             </div>
         </div>
     </div>
+    <!-- Modal: Sono, SNC & Prontidão -->
+<div id="modal-export-sono" class="modal-overlay">
+    <div class="modal-card pdf-modal-card">
+        <div class="bi-info-modal-header">
+            <h3>Sono, SNC & Prontidão</h3>
+            <button type="button" id="btn-close-sono-modal" class="btn-close-info-modal" title="Fechar">✕</button>
+        </div>
+
+        <div class="bi-filter-item">
+            <label>Atalho Rápido (ancorado no último registro):</label>
+            <div class="ciclo-weeks-row" id="sono-days-toggle">
+                <button type="button" class="ciclo-week-btn" data-days="7">7 dias</button>
+                <button type="button" class="ciclo-week-btn active" data-days="14">14 dias (Base SNC)</button>
+                <button type="button" class="ciclo-week-btn" data-days="30">30 dias</button>
+            </div>
+        </div>
+
+        <div class="pdf-date-row">
+            <div class="bi-filter-item">
+                <label for="sono-pdf-start">Data Inicial:</label>
+                <input type="date" id="sono-pdf-start">
+            </div>
+            <div class="bi-filter-item">
+                <label for="sono-pdf-end">Data Final:</label>
+                <input type="date" id="sono-pdf-end">
+            </div>
+        </div>
+
+        <div id="sono-pdf-preview-summary" class="pdf-preview-summary">
+            Carregando resumo de sono e treinos...
+        </div>
+
+        <div class="modal-actions">
+            <button type="button" id="btn-cancel-sono-pdf" class="btn-secondary">Cancelar</button>
+            <button type="button" id="btn-confirm-generate-sono" class="btn-primary">Gerar Relatório</button>
+        </div>
+    </div>
+</div>
     <!-- Modal: Auditoria de Ciclo (3-5 semanas — Seleção apenas de Rotina) -->
 <div id="modal-export-ciclo" class="modal-overlay">
     <div class="modal-card pdf-modal-card">
@@ -5221,6 +5259,15 @@
             </div>
             <span class="pdf-hub-card-desc">
                 Evolução Base 100 por grupo, auditoria de volume (8–14 séries/sem) com sinal de ajuste (+volume / manter / deload), simetria Sup/Inf, consistência e status da Meta 20 kg.
+            </span>
+        </button>
+            <button type="button" id="btn-hub-sono" class="pdf-hub-card" style="border-left-color: #38bdf8;">
+            <div class="pdf-hub-card-top">
+                <span class="pdf-hub-card-title">3. Sono, SNC & Prontidão</span>
+                <span class="pdf-hub-card-tag">Fadiga & Deload</span>
+            </div>
+            <span class="pdf-hub-card-desc">
+                Arquitetura do sono (Profundo + REM), Nota e Recuperação Física, HRV e FC de Repouso (SNC), comparativo "Seu Corpo em Números" (Sono × Força) e diagnóstico diário.
             </span>
         </button>
         </div>
@@ -15514,6 +15561,661 @@
 
         if (btnConfirmGenerateCiclo) {
             btnConfirmGenerateCiclo.addEventListener('click', gerarRelatorioAuditoriaCicloPDF);
+        }
+        /* =========================================================================
+           EXPORTAÇÃO PDF 3 — SONO, SNC & PRONTIDÃO (GESTÃO DE FADIGA E DELOAD)
+           ========================================================================= */
+        const btnHubSono = document.getElementById('btn-hub-sono');
+        const modalExportSono = document.getElementById('modal-export-sono');
+        const btnCloseSonoModal = document.getElementById('btn-close-sono-modal');
+        const btnCancelSonoPdf = document.getElementById('btn-cancel-sono-pdf');
+        const btnConfirmGenerateSono = document.getElementById('btn-confirm-generate-sono');
+        const sonoDaysToggle = document.getElementById('sono-days-toggle');
+        const sonoPdfStart = document.getElementById('sono-pdf-start');
+        const sonoPdfEnd = document.getElementById('sono-pdf-end');
+        const sonoPdfPreviewSummary = document.getElementById('sono-pdf-preview-summary');
+
+        let cacheRegistrosSonoCompletoPdf = [];
+
+        async function carregarRegistrosSonoCompletosPdf() {
+            if (!usuarioAtivo) return [];
+            try {
+                const qSono = query(collection(db, 'registros_sono'), where('usuario', '==', usuarioAtivo));
+                const snap = await getDocs(qSono);
+                const mapaPorData = new Map();
+
+                snap.forEach(docSnap => {
+                    const reg = { id: docSnap.id, ...docSnap.data() };
+                    const dataIso = reg?.dataRegistro || reg?.data || '';
+                    if (!/^\d{4}-\d{2}-\d{2}$/.test(dataIso)) return;
+
+                    const atual = mapaPorData.get(dataIso);
+                    const upNovo = reg?.atualizadoEm || reg?.criadoEm || '';
+                    const upAtual = atual?.atualizadoEm || atual?.criadoEm || '';
+                    if (!atual || (atual.nota == null && reg.nota != null) || upNovo >= upAtual) {
+                        mapaPorData.set(dataIso, { ...reg, dataRegistro: dataIso });
+                    }
+                });
+
+                cacheRegistrosSonoCompletoPdf = Array.from(mapaPorData.values())
+                    .sort((a, b) => a.dataRegistro.localeCompare(b.dataRegistro));
+                return cacheRegistrosSonoCompletoPdf;
+            } catch (err) {
+                console.warn('Fallback mapaSonoPorDataG7 no PDF de Sono:', err);
+                if (mapaSonoPorDataG7 instanceof Map) {
+                    cacheRegistrosSonoCompletoPdf = Array.from(mapaSonoPorDataG7.values())
+                        .sort((a, b) => a.dataRegistro.localeCompare(b.dataRegistro));
+                }
+                return cacheRegistrosSonoCompletoPdf;
+            }
+        }
+
+        function aplicarAtalhoDiasSonoPdf(qtdDias) {
+            const datasSono = cacheRegistrosSonoCompletoPdf.map(r => r.dataRegistro);
+            const datasTreino = (rawTreinosExecutados || [])
+                .map(r => r.dataExecucao)
+                .filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d))
+                .sort((a, b) => a.localeCompare(b));
+
+            const ultimaData = datasSono[datasSono.length - 1]
+                || datasTreino[datasTreino.length - 1]
+                || obterHojeIsoLocal();
+
+            const endMs = parseIsoParaUtcMs(ultimaData);
+            const startMs = endMs - (qtdDias - 1) * 86400000;
+            sonoPdfStart.value = new Date(startMs).toISOString().slice(0, 10);
+            sonoPdfEnd.value = ultimaData;
+        }
+
+        function atualizarResumoModalSonoPdf() {
+            const sStart = sonoPdfStart.value;
+            const sEnd = sonoPdfEnd.value;
+
+            const noitesFiltradas = cacheRegistrosSonoCompletoPdf.filter(r => {
+                if (sStart && r.dataRegistro < sStart) return false;
+                if (sEnd && r.dataRegistro > sEnd) return false;
+                return true;
+            });
+
+            const treinosFiltrados = (rawTreinosExecutados || []).filter(r => {
+                if (!r.dataExecucao || !Array.isArray(r.series) || !r.series.some(isSerieValidaE1RM)) return false;
+                if (sStart && r.dataExecucao < sStart) return false;
+                if (sEnd && r.dataExecucao > sEnd) return false;
+                return true;
+            });
+            const diasTreino = new Set(treinosFiltrados.map(r => r.dataExecucao)).size;
+
+            if (noitesFiltradas.length === 0 && diasTreino === 0) {
+                sonoPdfPreviewSummary.textContent = 'Nenhum registro de sono ou treino encontrado neste intervalo.';
+                btnConfirmGenerateSono.disabled = true;
+                return;
+            }
+
+            sonoPdfPreviewSummary.textContent =
+                `${noitesFiltradas.length} noite(s) de sono e ${diasTreino} dia(s) de treino encontrados no período.`;
+            btnConfirmGenerateSono.disabled = false;
+        }
+
+        async function abrirModalExportSono() {
+            if (!usuarioAtivo) return;
+            sonoPdfPreviewSummary.textContent = 'Sincronizando registros de sono...';
+            btnConfirmGenerateSono.disabled = true;
+            modalExportSono.classList.add('open');
+
+            await carregarRegistrosSonoCompletosPdf();
+
+            if (sonoDaysToggle) {
+                sonoDaysToggle.querySelectorAll('.ciclo-week-btn').forEach(b => {
+                    b.classList.toggle('active', b.dataset.days === '14');
+                });
+            }
+            aplicarAtalhoDiasSonoPdf(14);
+            atualizarResumoModalSonoPdf();
+        }
+
+        function fecharModalExportSono() {
+            modalExportSono.classList.remove('open');
+        }
+
+        if (btnHubSono) btnHubSono.addEventListener('click', abrirModalExportSono);
+        if (btnCloseSonoModal) btnCloseSonoModal.addEventListener('click', fecharModalExportSono);
+        if (btnCancelSonoPdf) btnCancelSonoPdf.addEventListener('click', fecharModalExportSono);
+        if (modalExportSono) {
+            modalExportSono.addEventListener('click', (e) => {
+                if (e.target === modalExportSono) fecharModalExportSono();
+            });
+        }
+        if (sonoPdfStart) sonoPdfStart.addEventListener('change', atualizarResumoModalSonoPdf);
+        if (sonoPdfEnd) sonoPdfEnd.addEventListener('change', atualizarResumoModalSonoPdf);
+        if (sonoDaysToggle) {
+            sonoDaysToggle.querySelectorAll('.ciclo-week-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    sonoDaysToggle.querySelectorAll('.ciclo-week-btn').forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    aplicarAtalhoDiasSonoPdf(Number(btn.dataset.days) || 14);
+                    atualizarResumoModalSonoPdf();
+                });
+            });
+        }
+
+        // Normaliza fases, fatores e biometria de 1 registro de sono
+        function extrairDetalhesNoiteSonoPdf(reg) {
+            const totalMin = Number(reg?.tempoTotalMin) > 0 ? Math.round(Number(reg.tempoTotalMin)) : null;
+            const realMin = Number(reg?.tempoRealMin) > 0 ? Math.round(Number(reg.tempoRealMin)) : totalMin;
+            const nota = (reg?.nota !== null && reg?.nota !== undefined && reg?.nota !== '' && Number.isFinite(Number(reg.nota)))
+                ? Math.round(Number(reg.nota))
+                : null;
+
+            const pegarFaseMin = (chave) => {
+                const f = reg?.fases?.[chave];
+                if (f === null || f === undefined) return null;
+                if (typeof f === 'number' && Number.isFinite(f)) return Math.round(f);
+                if (typeof f === 'object') {
+                    if (Number.isFinite(Number(f.min))) return Math.round(Number(f.min));
+                    if (Number.isFinite(Number(f.minutos))) return Math.round(Number(f.minutos));
+                    const h = Number(f.h ?? f.horas ?? 0);
+                    const m = Number(f.m ?? f.mins ?? 0);
+                    if (h > 0 || m > 0) return Math.round(h * 60 + m);
+                }
+                const alt = Number(reg?.[`${chave}Min`]);
+                return Number.isFinite(alt) && alt >= 0 ? Math.round(alt) : null;
+            };
+
+            const profundoMin = pegarFaseMin('profundo');
+            const remMin = pegarFaseMin('rem');
+            const leveMin = pegarFaseMin('leve');
+            const acordadoMin = pegarFaseMin('acordado');
+            const restauradorMin = (profundoMin !== null || remMin !== null)
+                ? (profundoMin || 0) + (remMin || 0)
+                : null;
+
+            const pegarFator = (chaves) => {
+                for (const c of chaves) {
+                    const obj = reg?.fatores?.[c];
+                    if (obj !== null && obj !== undefined) {
+                        if (typeof obj === 'number' && Number.isFinite(obj)) return Math.round(obj);
+                        if (typeof obj === 'object') {
+                            const v = Number(obj.valor ?? obj.val);
+                            if (Number.isFinite(v)) return Math.round(v);
+                        }
+                    }
+                    const direto = Number(reg?.[c]);
+                    if (Number.isFinite(direto)) return Math.round(direto);
+                }
+                return null;
+            };
+
+            const recFisica = pegarFator(['recuperacaoFisica', 'fisica', 'recuperacaoFisicaPct']);
+            const recMental = pegarFator(['recuperacaoMental', 'mental']);
+            const descanso = pegarFator(['descanso']);
+            const ciclos = pegarFator(['ciclos']);
+
+            const hrvRaw = reg?.hrv ?? reg?.biometria?.hrv ?? null;
+            const fcrRaw = reg?.fcRepouso ?? reg?.biometria?.fcRepouso ?? null;
+            const hrv = (hrvRaw !== null && hrvRaw !== '' && Number.isFinite(Number(hrvRaw)) && Number(hrvRaw) > 0)
+                ? Math.round(Number(hrvRaw))
+                : null;
+            const fcRepouso = (fcrRaw !== null && fcrRaw !== '' && Number.isFinite(Number(fcrRaw)) && Number(fcrRaw) > 0)
+                ? Math.round(Number(fcrRaw))
+                : null;
+
+            return {
+                dataRegistro: reg.dataRegistro,
+                horario: (reg?.horaInicio && reg?.horaFim) ? `${reg.horaInicio}-${reg.horaFim}` : '--',
+                totalMin,
+                realMin,
+                nota,
+                profundoMin,
+                remMin,
+                leveMin,
+                acordadoMin,
+                restauradorMin,
+                recFisica,
+                recMental,
+                descanso,
+                ciclos,
+                hrv,
+                fcRepouso
+            };
+        }
+
+        async function gerarRelatorioSonoSncPDF() {
+            if (!window.jspdf || !window.jspdf.jsPDF) {
+                showToast('Biblioteca jsPDF não carregada. Verifique sua conexão.');
+                return;
+            }
+
+            const sStart = sonoPdfStart.value;
+            const sEnd = sonoPdfEnd.value;
+
+            btnConfirmGenerateSono.disabled = true;
+            btnConfirmGenerateSono.textContent = 'GERANDO PDF...';
+
+            try {
+                if (cacheRegistrosSonoCompletoPdf.length === 0) {
+                    await carregarRegistrosSonoCompletosPdf();
+                }
+
+                const noites = cacheRegistrosSonoCompletoPdf
+                    .filter(r => (!sStart || r.dataRegistro >= sStart) && (!sEnd || r.dataRegistro <= sEnd))
+                    .map(extrairDetalhesNoiteSonoPdf);
+
+                // Histórico completo de treinos para MM3 fiel na Prontidão
+                const treinosValidosTodos = (rawTreinosExecutados || []).filter(docItem =>
+                    docItem.dataExecucao && docItem.exercicio && Array.isArray(docItem.series) && docItem.series.some(isSerieValidaE1RM)
+                );
+                const eventosProntidaoTodos = calcularHistoricoDeltasPorExercicio(treinosValidosTodos);
+                const todosExSet = new Set(treinosValidosTodos.map(r => normalizarTexto(r.exercicio)));
+                const serieProntidaoPeriodo = montarSerieProntidaoPdf(eventosProntidaoTodos, todosExSet, sStart, sEnd, false);
+
+                const prontidaoPorData = new Map();
+                serieProntidaoPeriodo.forEach(p => prontidaoPorData.set(p.dataIso, p));
+
+                // Mapeia sessões executadas por data (mesmo no 1º dia de um exercício sem MM3)
+                const sessoesPorData = new Map();
+                treinosValidosTodos.forEach(docItem => {
+                    if ((sStart && docItem.dataExecucao < sStart) || (sEnd && docItem.dataExecucao > sEnd)) return;
+                    if (!sessoesPorData.has(docItem.dataExecucao)) {
+                        sessoesPorData.set(docItem.dataExecucao, {
+                            nomes: new Set(),
+                            seriesValidas: 0
+                        });
+                    }
+                    const entry = sessoesPorData.get(docItem.dataExecucao);
+                    const label = [docItem.nomeRotina, docItem.nomeTreino].filter(Boolean).join(' • ').toUpperCase();
+                    if (label) entry.nomes.add(label);
+                    entry.seriesValidas += docItem.series.filter(isSerieValidaE1RM).length;
+                });
+
+                // Cálculos de Médias de Sono & SNC
+                const media = arr => arr.length > 0 ? arr.reduce((a, b) => a + b, 0) / arr.length : null;
+                const fmtMin = m => m === null ? '--' : `${Math.floor(m / 60)}h${String(Math.round(m % 60)).padStart(2, '0')}m`;
+
+                const duracoes = noites.map(n => n.realMin ?? n.totalMin).filter(v => v !== null && v > 0);
+                const notas = noites.map(n => n.nota).filter(v => v !== null);
+                const profundos = noites.map(n => n.profundoMin).filter(v => v !== null);
+                const rems = noites.map(n => n.remMin).filter(v => v !== null);
+                const restauradores = noites.map(n => n.restauradorMin).filter(v => v !== null);
+                const recFisicas = noites.map(n => n.recFisica).filter(v => v !== null);
+                const recMentais = noites.map(n => n.recMental).filter(v => v !== null);
+                const descansos = noites.map(n => n.descanso).filter(v => v !== null);
+                const hrvs = noites.map(n => n.hrv).filter(v => v !== null);
+                const fcrs = noites.map(n => n.fcRepouso).filter(v => v !== null);
+
+                const medSonoMin = media(duracoes);
+                const medNota = media(notas);
+                const medProfMin = media(profundos);
+                const medRemMin = media(rems);
+                const medRestMin = media(restauradores);
+                const medRecFis = media(recFisicas);
+                const medRecMen = media(recMentais);
+                const medDescanso = media(descansos);
+                const medHrv = media(hrvs);
+                const medFcr = media(fcrs);
+
+                const noitesAbaixo7h = duracoes.filter(d => d < 420).length;
+                const noitesAbaixo6h = duracoes.filter(d => d < 360).length;
+
+                // Desvio recente de HRV e FCR (últimos 3 registros vs média do período)
+                let alertaSncRelogio = 'Estavel / Sem desvios criticos no periodo';
+                if (hrvs.length >= 3) {
+                    const hrvRecente = media(hrvs.slice(-3));
+                    const varHrvPct = ((hrvRecente - medHrv) / medHrv) * 100;
+                    if (varHrvPct <= -15) {
+                        alertaSncRelogio = `ALERTA SNC: HRV recente caiu ${formatarNumeroBR(Math.abs(varHrvPct), 1)}% vs. media do periodo (${Math.round(hrvRecente)} vs ${Math.round(medHrv)} ms)`;
+                    }
+                }
+                if (fcrs.length >= 3) {
+                    const fcrRecente = media(fcrs.slice(-3));
+                    const diffFcr = fcrRecente - medFcr;
+                    if (diffFcr >= 5) {
+                        alertaSncRelogio = `ALERTA SNC: FC Repouso recente subiu +${formatarNumeroBR(diffFcr, 1)} bpm (${Math.round(fcrRecente)} vs ${Math.round(medFcr)} bpm)`;
+                    }
+                }
+
+                // Diretriz de Volume (Regra do FUNDAMENTOS)
+                let diretrizVolume = 'Sem dados suficientes de sono para regular volume.';
+                if ((medSonoMin !== null && medSonoMin < 360) || (medRecFis !== null && medRecFis < 60)) {
+                    diretrizVolume = 'DEFICIT DE SONO (<6h ou Rec. Fisica <60%): reduzir volume semanal para ~8-10 series e priorizar recuperacao.';
+                } else if (medSonoMin !== null && medSonoMin < 420) {
+                    diretrizVolume = 'RECUPERACAO MODERADA (6h-7h): manter volume no piso/meio da faixa (8-11 series/sem), sem saltos de volume.';
+                } else if ((medSonoMin !== null && medSonoMin >= 420) || (medNota !== null && medNota >= 75)) {
+                    diretrizVolume = 'RECUPERACAO PLENA (>=7h ou Nota >=75): capacidade sistemica liberada para 8-14 series/sem.';
+                }
+
+                // Cruzamento "Seu Corpo em Números" (Sono Bom >=7h/Nota>=75 vs Sono Curto <7h/Nota<65)
+                const grupoSonoBom = [];
+                const grupoSonoCurto = [];
+                const noitesPorDataMap = new Map(noites.map(n => [n.dataRegistro, n]));
+
+                serieProntidaoPeriodo.forEach(p => {
+                    const noite = noitesPorDataMap.get(p.dataIso);
+                    if (!noite) return;
+                    const dur = noite.realMin ?? noite.totalMin;
+                    const ehCurto = (dur !== null && dur < 420) || (noite.nota !== null && noite.nota < 65);
+                    if (ehCurto) grupoSonoCurto.push(p.deltaPct);
+                    else grupoSonoBom.push(p.deltaPct);
+                });
+
+                // Montagem do PDF A4 (100% textual/tabular)
+                const { jsPDF } = window.jspdf;
+                const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+                const pageW = pdf.internal.pageSize.getWidth();
+                const pageH = pdf.internal.pageSize.getHeight();
+                const marginX = 10;
+                const contentW = pageW - marginX * 2;
+                const bottomLimit = pageH - 12;
+                let y = 12;
+
+                function garantirEspaco(alturaMm) {
+                    if (y + alturaMm > bottomLimit) {
+                        pdf.addPage();
+                        y = 12;
+                    }
+                }
+
+                function escreverTituloSecao(titulo) {
+                    garantirEspaco(9);
+                    y += 2;
+                    pdf.setFillColor(243, 244, 246);
+                    pdf.rect(marginX, y - 4, contentW, 6.2, 'F');
+                    pdf.setFont('helvetica', 'bold');
+                    pdf.setFontSize(9.5);
+                    pdf.setTextColor(3, 105, 161);
+                    pdf.text(limparTextoPDF(titulo), marginX + 2, y + 0.3);
+                    y += 5;
+                }
+
+                function escreverLinhas(texto, fontSize = 8.1, colorRgb = [31, 41, 55], isBold = false, indentMm = 0) {
+                    pdf.setFont('helvetica', isBold ? 'bold' : 'normal');
+                    pdf.setFontSize(fontSize);
+                    pdf.setTextColor(...colorRgb);
+                    const linhas = pdf.splitTextToSize(limparTextoPDF(texto), contentW - indentMm);
+                    const lineHeight = fontSize * 0.43;
+                    linhas.forEach(linha => {
+                        garantirEspaco(lineHeight + 1);
+                        pdf.text(linha, marginX + indentMm, y);
+                        y += lineHeight;
+                    });
+                }
+
+                function desenharTabela(colunas, linhasDados, fontSize = 7.2) {
+                    const rowPadY = 1.5;
+                    const lineH = fontSize * 0.42;
+
+                    function desenharCabecalho() {
+                        garantirEspaco(7);
+                        pdf.setFillColor(31, 41, 55);
+                        pdf.rect(marginX, y - 3.6, contentW, 5.4, 'F');
+                        pdf.setFont('helvetica', 'bold');
+                        pdf.setFontSize(fontSize);
+                        pdf.setTextColor(255, 255, 255);
+                        let x = marginX;
+                        colunas.forEach(col => {
+                            const txt = limparTextoPDF(col.label);
+                            const tx = col.align === 'right' ? x + col.w - 1.1 : x + 1.1;
+                            pdf.text(txt, tx, y, { align: col.align || 'left' });
+                            x += col.w;
+                        });
+                        y += 3.2;
+                    }
+
+                    desenharCabecalho();
+
+                    linhasDados.forEach((row, idx) => {
+                        pdf.setFont('helvetica', 'normal');
+                        pdf.setFontSize(fontSize);
+
+                        const celulasQuebradas = colunas.map((col, cIdx) =>
+                            pdf.splitTextToSize(limparTextoPDF(row[cIdx] ?? '--'), col.w - 2.0)
+                        );
+                        const maxLinhas = Math.max(...celulasQuebradas.map(arr => arr.length), 1);
+                        const rowH = maxLinhas * lineH + rowPadY * 1.4;
+
+                        if (y + rowH > bottomLimit) {
+                            pdf.addPage();
+                            y = 12;
+                            desenharCabecalho();
+                        }
+
+                        if (idx % 2 === 1) {
+                            pdf.setFillColor(249, 250, 251);
+                            pdf.rect(marginX, y - 2.6, contentW, rowH, 'F');
+                        }
+
+                        pdf.setTextColor(31, 41, 55);
+                        let x = marginX;
+                        colunas.forEach((col, cIdx) => {
+                            const linhasCel = celulasQuebradas[cIdx];
+                            const tx = col.align === 'right' ? x + col.w - 1.1 : x + 1.1;
+                            linhasCel.forEach((lTxt, lIdx) => {
+                                pdf.text(lTxt, tx, y + lIdx * lineH, { align: col.align || 'left' });
+                            });
+                            x += col.w;
+                        });
+
+                        pdf.setDrawColor(229, 231, 235);
+                        pdf.line(marginX, y + rowH - 2.6, marginX + contentW, y + rowH - 2.6);
+                        y += rowH;
+                    });
+                    y += 2;
+                }
+
+                // =========================================================
+                // CABEÇALHO
+                // =========================================================
+                const periodoTexto = `${sStart ? formatarDataCompleta(sStart) : 'Inicio'} a ${sEnd ? formatarDataCompleta(sEnd) : 'Hoje'}`;
+                pdf.setFillColor(24, 24, 32);
+                pdf.roundedRect(marginX, y, contentW, 23, 2, 2, 'F');
+                pdf.setTextColor(56, 189, 248);
+                pdf.setFont('helvetica', 'bold');
+                pdf.setFontSize(12);
+                pdf.text(limparTextoPDF('RELATORIO DE SONO, SNC & PRONTIDAO — GESTAO DE FADIGA'), marginX + 3.5, y + 6.8);
+
+                pdf.setTextColor(229, 231, 235);
+                pdf.setFont('helvetica', 'normal');
+                pdf.setFontSize(8);
+                pdf.text(
+                    limparTextoPDF(`Periodo: ${periodoTexto}  |  Noites avaliadas: ${noites.length}  |  Dias com treino: ${sessoesPorData.size}`),
+                    marginX + 3.5,
+                    y + 12.6
+                );
+                pdf.setTextColor(156, 163, 175);
+                pdf.setFontSize(7.4);
+                pdf.text(
+                    limparTextoPDF(`Perfil: ${usuarioEmail || 'Ativo'}  |  Base de Referencia: FUNDAMENTOS - ACAD.-NOVA ERA  |  Gerado: ${formatarDataCompleta(obterHojeIsoLocal())}`),
+                    marginX + 3.5,
+                    y + 18.2
+                );
+                y += 27;
+
+                // =========================================================
+                // 1. RESUMO DE SONO, ARQUITETURA & BIOMETRIA SNC
+                // =========================================================
+                escreverTituloSecao('1. MEDIAS DE SONO, ARQUITETURA RESTAURADORA E SNC (RELOGIO)');
+                if (noites.length > 0) {
+                    escreverLinhas(
+                        `Duracao Media: ${fmtMin(medSonoMin)}  |  Nota Media: ${medNota !== null ? Math.round(medNota) + '/100' : '--'}  |  Noites < 7h: ${noitesAbaixo7h}/${noites.length}  |  Noites < 6h: ${noitesAbaixo6h}/${noites.length}`,
+                        8.1,
+                        [31, 41, 55],
+                        true
+                    );
+                    escreverLinhas(
+                        `Arquitetura (Media): Profundo ${fmtMin(medProfMin)} + REM ${fmtMin(medRemMin)} = ${fmtMin(medRestMin)} restaurador  |  Fatores SH_2: Rec. Fisica ${medRecFis !== null ? Math.round(medRecFis) + '%' : '--'} | Rec. Mental ${medRecMen !== null ? Math.round(medRecMen) + '%' : '--'} | Descanso ${medDescanso !== null ? Math.round(medDescanso) + '%' : '--'}`,
+                        8,
+                        [55, 65, 81]
+                    );
+                    escreverLinhas(
+                        `Biometria SNC (Relogio): HRV Medio ${medHrv !== null ? Math.round(medHrv) + ' ms' : '--'}  |  FC Repouso Media ${medFcr !== null ? Math.round(medFcr) + ' bpm' : '--'}  |  Status SNC: ${alertaSncRelogio}`,
+                        8,
+                        [55, 65, 81]
+                    );
+                    escreverLinhas(`Diretriz de Volume (Nova Era): ${diretrizVolume}`, 8.1, [3, 105, 161], true);
+                } else {
+                    escreverLinhas('Nenhum registro de sono encontrado no periodo selecionado.', 8, [107, 114, 128]);
+                }
+
+                // =========================================================
+                // 2. SEU CORPO EM NUMEROS (SONO x FORCA DO TREINO)
+                // =========================================================
+                escreverTituloSecao('2. SEU CORPO EM NUMEROS — IMPACTO DO SONO NA FORCA (1a SERIE vs. MM3)');
+                if (grupoSonoBom.length + grupoSonoCurto.length > 0) {
+                    const medBom = media(grupoSonoBom);
+                    const medCurto = media(grupoSonoCurto);
+                    const quedasBom = grupoSonoBom.filter(d => d < -5).length;
+                    const quedasCurto = grupoSonoCurto.filter(d => d < -5).length;
+
+                    const colsCorr = [
+                        { label: 'Condicao da Noite Anterior', w: 68, align: 'left' },
+                        { label: 'Treinos', w: 22, align: 'right' },
+                        { label: 'Delta Medio Forca', w: 42, align: 'right' },
+                        { label: 'Quedas < -5%', w: 58, align: 'right' }
+                    ];
+                    const rowsCorr = [
+                        [
+                            'Sono Adequado (>= 7h e Nota >= 65)',
+                            String(grupoSonoBom.length),
+                            medBom !== null ? formatarDeltaPctProntidao(medBom) : '--',
+                            `${quedasBom} sessao(oes)`
+                        ],
+                        [
+                            'Sono Curto / Baixa Qualidade (< 7h ou Nota < 65)',
+                            String(grupoSonoCurto.length),
+                            medCurto !== null ? formatarDeltaPctProntidao(medCurto) : '--',
+                            `${quedasCurto} sessao(oes)`
+                        ]
+                    ];
+                    desenharTabela(colsCorr, rowsCorr, 7.5);
+
+                    let diagnosticoCruzado = 'Padrao equilibrado: manter monitoramento continuo.';
+                    if (quedasCurto > 0 && quedasBom === 0) {
+                        diagnosticoCruzado = 'Diagnostico: Suas quedas de forca ocorreram APENAS apos sono curto (fadiga aguda por sono, nao excesso de volume).';
+                    } else if (quedasBom >= 2) {
+                        diagnosticoCruzado = 'Diagnostico: Quedas de forca mesmo com sono adequado (>=7h) -> sinal de fadiga real de treino/SNC (avaliar corte de volume ou deload).';
+                    } else if (grupoSonoCurto.length > 0 && medCurto !== null && medCurto >= -2) {
+                        diagnosticoCruzado = 'Diagnostico: Boa resiliencia aguda (forca mantida mesmo sob sono curto), mas evitar acumulo cronico.';
+                    }
+                    escreverLinhas(diagnosticoCruzado, 8, [31, 41, 55], true);
+                } else {
+                    escreverLinhas('Ainda nao ha dias simultaneos de sono + prontidao calculada neste recorte.', 8, [107, 114, 128]);
+                }
+
+                // =========================================================
+                // 3. TABELA CRONOLOGICA: SONO x SNC x PRONTIDAO DO TREINO
+                // =========================================================
+                escreverTituloSecao('3. HISTORICO DIARIO CRUZADO (SONO x SNC x PRONTIDAO DO TREINO)');
+                const todasDatasSet = new Set([
+                    ...noites.map(n => n.dataRegistro),
+                    ...Array.from(sessoesPorData.keys())
+                ]);
+                const datasCrono = Array.from(todasDatasSet).sort((a, b) => a.localeCompare(b));
+
+                if (datasCrono.length > 0) {
+                    const colsDia = [
+                        { label: 'Data', w: 20, align: 'left' },
+                        { label: 'Sono (Real/Tot)', w: 27, align: 'left' },
+                        { label: 'Prof+REM', w: 21, align: 'right' },
+                        { label: 'Nota / RecFis', w: 25, align: 'left' },
+                        { label: 'HRV / FCR', w: 23, align: 'left' },
+                        { label: 'Treino & Prontidao', w: 74, align: 'left' }
+                    ];
+
+                    const rowsDia = datasCrono.map(d => {
+                        const n = noitesPorDataMap.get(d);
+                        const sess = sessoesPorData.get(d);
+                        const pront = prontidaoPorData.get(d);
+
+                        const sonoStr = n
+                            ? `${fmtMin(n.realMin)} / ${fmtMin(n.totalMin)}`
+                            : 'Sem reg.';
+                        const restStr = (n && n.restauradorMin !== null) ? fmtMin(n.restauradorMin) : '--';
+                        const notaRecStr = n
+                            ? `${n.nota ?? '--'} / ${n.recFisica !== null ? n.recFisica + '%' : '--'}`
+                            : '--';
+                        const bioStr = n
+                            ? `${n.hrv ?? '--'}ms / ${n.fcRepouso ?? '--'}`
+                            : '--';
+
+                        let treinoStr = 'Descanso';
+                        if (sess) {
+                            const nomesStr = Array.from(sess.nomes).join(' + ') || 'Treino';
+                            if (pront) {
+                                treinoStr = `${nomesStr} | ${formatarDeltaPctProntidao(pront.deltaPct)} (${pront.estilo.badgeTexto})`;
+                            } else {
+                                treinoStr = `${nomesStr} (${sess.seriesValidas} series - base MM3)`;
+                            }
+                        }
+
+                        return [
+                            formatarDataCurta(d, true),
+                            sonoStr,
+                            restStr,
+                            notaRecStr,
+                            bioStr,
+                            treinoStr
+                        ];
+                    });
+
+                    desenharTabela(colsDia, rowsDia, 7.0);
+                }
+
+                // =========================================================
+                // 4. PONTOS DE ATENCAO E RECOMENDACAO DE DELOAD / AJUSTE
+                // =========================================================
+                escreverTituloSecao('4. ALERTAS CRITICOS & RECOMENDACAO DE DELOAD (NOVA ERA)');
+                const alertas = [];
+                noites.forEach(n => {
+                    const dur = n.realMin ?? n.totalMin;
+                    const pront = prontidaoPorData.get(n.dataRegistro);
+                    if (dur !== null && dur < 360) {
+                        alertas.push(`- ${formatarDataCurta(n.dataRegistro, true)}: Sono critico (${fmtMin(dur)})${pront ? ` -> Forca no dia: ${formatarDeltaPctProntidao(pront.deltaPct)}` : ''}.`);
+                    } else if (pront && pront.deltaPct < -5) {
+                        alertas.push(`- ${formatarDataCurta(n.dataRegistro, true)}: Queda de forca ${formatarDeltaPctProntidao(pront.deltaPct)} (${pront.estilo.badgeTexto}) | Sono: ${fmtMin(dur)} (Nota ${n.nota ?? '--'}).`);
+                    }
+                });
+
+                const temStreakQueda = serieProntidaoPeriodo.some(p => p.quedasConsecutivas >= 2);
+                if (alertas.length > 0) {
+                    alertas.forEach(a => escreverLinhas(a, 7.8, [180, 83, 9]));
+                } else {
+                    escreverLinhas('- Nenhum dia critico de sono (<6h) ou queda relevante de forca (< -5%) registrado neste periodo.', 7.9, [15, 118, 110]);
+                }
+
+                y += 1.5;
+                const vereditoDeload = temStreakQueda
+                    ? 'ACAO RECOMENDADA: Detected 2+ sessoes seguidas com queda < -5%. Aplicar semana de Deload (-30% a -40% de volume, mantendo cargas longe da falha) ou 1-2 dias extras de descanso.'
+                    : 'ACAO RECOMENDADA: Sem necessidade de deload emergencial. Manter progressao controlada e proteger janela de 7h-8h de sono.';
+                escreverLinhas(vereditoDeload, 8, [31, 41, 55], true);
+
+                // Rodapé com numeração
+                const totalPaginas = pdf.internal.getNumberOfPages();
+                for (let p = 1; p <= totalPaginas; p++) {
+                    pdf.setPage(p);
+                    pdf.setFont('helvetica', 'normal');
+                    pdf.setFontSize(7.2);
+                    pdf.setTextColor(156, 163, 175);
+                    pdf.text(
+                        limparTextoPDF(`Perfil: ${usuarioEmail || 'Ativo'} | Relatorio Sono, SNC & Prontidao | Pagina ${p}/${totalPaginas}`),
+                        marginX,
+                        pageH - 6
+                    );
+                }
+
+                const nomeArquivo = `Sono_SNC_Prontidao_${obterHojeIsoLocal()}.pdf`;
+                pdf.save(nomeArquivo);
+                showToast('Relatório de Sono & Prontidão gerado!');
+                fecharModalExportSono();
+            } catch (err) {
+                console.error('Erro ao gerar PDF de Sono & Prontidão:', err);
+                showToast('Erro ao gerar relatório de Sono. Veja o console.');
+            } finally {
+                btnConfirmGenerateSono.disabled = false;
+                btnConfirmGenerateSono.textContent = 'Gerar Relatório';
+            }
+        }
+
+        if (btnConfirmGenerateSono) {
+            btnConfirmGenerateSono.addEventListener('click', gerarRelatorioSonoSncPDF);
         }
         btnClosePdfModal.addEventListener('click', fecharModalExportPdf);
         btnCancelPdf.addEventListener('click', fecharModalExportPdf);
