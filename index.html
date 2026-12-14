@@ -4016,6 +4016,44 @@
             </div>
         </div>
     </div>
+    <!-- Modal: Mapa Articular, Dores & Semáforo -->
+<div id="modal-export-articular" class="modal-overlay">
+    <div class="modal-card pdf-modal-card">
+        <div class="bi-info-modal-header">
+            <h3>Mapa Articular, Dores & Semáforo</h3>
+            <button type="button" id="btn-close-articular-modal" class="btn-close-info-modal" title="Fechar">✕</button>
+        </div>
+
+        <div class="bi-filter-item">
+            <label>Janela de Análise (ancorada no último registro):</label>
+            <div class="ciclo-weeks-row" id="articular-days-toggle">
+                <button type="button" class="ciclo-week-btn" data-days="14">14 dias</button>
+                <button type="button" class="ciclo-week-btn active" data-days="30">30 dias</button>
+                <button type="button" class="ciclo-week-btn" data-days="60">60 dias</button>
+            </div>
+        </div>
+
+        <div class="pdf-date-row">
+            <div class="bi-filter-item">
+                <label for="articular-pdf-start">Data Inicial:</label>
+                <input type="date" id="articular-pdf-start">
+            </div>
+            <div class="bi-filter-item">
+                <label for="articular-pdf-end">Data Final:</label>
+                <input type="date" id="articular-pdf-end">
+            </div>
+        </div>
+
+        <div id="articular-pdf-preview-summary" class="pdf-preview-summary">
+            Carregando histórico de check-ins e relatos...
+        </div>
+
+        <div class="modal-actions">
+            <button type="button" id="btn-cancel-articular-pdf" class="btn-secondary">Cancelar</button>
+            <button type="button" id="btn-confirm-generate-articular" class="btn-primary">Gerar Mapa</button>
+        </div>
+    </div>
+</div>
     <!-- Modal: Sono, SNC & Prontidão -->
 <div id="modal-export-sono" class="modal-overlay">
     <div class="modal-card pdf-modal-card">
@@ -5268,6 +5306,15 @@
             </div>
             <span class="pdf-hub-card-desc">
                 Arquitetura do sono (Profundo + REM), Nota e Recuperação Física, HRV e FC de Repouso (SNC), comparativo "Seu Corpo em Números" (Sono × Força) e diagnóstico diário.
+            </span>
+        </button>
+            <button type="button" id="btn-hub-articular" class="pdf-hub-card" style="border-left-color: #f59e0b;">
+            <div class="pdf-hub-card-top">
+                <span class="pdf-hub-card-title">4. Mapa Articular, Dores & Semáforo</span>
+                <span class="pdf-hub-card-tag">Filtro Tendíneo</span>
+            </div>
+            <span class="pdf-hub-card-desc">
+                Incidência de dor articular vs. DMT, cruzamento com exercícios das 24–48h anteriores, taxa de acerto do Semáforo de Recuperação e relatos empíricos das sessões.
             </span>
         </button>
         </div>
@@ -16216,6 +16263,607 @@
 
         if (btnConfirmGenerateSono) {
             btnConfirmGenerateSono.addEventListener('click', gerarRelatorioSonoSncPDF);
+        }
+        /* =========================================================================
+           EXPORTAÇÃO PDF 4 — MAPA ARTICULAR, DORES & SEMÁFORO (FILTRO TENDÍNEO)
+           ========================================================================= */
+        const btnHubArticular = document.getElementById('btn-hub-articular');
+        const modalExportArticular = document.getElementById('modal-export-articular');
+        const btnCloseArticularModal = document.getElementById('btn-close-articular-modal');
+        const btnCancelArticularPdf = document.getElementById('btn-cancel-articular-pdf');
+        const btnConfirmGenerateArticular = document.getElementById('btn-confirm-generate-articular');
+        const articularDaysToggle = document.getElementById('articular-days-toggle');
+        const articularPdfStart = document.getElementById('articular-pdf-start');
+        const articularPdfEnd = document.getElementById('articular-pdf-end');
+        const articularPdfPreviewSummary = document.getElementById('articular-pdf-preview-summary');
+
+        let cacheCheckinsCompletoPdf = [];
+        let cacheRelatosCompletoPdf = [];
+
+        const LABELS_ARTICULACOES_PDF = {
+            ombro: 'Ombro',
+            cotovelo: 'Cotovelo',
+            punho: 'Punho',
+            coluna: 'Coluna / Lombar',
+            quadril: 'Quadril',
+            joelho: 'Joelho',
+            tornozelo: 'Tornozelo'
+        };
+
+        async function carregarDadosArticularesCompletosPdf() {
+            if (!usuarioAtivo) return;
+            try {
+                const qCheckins = query(collection(db, 'checkins_diarios'), where('usuario', '==', usuarioAtivo));
+                const qRelatosA = query(collection(db, 'relatos_sessao'), where('usuario', '==', usuarioAtivo));
+                const qRelatosB = query(collection(db, 'relatos_empiricos'), where('usuario', '==', usuarioAtivo));
+
+                const [snapCheckins, snapRelA, snapRelB] = await Promise.all([
+                    getDocs(qCheckins).catch(() => null),
+                    getDocs(qRelatosA).catch(() => null),
+                    getDocs(qRelatosB).catch(() => null)
+                ]);
+
+                const mapaCheckins = new Map();
+                if (snapCheckins) {
+                    snapCheckins.forEach(docSnap => {
+                        const d = { id: docSnap.id, ...docSnap.data() };
+                        const dataIso = d?.data || '';
+                        if (/^\d{4}-\d{2}-\d{2}$/.test(dataIso)) {
+                            mapaCheckins.set(dataIso, d);
+                        }
+                    });
+                }
+                cacheCheckinsCompletoPdf = Array.from(mapaCheckins.values())
+                    .sort((a, b) => a.data.localeCompare(b.data));
+
+                const mapaRelatos = new Map();
+                [snapRelA, snapRelB].forEach(snap => {
+                    if (!snap) return;
+                    snap.forEach(docSnap => {
+                        const r = { id: docSnap.id, ...docSnap.data() };
+                        const dataIso = r?.data || r?.dataExecucao || r?.dataSessao || '';
+                        const texto = (r?.texto || r?.relato || r?.observacao || r?.descricao || r?.conteudo || '').trim();
+                        const tags = Array.isArray(r?.tags) ? r.tags : (Array.isArray(r?.etiquetas) ? r.etiquetas : []);
+                        if (!/^\d{4}-\d{2}-\d{2}$/.test(dataIso)) return;
+                        if (!texto && tags.length === 0) return;
+
+                        const chave = `${dataIso}||${r?.nomeTreino || r?.sessao || docSnap.id}`;
+                        mapaRelatos.set(chave, {
+                            data: dataIso,
+                            rotina: (r?.nomeRotina || '').trim().toUpperCase(),
+                            sessao: (r?.nomeTreino || r?.sessao || '').trim().toUpperCase(),
+                            tags,
+                            texto
+                        });
+                    });
+                });
+                cacheRelatosCompletoPdf = Array.from(mapaRelatos.values())
+                    .sort((a, b) => a.data.localeCompare(b.data));
+            } catch (err) {
+                console.warn('Aviso ao carregar check-ins/relatos para PDF:', err);
+            }
+        }
+
+        function aplicarAtalhoDiasArticularPdf(qtdDias) {
+            const datasCheck = cacheCheckinsCompletoPdf.map(c => c.data);
+            const datasTreino = (rawTreinosExecutados || [])
+                .map(r => r.dataExecucao)
+                .filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d))
+                .sort((a, b) => a.localeCompare(b));
+
+            const ultimaData = datasCheck[datasCheck.length - 1]
+                || datasTreino[datasTreino.length - 1]
+                || obterHojeIsoLocal();
+
+            const endMs = parseIsoParaUtcMs(ultimaData);
+            const startMs = endMs - (qtdDias - 1) * 86400000;
+            articularPdfStart.value = new Date(startMs).toISOString().slice(0, 10);
+            articularPdfEnd.value = ultimaData;
+        }
+
+        function atualizarResumoModalArticularPdf() {
+            const aStart = articularPdfStart.value;
+            const aEnd = articularPdfEnd.value;
+
+            const checkinsFiltrados = cacheCheckinsCompletoPdf.filter(c => {
+                if (aStart && c.data < aStart) return false;
+                if (aEnd && c.data > aEnd) return false;
+                return true;
+            });
+
+            const relatosFiltrados = cacheRelatosCompletoPdf.filter(r => {
+                if (aStart && r.data < aStart) return false;
+                if (aEnd && r.data > aEnd) return false;
+                return true;
+            });
+
+            if (checkinsFiltrados.length === 0 && relatosFiltrados.length === 0) {
+                articularPdfPreviewSummary.textContent = 'Nenhum check-in ou relato encontrado neste período.';
+                btnConfirmGenerateArticular.disabled = true;
+                return;
+            }
+
+            let diasDorArt = 0;
+            checkinsFiltrados.forEach(c => {
+                const temDor = Object.values(c?.dorArticular || {}).some(v => v === 'Leve' || v === 'Forte');
+                if (temDor) diasDorArt += 1;
+            });
+
+            articularPdfPreviewSummary.textContent =
+                `${checkinsFiltrados.length} check-in(s) (${diasDorArt} com alerta articular) e ${relatosFiltrados.length} relato(s) de sessão no período.`;
+            btnConfirmGenerateArticular.disabled = false;
+        }
+
+        async function abrirModalExportArticular() {
+            if (!usuarioAtivo) return;
+            articularPdfPreviewSummary.textContent = 'Carregando check-ins e relatos...';
+            btnConfirmGenerateArticular.disabled = true;
+            modalExportArticular.classList.add('open');
+
+            await carregarDadosArticularesCompletosPdf();
+
+            if (articularDaysToggle) {
+                articularDaysToggle.querySelectorAll('.ciclo-week-btn').forEach(b => {
+                    b.classList.toggle('active', b.dataset.days === '30');
+                });
+            }
+            aplicarAtalhoDiasArticularPdf(30);
+            atualizarResumoModalArticularPdf();
+        }
+
+        function fecharModalExportArticular() {
+            modalExportArticular.classList.remove('open');
+        }
+
+        if (btnHubArticular) btnHubArticular.addEventListener('click', abrirModalExportArticular);
+        if (btnCloseArticularModal) btnCloseArticularModal.addEventListener('click', fecharModalExportArticular);
+        if (btnCancelArticularPdf) btnCancelArticularPdf.addEventListener('click', fecharModalExportArticular);
+        if (modalExportArticular) {
+            modalExportArticular.addEventListener('click', (e) => {
+                if (e.target === modalExportArticular) fecharModalExportArticular();
+            });
+        }
+        if (articularPdfStart) articularPdfStart.addEventListener('change', atualizarResumoModalArticularPdf);
+        if (articularPdfEnd) articularPdfEnd.addEventListener('change', atualizarResumoModalArticularPdf);
+        if (articularDaysToggle) {
+            articularDaysToggle.querySelectorAll('.ciclo-week-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    articularDaysToggle.querySelectorAll('.ciclo-week-btn').forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    aplicarAtalhoDiasArticularPdf(Number(btn.dataset.days) || 30);
+                    atualizarResumoModalArticularPdf();
+                });
+            });
+        }
+
+        // Identifica risco tendíneo/articular intrínseco do exercício (Regra Filtro Articular - Nova Era)
+        function classificarEstresseArticularExercicioPdf(nomeExercicio) {
+            const n = normalizarParaClassificacao(nomeExercicio);
+            if (/(extensora|agachamento|bulgaro|leg press|hack)/.test(n)) {
+                return { articulacao: 'joelho', altoRisco: n.includes('extensora') };
+            }
+            if (/(triceps testa|frances|rosca direta|rosca 45|martelo|inversa)/.test(n)) {
+                return { articulacao: 'cotovelo', altoRisco: /(testa|frances)/.test(n) };
+            }
+            if (/(supino|elevacao lateral|elevacao frontal|desenvolvimento|crossover|peck deck)/.test(n)) {
+                return { articulacao: 'ombro', altoRisco: /(desenvolvimento|supino reto)/.test(n) };
+            }
+            if (/(stiff|banco romano|remada curvada|agachamento livre)/.test(n)) {
+                return { articulacao: 'coluna', altoRisco: /(stiff|remada curvada)/.test(n) };
+            }
+            return { articulacao: null, altoRisco: false };
+        }
+
+        async function gerarRelatorioMapaArticularPDF() {
+            if (!window.jspdf || !window.jspdf.jsPDF) {
+                showToast('Biblioteca jsPDF não carregada. Verifique sua conexão.');
+                return;
+            }
+
+            const aStart = articularPdfStart.value;
+            const aEnd = articularPdfEnd.value;
+
+            btnConfirmGenerateArticular.disabled = true;
+            btnConfirmGenerateArticular.textContent = 'GERANDO MAPA...';
+
+            try {
+                if (cacheCheckinsCompletoPdf.length === 0 && cacheRelatosCompletoPdf.length === 0) {
+                    await carregarDadosArticularesCompletosPdf();
+                }
+
+                const checkins = cacheCheckinsCompletoPdf.filter(c =>
+                    (!aStart || c.data >= aStart) && (!aEnd || c.data <= aEnd)
+                );
+                const relatos = cacheRelatosCompletoPdf.filter(r =>
+                    (!aStart || r.data >= aStart) && (!aEnd || r.data <= aEnd)
+                );
+
+                // Indexa treinos por data para cruzamento de 24-48h antes da dor articular
+                const treinosPorData = new Map();
+                (rawTreinosExecutados || []).forEach(docItem => {
+                    if (!docItem.dataExecucao || !docItem.exercicio || !Array.isArray(docItem.series)) return;
+                    const validas = docItem.series.filter(isSerieValidaE1RM);
+                    if (validas.length === 0) return;
+
+                    if (!treinosPorData.has(docItem.dataExecucao)) treinosPorData.set(docItem.dataExecucao, []);
+                    const maxKg = Math.max(...validas.map(s => Number(s.kg) || 0));
+                    treinosPorData.get(docItem.dataExecucao).push({
+                        exercicio: docItem.exercicio.trim(),
+                        series: validas.length,
+                        maxKg,
+                        sessao: (docItem.nomeTreino || '').trim().toUpperCase()
+                    });
+                });
+
+                function obterExerciciosJanelaAnterior(dataIso, diasAtrasMax = 2) {
+                    const baseMs = parseIsoParaUtcMs(dataIso);
+                    if (baseMs === null) return [];
+                    const encontrados = [];
+                    for (let d = 0; d <= diasAtrasMax; d++) {
+                        const iso = new Date(baseMs - d * 86400000).toISOString().slice(0, 10);
+                        const lista = treinosPorData.get(iso) || [];
+                        lista.forEach(item => {
+                            const tagDia = d === 0 ? 'No dia' : (d === 1 ? '24h antes' : '48h antes');
+                            encontrados.push({ ...item, tagDia, diasAtras: d });
+                        });
+                    }
+                    return encontrados;
+                }
+
+                // 1. Estatísticas de Sensação e Semáforo
+                let qtdOtimo = 0, qtdNormal = 0, qtdPesado = 0;
+                let semSim = 0, semNao = 0, semNaoSei = 0;
+
+                // 2. Contagem por Articulação e por Região Muscular (DMT)
+                const statsArticulacao = new Map();
+                Object.keys(LABELS_ARTICULACOES_PDF).forEach(k => {
+                    statsArticulacao.set(k, {
+                        key: k,
+                        label: LABELS_ARTICULACOES_PDF[k],
+                        leve: 0,
+                        forte: 0,
+                        ultimaData: '',
+                        exerciciosAssociados: new Map()
+                    });
+                });
+
+                const statsMuscularDmt = new Map();
+                const episodiosArticulares = [];
+
+                checkins.forEach(c => {
+                    if (c.sensacao === 'Ótimo') qtdOtimo += 1;
+                    else if (c.sensacao === 'Pesado') qtdPesado += 1;
+                    else qtdNormal += 1;
+
+                    if (c.semaforoBateu === 'Sim') semSim += 1;
+                    else if (c.semaforoBateu === 'Não') semNao += 1;
+                    else semNaoSei += 1;
+
+                    // Dor Muscular (DMT)
+                    Object.entries(c?.dorMuscular || {}).forEach(([reg, nivel]) => {
+                        if (nivel !== 'Leve' && nivel !== 'Forte') return;
+                        if (!statsMuscularDmt.has(reg)) {
+                            statsMuscularDmt.set(reg, { regiao: reg, leve: 0, forte: 0 });
+                        }
+                        const st = statsMuscularDmt.get(reg);
+                        if (nivel === 'Forte') st.forte += 1;
+                        else st.leve += 1;
+                    });
+
+                    // Dor Articular + Gatilhos nas últimas 24-48h
+                    const doresDoDia = [];
+                    Object.entries(c?.dorArticular || {}).forEach(([artKey, nivel]) => {
+                        if (nivel !== 'Leve' && nivel !== 'Forte') return;
+                        const label = LABELS_ARTICULACOES_PDF[artKey] || artKey;
+                        doresDoDia.push(`${label} (${nivel})`);
+
+                        if (!statsArticulacao.has(artKey)) {
+                            statsArticulacao.set(artKey, {
+                                key: artKey,
+                                label,
+                                leve: 0,
+                                forte: 0,
+                                ultimaData: '',
+                                exerciciosAssociados: new Map()
+                            });
+                        }
+                        const stArt = statsArticulacao.get(artKey);
+                        if (nivel === 'Forte') stArt.forte += 1;
+                        else stArt.leve += 1;
+                        if (c.data > stArt.ultimaData) stArt.ultimaData = c.data;
+
+                        const exsJanela = obterExerciciosJanelaAnterior(c.data, 2);
+                        exsJanela.forEach(ex => {
+                            const infoRisco = classificarEstresseArticularExercicioPdf(ex.exercicio);
+                            // Prioriza exercícios biomecanicamente ligados à articulação ou todos se não houver match direto
+                            const pesoMatch = infoRisco.articulacao === artKey ? 2 : 1;
+                            const atual = stArt.exerciciosAssociados.get(ex.exercicio) || 0;
+                            stArt.exerciciosAssociados.set(ex.exercicio, atual + pesoMatch);
+                        });
+                    });
+
+                    if (doresDoDia.length > 0) {
+                        const exsJanela = obterExerciciosJanelaAnterior(c.data, 2);
+                        const resumoExs = exsJanela.length > 0
+                            ? exsJanela.map(e => `${e.exercicio} [${e.tagDia}]`).join(', ')
+                            : 'Sem treino registrado nas 48h anteriores';
+                        episodiosArticulares.push({
+                            data: c.data,
+                            sensacao: c.sensacao || 'Normal',
+                            doresStr: doresDoDia.join(', '),
+                            gatilhosStr: resumoExs
+                        });
+                    }
+                });
+
+                const rankingArticular = Array.from(statsArticulacao.values())
+                    .filter(a => a.leve + a.forte > 0)
+                    .sort((a, b) => (b.forte * 3 + b.leve) - (a.forte * 3 + a.leve));
+
+                const rankingDmt = Array.from(statsMuscularDmt.values())
+                    .sort((a, b) => (b.forte * 3 + b.leve) - (a.forte * 3 + a.leve));
+
+                const totalAvaliadosSem = semSim + semNao;
+                const taxaAcertoSem = totalAvaliadosSem > 0 ? (semSim / totalAvaliadosSem) * 100 : null;
+
+                // Montagem do PDF A4 (100% textual/tabular)
+                const { jsPDF } = window.jspdf;
+                const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+                const pageW = pdf.internal.pageSize.getWidth();
+                const pageH = pdf.internal.pageSize.getHeight();
+                const marginX = 10;
+                const contentW = pageW - marginX * 2;
+                const bottomLimit = pageH - 12;
+                let y = 12;
+
+                function garantirEspaco(alturaMm) {
+                    if (y + alturaMm > bottomLimit) {
+                        pdf.addPage();
+                        y = 12;
+                    }
+                }
+
+                function escreverTituloSecao(titulo) {
+                    garantirEspaco(9);
+                    y += 2;
+                    pdf.setFillColor(243, 244, 246);
+                    pdf.rect(marginX, y - 4, contentW, 6.2, 'F');
+                    pdf.setFont('helvetica', 'bold');
+                    pdf.setFontSize(9.5);
+                    pdf.setTextColor(180, 83, 9);
+                    pdf.text(limparTextoPDF(titulo), marginX + 2, y + 0.3);
+                    y += 5;
+                }
+
+                function escreverLinhas(texto, fontSize = 8.1, colorRgb = [31, 41, 55], isBold = false, indentMm = 0) {
+                    pdf.setFont('helvetica', isBold ? 'bold' : 'normal');
+                    pdf.setFontSize(fontSize);
+                    pdf.setTextColor(...colorRgb);
+                    const linhas = pdf.splitTextToSize(limparTextoPDF(texto), contentW - indentMm);
+                    const lineHeight = fontSize * 0.43;
+                    linhas.forEach(linha => {
+                        garantirEspaco(lineHeight + 1);
+                        pdf.text(linha, marginX + indentMm, y);
+                        y += lineHeight;
+                    });
+                }
+
+                function desenharTabela(colunas, linhasDados, fontSize = 7.2) {
+                    const rowPadY = 1.5;
+                    const lineH = fontSize * 0.42;
+
+                    function desenharCabecalho() {
+                        garantirEspaco(7);
+                        pdf.setFillColor(31, 41, 55);
+                        pdf.rect(marginX, y - 3.6, contentW, 5.4, 'F');
+                        pdf.setFont('helvetica', 'bold');
+                        pdf.setFontSize(fontSize);
+                        pdf.setTextColor(255, 255, 255);
+                        let x = marginX;
+                        colunas.forEach(col => {
+                            const txt = limparTextoPDF(col.label);
+                            const tx = col.align === 'right' ? x + col.w - 1.1 : x + 1.1;
+                            pdf.text(txt, tx, y, { align: col.align || 'left' });
+                            x += col.w;
+                        });
+                        y += 3.2;
+                    }
+
+                    desenharCabecalho();
+
+                    linhasDados.forEach((row, idx) => {
+                        pdf.setFont('helvetica', 'normal');
+                        pdf.setFontSize(fontSize);
+
+                        const celulasQuebradas = colunas.map((col, cIdx) =>
+                            pdf.splitTextToSize(limparTextoPDF(row[cIdx] ?? '--'), col.w - 2.0)
+                        );
+                        const maxLinhas = Math.max(...celulasQuebradas.map(arr => arr.length), 1);
+                        const rowH = maxLinhas * lineH + rowPadY * 1.4;
+
+                        if (y + rowH > bottomLimit) {
+                            pdf.addPage();
+                            y = 12;
+                            desenharCabecalho();
+                        }
+
+                        if (idx % 2 === 1) {
+                            pdf.setFillColor(249, 250, 251);
+                            pdf.rect(marginX, y - 2.6, contentW, rowH, 'F');
+                        }
+
+                        pdf.setTextColor(31, 41, 55);
+                        let x = marginX;
+                        colunas.forEach((col, cIdx) => {
+                            const linhasCel = celulasQuebradas[cIdx];
+                            const tx = col.align === 'right' ? x + col.w - 1.1 : x + 1.1;
+                            linhasCel.forEach((lTxt, lIdx) => {
+                                pdf.text(lTxt, tx, y + lIdx * lineH, { align: col.align || 'left' });
+                            });
+                            x += col.w;
+                        });
+
+                        pdf.setDrawColor(229, 231, 235);
+                        pdf.line(marginX, y + rowH - 2.6, marginX + contentW, y + rowH - 2.6);
+                        y += rowH;
+                    });
+                    y += 2;
+                }
+
+                // =========================================================
+                // CABEÇALHO
+                // =========================================================
+                const periodoTexto = `${aStart ? formatarDataCompleta(aStart) : 'Inicio'} a ${aEnd ? formatarDataCompleta(aEnd) : 'Hoje'}`;
+                pdf.setFillColor(24, 24, 32);
+                pdf.roundedRect(marginX, y, contentW, 23, 2, 2, 'F');
+                pdf.setTextColor(245, 158, 11);
+                pdf.setFont('helvetica', 'bold');
+                pdf.setFontSize(12);
+                pdf.text(limparTextoPDF('MAPA ARTICULAR, DORES & SEMAFORO — PROTECAO ESTRUTURAL'), marginX + 3.5, y + 6.8);
+
+                pdf.setTextColor(229, 231, 235);
+                pdf.setFont('helvetica', 'normal');
+                pdf.setFontSize(8);
+                pdf.text(
+                    limparTextoPDF(`Periodo: ${periodoTexto}  |  Check-ins: ${checkins.length}  |  Episodios articulares: ${episodiosArticulares.length}  |  Relatos: ${relatos.length}`),
+                    marginX + 3.5,
+                    y + 12.6
+                );
+                pdf.setTextColor(156, 163, 175);
+                pdf.setFontSize(7.4);
+                pdf.text(
+                    limparTextoPDF(`Perfil: ${usuarioEmail || 'Ativo'}  |  Regra: Filtro Articular & Tendineo (NOVA ERA)  |  Gerado: ${formatarDataCompleta(obterHojeIsoLocal())}`),
+                    marginX + 3.5,
+                    y + 18.2
+                );
+                y += 27;
+
+                // =========================================================
+                // 1. PRONTIDAO SUBJETIVA & CALIBRACAO DO SEMAFORO
+                // =========================================================
+                escreverTituloSecao('1. DISPOSICAO SUBJETIVA (CHECK-IN) & CALIBRACAO DO SEMAFORO');
+                escreverLinhas(
+                    `Sensacao diaria (${checkins.length} dias): Otimo = ${qtdOtimo}  |  Normal = ${qtdNormal}  |  Pesado = ${qtdPesado}`,
+                    8.1,
+                    [31, 41, 55],
+                    true
+                );
+                const semResumoStr = taxaAcertoSem !== null
+                    ? `Taxa de acerto do Semaforo de Recuperacao: ${formatarNumeroBR(taxaAcertoSem, 0)}% (${semSim} Sim / ${semNao} Nao / ${semNaoSei} Nao sei)`
+                    : `Semaforo de Recuperacao: sem avaliacoes conclusivas ainda (${semNaoSei} marcados como "Nao sei")`;
+                escreverLinhas(semResumoStr, 8, [55, 65, 81]);
+                escreverLinhas(
+                    'Principio Nova Era: DMT (dor muscular tardia) nao bloqueia treino se a forca se mantem; dor articular exige controle de RIR (1-2), pausa de trancos ou rotacao de angulo/equipamento.',
+                    7.8,
+                    [180, 83, 9],
+                    true
+                );
+
+                // =========================================================
+                // 2. RANKING DE ESTRESSE ARTICULAR + EXERCICIOS ASSOCIADOS (24-48H)
+                // =========================================================
+                escreverTituloSecao('2. MAPA DE DOR ARTICULAR & EXPOSICAO PREVIA (24-48H ANTES)');
+                if (rankingArticular.length > 0) {
+                    const colsArt = [
+                        { label: 'Articulacao', w: 34, align: 'left' },
+                        { label: 'Leve', w: 14, align: 'right' },
+                        { label: 'Forte', w: 14, align: 'right' },
+                        { label: 'Ultimo Reg.', w: 24, align: 'left' },
+                        { label: 'Exercicios mais presentes nas 24-48h antes', w: 104, align: 'left' }
+                    ];
+                    const rowsArt = rankingArticular.map(a => {
+                        const topExs = Array.from(a.exerciciosAssociados.entries())
+                            .sort((x, y) => y[1] - x[1])
+                            .slice(0, 3)
+                            .map(([nome]) => nome)
+                            .join(', ') || '--';
+                        return [
+                            a.label,
+                            String(a.leve),
+                            String(a.forte),
+                            a.ultimaData ? formatarDataCurta(a.ultimaData, true) : '--',
+                            topExs
+                        ];
+                    });
+                    desenharTabela(colsArt, rowsArt, 7.3);
+                } else {
+                    escreverLinhas('Nenhum registro de dor articular (Leve ou Forte) neste periodo. Estrutura articular preservada!', 8, [15, 118, 110], true);
+                }
+
+                // =========================================================
+                // 3. DOR MUSCULAR TARDIA (DMT) POR REGIAO
+                // =========================================================
+                escreverTituloSecao('3. INCIDENCIA DE DOR MUSCULAR TARDIA (DMT) POR REGIAO');
+                if (rankingDmt.length > 0) {
+                    const dmtResumo = rankingDmt
+                        .map(d => `${d.regiao.toUpperCase()}: ${d.leve} Leve / ${d.forte} Forte`)
+                        .join('  |  ');
+                    escreverLinhas(dmtResumo, 8, [55, 65, 81]);
+                } else {
+                    escreverLinhas('Nenhuma dor muscular relevante registrada nos check-ins detalhados do periodo.', 8, [107, 114, 128]);
+                }
+
+                // =========================================================
+                // 4. LINHA DO TEMPO DE EPISODIOS ARTICULARES & RELATOS EMPIRICOS
+                // =========================================================
+                escreverTituloSecao('4. LINHA DO TEMPO — EPISODIOS ARTICULARES & RELATOS DE SESSAO');
+                if (episodiosArticulares.length > 0) {
+                    const colsEp = [
+                        { label: 'Data', w: 21, align: 'left' },
+                        { label: 'Sensacao', w: 20, align: 'left' },
+                        { label: 'Dor Articular', w: 46, align: 'left' },
+                        { label: 'Exercicios executados (No dia / 24h / 48h antes)', w: 103, align: 'left' }
+                    ];
+                    const rowsEp = episodiosArticulares.map(ep => [
+                        formatarDataCurta(ep.data, true),
+                        ep.sensacao,
+                        ep.doresStr,
+                        ep.gatilhosStr
+                    ]);
+                    desenharTabela(colsEp, rowsEp, 7.0);
+                }
+
+                if (relatos.length > 0) {
+                    escreverLinhas('RELATOS EMPIRICOS REGISTRADOS NAS SESSOES:', 8.2, [31, 41, 55], true);
+                    y += 0.8;
+                    relatos.forEach(rel => {
+                        const cab = `${formatarDataCurta(rel.data, true)}${rel.sessao ? ' • ' + rel.sessao : ''}`;
+                        const tagsStr = rel.tags.length > 0 ? `[${rel.tags.join(', ')}] ` : '';
+                        escreverLinhas(`- ${cab}: ${tagsStr}${rel.texto}`, 7.6, [55, 65, 81], false, 2);
+                    });
+                } else if (episodiosArticulares.length === 0) {
+                    escreverLinhas('Sem episodios articulares nem relatos textuais registrados neste intervalo.', 8, [107, 114, 128]);
+                }
+
+                // Rodapé com numeração
+                const totalPaginas = pdf.internal.getNumberOfPages();
+                for (let p = 1; p <= totalPaginas; p++) {
+                    pdf.setPage(p);
+                    pdf.setFont('helvetica', 'normal');
+                    pdf.setFontSize(7.2);
+                    pdf.setTextColor(156, 163, 175);
+                    pdf.text(
+                        limparTextoPDF(`Perfil: ${usuarioEmail || 'Ativo'} | Mapa Articular, Dores & Semaforo | Pagina ${p}/${totalPaginas}`),
+                        marginX,
+                        pageH - 6
+                    );
+                }
+
+                const nomeArquivo = `Mapa_Articular_Dores_${obterHojeIsoLocal()}.pdf`;
+                pdf.save(nomeArquivo);
+                showToast('Mapa Articular & Dores gerado com sucesso!');
+                fecharModalExportArticular();
+            } catch (err) {
+                console.error('Erro ao gerar Mapa Articular PDF:', err);
+                showToast('Erro ao gerar Mapa Articular. Veja o console.');
+            } finally {
+                btnConfirmGenerateArticular.disabled = false;
+                btnConfirmGenerateArticular.textContent = 'Gerar Mapa';
+            }
+        }
+
+        if (btnConfirmGenerateArticular) {
+            btnConfirmGenerateArticular.addEventListener('click', gerarRelatorioMapaArticularPDF);
         }
         btnClosePdfModal.addEventListener('click', fecharModalExportPdf);
         btnCancelPdf.addEventListener('click', fecharModalExportPdf);
