@@ -19889,8 +19889,8 @@
             if (!btnTogglePreservacao) return;
             btnTogglePreservacao.classList.toggle('ativo', preservacaoDataAtual);
             btnTogglePreservacao.innerHTML = preservacaoDataAtual
-                ? '<span style="color:#ef4444; font-weight:900;">+</span> Dia em Preservação (desfazer)'
-                : '<span style="color:#ef4444; font-weight:900;">+</span> Marcar data como Preservação';
+                ? '<span style="color:#ef4444; font-weight:900;">+</span> Em Preservação 🤒'
+                : '<span style="color:#ef4444; font-weight:900;">+</span> Presevação por Saúde';
         }
 
         function atualizarVisualBotaoFeriado(ativo) {
@@ -19898,8 +19898,8 @@
             if (!btnToggleFeriado) return;
             btnToggleFeriado.classList.toggle('ativo', feriadoDataAtual);
             btnToggleFeriado.innerHTML = feriadoDataAtual
-                ? '<span style="color:#f59e0b; font-weight:900;">F</span> Dia marcado como Feriado (desfazer)'
-                : '<span style="color:#f59e0b; font-weight:900;">F</span> Marcar data como Feriado';
+                ? '<span style="color:#f59e0b; font-weight:900;">F</span> Estamos de Folga 😎'
+                : '<span style="color:#f59e0b; font-weight:900;">F</span> Marcar como Feriado';
         }
 
         async function carregarStatusDiaTela4(dataIso) {
