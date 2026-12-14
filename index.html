@@ -10485,11 +10485,84 @@
             }
         }
 
-        function popularSelectsDoDashboard() {
+        function obterChaveFiltroGlobalBI() {
+            return `tracker_bi_filtro_global_${usuarioAtivo || 'ativo'}`;
+        }
+
+        function lerFiltroGlobalSalvoBI() {
+            try {
+                const raw = localStorage.getItem(obterChaveFiltroGlobalBI());
+                return raw ? JSON.parse(raw) : null;
+            } catch (_) {
+                return null;
+            }
+        }
+
+        function salvarFiltroGlobalBI(rotinaHomeBase = '') {
+            try {
+                const atual = lerFiltroGlobalSalvoBI() || {};
+                localStorage.setItem(obterChaveFiltroGlobalBI(), JSON.stringify({
+                    rotina: biGlobalRotina.value || 'TODAS',
+                    start: biGlobalStart.value || '',
+                    rotinaHomeBase: rotinaHomeBase || atual.rotinaHomeBase || ''
+                }));
+            } catch (_) { /* ignore */ }
+        }
+
+        function obterPrimeiraDataExecucaoRotina(rotinaUpper) {
+            const datas = (rawTreinosExecutados || [])
+                .filter(item => {
+                    if (!item.dataExecucao || !/^\d{4}-\d{2}-\d{2}$/.test(item.dataExecucao)) return false;
+                    if (rotinaUpper && rotinaUpper !== 'TODAS') {
+                        return (item.nomeRotina || '').trim().toUpperCase() === rotinaUpper;
+                    }
+                    return true;
+                })
+                .map(item => item.dataExecucao)
+                .sort((a, b) => a.localeCompare(b));
+
+            return datas.length > 0 ? datas[0] : '';
+        }
+
+        async function obterRotinaEscolhidaNaHome() {
+            let nome = '';
+            if (typeof carregarRotinaFixaUsuario === 'function') {
+                try {
+                    const rf = await carregarRotinaFixaUsuario();
+                    if (typeof rf === 'string') nome = rf;
+                    else if (rf && typeof rf === 'object') nome = rf.nome || rf.nomeRotina || rf.rotina || '';
+                } catch (_) { /* fallback abaixo */ }
+            }
+            if (!nome) {
+                const labelEl = document.getElementById('home-routine-label');
+                const txt = (labelEl?.textContent || '').trim();
+                if (txt && txt.toLowerCase() !== 'escolher rotina') {
+                    nome = txt;
+                }
+            }
+            return nome.trim().toUpperCase();
+        }
+
+        function sincronizarSelectsLocaisRotinaBI() {
+            const rotVal = biGlobalRotina.value || 'TODAS';
+            if (typeof selectSimetriaRotina !== 'undefined' && selectSimetriaRotina) {
+                selectSimetriaRotina.value = Array.from(selectSimetriaRotina.options).some(o => o.value === rotVal)
+                    ? rotVal
+                    : 'TODAS';
+            }
+            if (typeof selectDropOffRotina !== 'undefined' && selectDropOffRotina) {
+                const targetVal = (!rotVal || rotVal === 'TODAS') ? 'TODAS' : `ROTINA::${rotVal}`;
+                selectDropOffRotina.value = Array.from(selectDropOffRotina.options).some(o => o.value === targetVal)
+                    ? targetVal
+                    : 'TODAS';
+            }
+        }
+
+        async function popularSelectsDoDashboard(forcarSincroniaHome = false) {
             const rotinasSet = new Set();
 
             rawTreinosExecutados.forEach(item => {
-                if (item.nomeRotina) rotinasSet.add(item.nomeRotina.toUpperCase());
+                if (item.nomeRotina) rotinasSet.add(item.nomeRotina.trim().toUpperCase());
             });
 
             const listaRotinas = Array.from(rotinasSet).sort();
@@ -10499,6 +10572,38 @@
             popularSelectRotinaBase100(listaRotinas);
             popularSelectRotinaSimetria(listaRotinas);
             popularSelectRotinaSessaoDropOff();
+
+            const rotinaHome = await obterRotinaEscolhidaNaHome();
+            const salvo = forcarSincroniaHome ? null : lerFiltroGlobalSalvoBI();
+            const hojeIso = obterHojeIsoLocal();
+
+            // Decide a rotina alvo:
+            // 1) Se o usuário não trocou a rotina da Home, respeita a última escolha salva na Tela 5;
+            // 2) Se trocou na Home (ou é o 1º acesso), assume a rotina da Tela Início.
+            let rotinaAlvo = 'TODAS';
+            const homeMudou = salvo && rotinaHome && salvo.rotinaHomeBase && salvo.rotinaHomeBase !== rotinaHome;
+
+            if (salvo && !homeMudou && salvo.rotina && (salvo.rotina === 'TODAS' || listaRotinas.includes(salvo.rotina))) {
+                rotinaAlvo = salvo.rotina;
+            } else if (rotinaHome && listaRotinas.includes(rotinaHome)) {
+                rotinaAlvo = rotinaHome;
+            }
+
+            biGlobalRotina.value = rotinaAlvo;
+
+            // Data Inicial: mantém ajuste manual salvo para a mesma rotina ou usa o 1º dia de execução dela
+            const primeiraData = obterPrimeiraDataExecucaoRotina(rotinaAlvo);
+            if (salvo && !homeMudou && salvo.rotina === rotinaAlvo && salvo.start) {
+                biGlobalStart.value = salvo.start;
+            } else {
+                biGlobalStart.value = primeiraData;
+            }
+
+            // Data Final: sempre hoje
+            biGlobalEnd.value = hojeIso;
+
+            sincronizarSelectsLocaisRotinaBI();
+            salvarFiltroGlobalBI(rotinaHome);
         }
         function filtrarRegistrosGlobais() {
             const gStart = biGlobalStart.value;
@@ -10660,7 +10765,7 @@
                 }
                 indexarRegistrosSonoG7(listaSonoG7);
 
-                popularSelectsDoDashboard();
+                await popularSelectsDoDashboard();
                 aplicarFiltrosGlobaisBI();
                 showToast("Dados atualizados!");
             } catch (error) {
@@ -10670,37 +10775,34 @@
         }
 
         [biGlobalStart, biGlobalEnd].forEach(el => {
-            el.addEventListener('change', aplicarFiltrosGlobaisBI);
+            el.addEventListener('change', () => {
+                salvarFiltroGlobalBI();
+                aplicarFiltrosGlobaisBI();
+            });
         });
 
         biGlobalRotina.addEventListener('change', () => {
-            if (selectSimetriaRotina) {
-                selectSimetriaRotina.value = biGlobalRotina.value || 'TODAS';
-            }
-            if (selectDropOffRotina) {
-                const rotVal = biGlobalRotina.value;
-                const targetVal = (!rotVal || rotVal === 'TODAS') ? 'TODAS' : `ROTINA::${rotVal}`;
-                selectDropOffRotina.value = Array.from(selectDropOffRotina.options).some(o => o.value === targetVal)
-                    ? targetVal
-                    : 'TODAS';
-            }
+            const rotEscolhida = biGlobalRotina.value || 'TODAS';
+            biGlobalStart.value = obterPrimeiraDataExecucaoRotina(rotEscolhida);
+            biGlobalEnd.value = obterHojeIsoLocal();
+            sincronizarSelectsLocaisRotinaBI();
+            salvarFiltroGlobalBI();
             aplicarFiltrosGlobaisBI();
         });
+
         biGlobalUsuario.addEventListener('change', () => {
             carregarPesoCorporalUsuario();
             atualizarGraficoSimetria();
         });
 
-        document.getElementById('btn-reset-global-filter').addEventListener('click', () => {
-            biGlobalStart.value = '';
-            biGlobalEnd.value = '';
-            biGlobalRotina.value = 'TODAS';
-            if (selectSimetriaRotina) selectSimetriaRotina.value = 'TODAS';
-            if (selectDropOffRotina) selectDropOffRotina.value = 'TODAS';
+        document.getElementById('btn-reset-global-filter').addEventListener('click', async () => {
+            try { localStorage.removeItem(obterChaveFiltroGlobalBI()); } catch (_) { /* ignore */ }
             if (selectDropOffGrupo) selectDropOffGrupo.value = 'TODOS';
             if (selectProntidaoGrupo) selectProntidaoGrupo.value = 'TODOS';
             if (selectProntidaoExercicio) selectProntidaoExercicio.value = 'TODOS';
+            await popularSelectsDoDashboard(true);
             aplicarFiltrosGlobaisBI();
+            showToast('Filtro restaurado para a rotina da Home!');
         });       
 
         document.getElementById('btn-refresh-bi').addEventListener('click', carregarDadosDashboardBI);
