@@ -6282,6 +6282,26 @@
             numberPickerOverlay.classList.add('open');
         }
 
+        function aplicarLimpezaSeVazio() {
+            if (!activeNumberTriggerBtn || keypadValue !== '') return;
+
+            activeNumberTriggerBtn.dataset.value = '';
+            activeNumberTriggerBtn.textContent = '';
+            activeNumberTriggerBtn.classList.add('is-empty');
+
+            const setRow = activeNumberTriggerBtn.closest('.exec-set-row');
+            const card = activeNumberTriggerBtn.closest('.carousel-card');
+            if (setRow && card) {
+                const kgVazio = !setRow.querySelector('.select-kg')?.dataset.value;
+                const repsVazio = !setRow.querySelector('.select-reps')?.dataset.value;
+                if (kgVazio && repsVazio && card.dataset.modoCorrecao !== 'true') {
+                    delete setRow.dataset.preenchidoEm;
+                }
+                if (typeof atualizarTelemetriaCardTela4 === 'function') {
+                    atualizarTelemetriaCardTela4(card);
+                }
+            }
+        }
         function closeNumberPicker() {
             numberPickerOverlay.classList.remove('open');
             activeNumberTriggerBtn = null;
@@ -6305,9 +6325,11 @@
             }
         });
 
-        numberPickerClose.addEventListener('click', closeNumberPicker);
         numberPickerOverlay.addEventListener('click', (e) => {
-            if (e.target === numberPickerOverlay) closeNumberPicker();
+            if (e.target === numberPickerOverlay) {
+                aplicarLimpezaSeVazio();
+                closeNumberPicker();
+            }
         });
 /* =========================================================
    JS: TELA 2 — DROPDOWN DE EXERCÍCIOS E MODAL DE NOVO EXERCÍCIO
