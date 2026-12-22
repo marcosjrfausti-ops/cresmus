@@ -3793,6 +3793,39 @@
             opacity: 0.5;
             cursor: not-allowed;
         }
+        /* Estado "salvo / apagado" do Card de Relato (espelha .card-salvo) */
+        .exec-relato-card.is-saved {
+            background: rgba(18, 18, 22, 0.55);
+            border-color: rgba(255, 255, 255, 0.06);
+            border-left-color: rgba(3, 218, 198, 0.28);
+        }
+        
+        .exec-relato-card.is-saved .exec-relato-header,
+        .exec-relato-card.is-saved .exec-relato-tags,
+        .exec-relato-card.is-saved .exec-relato-textarea,
+        .exec-relato-card.is-saved .exec-relato-counter {
+            opacity: 0.42;
+            transition: opacity 0.2s ease;
+        }
+        
+        .exec-relato-card.is-saved .exec-relato-tag-btn:disabled,
+        .exec-relato-card.is-saved .exec-relato-textarea:disabled {
+            cursor: default;
+        }
+        
+        /* Botão "Corrigir" no padrão discreto dos cards de exercício */
+        .btn-save-relato.btn-corrigir {
+            background: transparent;
+            color: var(--text-secondary);
+            border: 1px solid var(--border-color);
+            opacity: 1;
+        }
+        
+        .btn-save-relato.btn-corrigir:hover {
+            color: var(--text-primary);
+            border-color: var(--accent-color);
+            background: rgba(187, 134, 252, 0.08);
+        }
     </style>
 </head>
 <body>
@@ -9017,6 +9050,25 @@
             return `tracker_relato_${docId}`;
         }
 
+        function aplicarEstadoBloqueioRelatoTela4(bloqueado) {
+            if (!execRelatoCardEl) return;
+            const textareaEl = document.getElementById('exec-relato-text');
+            const btnSave = document.getElementById('btn-save-relato');
+
+            execRelatoCardEl.dataset.modoCorrecao = bloqueado ? 'false' : 'true';
+            execRelatoCardEl.classList.toggle('is-saved', bloqueado);
+
+            execRelatoCardEl.querySelectorAll('.exec-relato-tag-btn').forEach(btn => {
+                btn.disabled = bloqueado;
+            });
+            if (textareaEl) textareaEl.disabled = bloqueado;
+
+            if (btnSave) {
+                btnSave.textContent = bloqueado ? 'Corrigir' : 'Salvar Relato';
+                btnSave.classList.toggle('btn-corrigir', bloqueado);
+            }
+        }
+
         function renderizarCardRelatoEmpiricoTela4(dados = null) {
             if (!execRelatoCardEl) return;
 
@@ -9056,17 +9108,25 @@
 
             execRelatoCardEl.querySelectorAll('.exec-relato-tag-btn').forEach(btn => {
                 btn.addEventListener('click', () => {
+                    if (execRelatoCardEl.dataset.modoCorrecao === 'false') return;
                     btn.classList.toggle('active');
-                    execRelatoCardEl.classList.remove('is-saved');
                 });
             });
 
             textareaEl?.addEventListener('input', () => {
                 if (counterEl) counterEl.textContent = `${textareaEl.value.length}/600`;
-                execRelatoCardEl.classList.remove('is-saved');
             });
 
-            btnSave?.addEventListener('click', salvarRelatoEmpiricoTela4);
+            btnSave?.addEventListener('click', () => {
+                if (execRelatoCardEl.dataset.modoCorrecao === 'false') {
+                    aplicarEstadoBloqueioRelatoTela4(false);
+                    textareaEl?.focus();
+                    return;
+                }
+                salvarRelatoEmpiricoTela4();
+            });
+
+            aplicarEstadoBloqueioRelatoTela4(jaSalvo);
         }
 
         async function carregarRelatoEmpiricoTela4() {
@@ -9103,24 +9163,7 @@
             }
         }
 
-        async function salvarRelatoEmpiricoTela4() {
-            if (!usuarioAtivo || !rotinaAtivaAtual || !dateInput.value) return;
-
-            const textareaEl = document.getElementById('exec-relato-text');
-            const btnSave = document.getElementById('btn-save-relato');
-            const texto = (textareaEl?.value || '').trim();
-            const tags = Array.from(execRelatoCardEl.querySelectorAll('.exec-relato-tag-btn.active'))
-                .map(b => b.dataset.tag)
-                .filter(Boolean);
-
-            const sessaoAtual = obterSessaoAtualTela4();
-            const docId = gerarDocIdRelatoSessao(
-                usuarioAtivo,
-                dateInput.value,
-                rotinaAtivaAtual.nomeRotina,
-                sessaoAtual.nomeSessao
-            );
-
+        let salvouComConteudo = false;
             try {
                 if (btnSave) {
                     btnSave.disabled = true;
@@ -9130,7 +9173,7 @@
                 if (!texto && tags.length === 0) {
                     localStorage.removeItem(obterChaveLocalRelato(docId));
                     await salvarComSuporteOffline(deleteDoc(doc(db, 'relatos_sessao', docId)));
-                    execRelatoCardEl.classList.remove('is-saved');
+                    aplicarEstadoBloqueioRelatoTela4(false);
                     showToast('Relato vazio removido.');
                     return;
                 }
@@ -9153,18 +9196,15 @@
                 const res = await salvarComSuporteOffline(
                     setDoc(doc(db, 'relatos_sessao', docId), payload, { merge: true })
                 );
-                execRelatoCardEl.classList.add('is-saved');
+                salvouComConteudo = true;
                 showToast(res.offline ? 'Relato salvo offline!' : 'Relato empírico salvo!');
             } catch (err) {
                 console.error('Erro ao salvar relato empírico:', err);
                 showToast('Erro ao salvar relato.');
             } finally {
-                if (btnSave) {
-                    btnSave.disabled = false;
-                    btnSave.textContent = 'Salvar Relato';
-                }
+                if (btnSave) btnSave.disabled = false;
+                aplicarEstadoBloqueioRelatoTela4(salvouComConteudo);
             }
-        }
 
         // Helper reutilizável para PDF Tático e Backup JSON
         window.TrackerBuscarRelatosEmpiricos = async function(filtros = {}) {
@@ -15741,7 +15781,7 @@
                 }
 
                 const nomeArquivo = `Auditoria_Ciclo_${cicloSemanasSelecionadas}sem_${(pRotina || 'TODAS').replace(/\s+/g, '_')}_${obterHojeIsoLocal()}.pdf`;
-                pdf.save(nomeArquivo);
+                await salvarOuCompartilharPDF(pdf, nomeArquivo);
                 showToast('Auditoria de Ciclo gerada com sucesso!');
                 fecharModalExportCiclo();
             } catch (err) {
@@ -16396,7 +16436,7 @@
                 }
 
                 const nomeArquivo = `Sono_SNC_Prontidao_${obterHojeIsoLocal()}.pdf`;
-                pdf.save(nomeArquivo);
+                await salvarOuCompartilharPDF(pdf, nomeArquivo);
                 showToast('Relatório de Sono & Prontidão gerado!');
                 fecharModalExportSono();
             } catch (err) {
@@ -16997,7 +17037,7 @@
                 }
 
                 const nomeArquivo = `Mapa_Articular_Dores_${obterHojeIsoLocal()}.pdf`;
-                pdf.save(nomeArquivo);
+                await salvarOuCompartilharPDF(pdf, nomeArquivo);
                 showToast('Mapa Articular & Dores gerado com sucesso!');
                 fecharModalExportArticular();
             } catch (err) {
@@ -17395,6 +17435,47 @@
             };
         }
 
+        /* --- Helper Universal: Baixa na Web e Salva/Compartilha no App (Capacitor) --- */
+        async function salvarOuCompartilharPDF(pdf, nomeArquivo) {
+            const isNative = Boolean(
+                window.Capacitor &&
+                typeof window.Capacitor.isNativePlatform === 'function' &&
+                window.Capacitor.isNativePlatform()
+            );
+
+            // Versão Web: mantém o download normal do navegador
+            if (!isNative) {
+                await salvarOuCompartilharPDF(pdf, nomeArquivo);
+                return { modo: 'web' };
+            }
+
+            // Versão App (Android): grava no cache e abre o menu nativo (Salvar / Abrir / Compartilhar)
+            const plugins = window.Capacitor.Plugins || {};
+            const Filesystem = plugins.Filesystem;
+            const Share = plugins.Share;
+
+            if (!Filesystem || !Share) {
+                throw new Error('Plugins Filesystem ou Share não disponíveis no Capacitor.');
+            }
+
+            const dataUri = pdf.output('datauristring');
+            const base64Data = dataUri.split(',')[1];
+
+            const arquivoSalvo = await Filesystem.writeFile({
+                path: nomeArquivo,
+                data: base64Data,
+                directory: 'CACHE'
+            });
+
+            await Share.share({
+                title: nomeArquivo,
+                url: arquivoSalvo.uri,
+                dialogTitle: 'Salvar ou abrir PDF'
+            });
+
+            return { modo: 'app', uri: arquivoSalvo.uri };
+        }
+        
         /* --- Orquestrador Principal: Montagem do PDF Leve (Somente Texto e Tabelas) --- */
         async function gerarRelatorioTaticoPDF() {
             if (!window.jspdf || !window.jspdf.jsPDF) {
@@ -17804,7 +17885,7 @@
                 }
 
                 const nomeArquivo = `Dossie_Treino_${(pRotina || 'TODAS').replace(/\s+/g, '_')}_${obterHojeIsoLocal()}.pdf`;
-                pdf.save(nomeArquivo);
+                await salvarOuCompartilharPDF(pdf, nomeArquivo);
                 showToast('PDF leve gerado com sucesso!');
                 fecharModalExportPdf();
             } catch (err) {
