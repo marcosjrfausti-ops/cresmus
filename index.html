@@ -3826,6 +3826,54 @@
             border-color: var(--accent-color);
             background: rgba(187, 134, 252, 0.08);
         }
+        /* Reordenação por arraste na Tela 7 (Alterar Rotina) */
+        .s7-session-row {
+            transition: transform 0.15s ease, opacity 0.15s ease;
+        }
+        
+        .s7-drag-handle {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 38px;
+            flex-shrink: 0;
+            background: var(--surface-color);
+            border: 1px solid var(--border-color);
+            border-radius: var(--border-radius);
+            color: var(--text-secondary);
+            font-size: 1.1rem;
+            letter-spacing: -2px;
+            cursor: grab;
+            touch-action: none;
+            user-select: none;
+            -webkit-user-select: none;
+            transition: color 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+        }
+        
+        .s7-drag-handle:hover,
+        .s7-drag-handle:active {
+            color: var(--accent-color);
+            border-color: var(--accent-color);
+            background: rgba(187, 134, 252, 0.1);
+        }
+        
+        .s7-session-row.is-dragging {
+            opacity: 0.92;
+            transform: scale(1.02);
+            z-index: 10;
+        }
+        
+        .s7-session-row.is-dragging .s7-drag-handle {
+            cursor: grabbing;
+            color: var(--accent-color);
+            border-color: var(--accent-color);
+            background: rgba(187, 134, 252, 0.16);
+        }
+        
+        .s7-session-row.is-dragging .btn-main {
+            border-color: var(--accent-color);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+        }
     </style>
 </head>
 <body>
@@ -6645,7 +6693,6 @@
             editSessionsList.appendChild(btnNovoTreinoNaRotina);
             switchScreen(screens.s7);
         }
-
         // --- PREENCHER TELA 2 COM OS DADOS DO TREINO PARA EDIÇÃO ---
         function abrirEdicaoDeTreinoNaTela2(sessionIndex, isNovaSessao = false) {
             modoEdicaoRotina = true;
@@ -20163,15 +20210,6 @@
                 }
             }).observe(screens.s4, { attributes: true, attributeFilter: ['class'] });
         }
-        .btn-save-relato.btn-corrigir:hover {
-            color: var(--text-primary);
-            border-color: var(--accent-color);
-            background: rgba(187, 134, 252, 0.08);
-        }
-
-        /* COLE O CSS DO ARRASTE (.s7-session-row ...) AQUI */
-    </style>
-</head>
     </script>
 </body>
 </html>
