@@ -6510,12 +6510,27 @@
 
             const sessoes = Array.isArray(editRoutineObj.sessoes) ? editRoutineObj.sessoes : [];
 
+            const btnNovoTreinoNaRotina = document.createElement('button');
+            btnNovoTreinoNaRotina.className = 'btn-main btn-secondary-action';
+            btnNovoTreinoNaRotina.style.marginTop = '8px';
+            btnNovoTreinoNaRotina.textContent = '+ ADICIONAR NOVO TREINO NESTA ROTINA';
+            btnNovoTreinoNaRotina.addEventListener('click', () => abrirEdicaoDeTreinoNaTela2(sessoes.length, true));
+
             if (sessoes.length === 0) {
                 editSessionsList.innerHTML = `<p class="empty-msg">Nenhum treino cadastrado nesta rotina.</p>`;
             } else {
                 sessoes.forEach((sessao, index) => {
                     const rowWrap = document.createElement('div');
+                    rowWrap.className = 's7-session-row';
+                    rowWrap.dataset.sessionIndex = String(index);
                     rowWrap.style.cssText = 'width: 100%; display: flex; gap: 8px; align-items: stretch; margin-bottom: 16px;';
+
+                    const dragHandle = document.createElement('button');
+                    dragHandle.type = 'button';
+                    dragHandle.className = 's7-drag-handle';
+                    dragHandle.title = 'Segure e arraste para reordenar';
+                    dragHandle.setAttribute('aria-label', 'Arrastar para reordenar');
+                    dragHandle.textContent = '⋮⋮';
 
                     const btn = document.createElement('button');
                     btn.className = 'btn-main';
@@ -6556,19 +6571,78 @@
                         }
                     });
 
+                    // Arrastar e soltar (funciona no toque do Android e no mouse da Web)
+                    dragHandle.addEventListener('pointerdown', (e) => {
+                        if (sessoes.length < 2) return;
+                        e.preventDefault();
+                        dragHandle.setPointerCapture(e.pointerId);
+                        rowWrap.classList.add('is-dragging');
+
+                        const ordemInicial = Array.from(editSessionsList.querySelectorAll('.s7-session-row'))
+                            .map(el => Number(el.dataset.sessionIndex));
+
+                        const onMove = (moveEv) => {
+                            const y = moveEv.clientY;
+                            const irmas = Array.from(editSessionsList.querySelectorAll('.s7-session-row:not(.is-dragging)'));
+                            const alvo = irmas.find(el => {
+                                const rect = el.getBoundingClientRect();
+                                return y < rect.top + rect.height / 2;
+                            });
+                            if (alvo) {
+                                editSessionsList.insertBefore(rowWrap, alvo);
+                            } else {
+                                editSessionsList.insertBefore(rowWrap, btnNovoTreinoNaRotina);
+                            }
+                        };
+
+                        const finalizarArraste = async () => {
+                            dragHandle.removeEventListener('pointermove', onMove);
+                            dragHandle.removeEventListener('pointerup', finalizarArraste);
+                            dragHandle.removeEventListener('pointercancel', finalizarArraste);
+                            rowWrap.classList.remove('is-dragging');
+
+                            const novaOrdem = Array.from(editSessionsList.querySelectorAll('.s7-session-row'))
+                                .map(el => Number(el.dataset.sessionIndex));
+                            const mudou = novaOrdem.some((origIdx, pos) => origIdx !== ordemInicial[pos]);
+                            if (!mudou) return;
+
+                            const sessoesAntigas = [...editRoutineObj.sessoes];
+                            editRoutineObj.sessoes = novaOrdem.map(origIdx => sessoesAntigas[origIdx]);
+
+                            if (typeof rotinaAtivaAtual !== 'undefined' && rotinaAtivaAtual && rotinaAtivaAtual.id === editRoutineDocId) {
+                                rotinaAtivaAtual.sessoes = JSON.parse(JSON.stringify(editRoutineObj.sessoes));
+                            }
+
+                            try {
+                                await salvarComSuporteOffline(
+                                    updateDoc(doc(db, 'rotinas', editRoutineDocId), {
+                                        sessoes: editRoutineObj.sessoes,
+                                        atualizadoEm: new Date().toISOString()
+                                    })
+                                );
+                                showToast('Ordem dos treinos salva!');
+                                abrirSelecaoDeTreinosTela7(editRoutineDocId, editRoutineObj);
+                            } catch (err) {
+                                console.error('Erro ao salvar ordem dos treinos:', err);
+                                editRoutineObj.sessoes = sessoesAntigas;
+                                showToast('Erro ao salvar a nova ordem.');
+                                abrirSelecaoDeTreinosTela7(editRoutineDocId, editRoutineObj);
+                            }
+                        };
+
+                        dragHandle.addEventListener('pointermove', onMove);
+                        dragHandle.addEventListener('pointerup', finalizarArraste);
+                        dragHandle.addEventListener('pointercancel', finalizarArraste);
+                    });
+
+                    rowWrap.appendChild(dragHandle);
                     rowWrap.appendChild(btn);
                     rowWrap.appendChild(btnDup);
                     editSessionsList.appendChild(rowWrap);
                 });
             }
 
-            const btnNovoTreinoNaRotina = document.createElement('button');
-            btnNovoTreinoNaRotina.className = 'btn-main btn-secondary-action';
-            btnNovoTreinoNaRotina.style.marginTop = '8px';
-            btnNovoTreinoNaRotina.textContent = '+ ADICIONAR NOVO TREINO NESTA ROTINA';
-            btnNovoTreinoNaRotina.addEventListener('click', () => abrirEdicaoDeTreinoNaTela2(sessoes.length, true));
             editSessionsList.appendChild(btnNovoTreinoNaRotina);
-
             switchScreen(screens.s7);
         }
 
@@ -20089,6 +20163,15 @@
                 }
             }).observe(screens.s4, { attributes: true, attributeFilter: ['class'] });
         }
+        .btn-save-relato.btn-corrigir:hover {
+            color: var(--text-primary);
+            border-color: var(--accent-color);
+            background: rgba(187, 134, 252, 0.08);
+        }
+
+        /* COLE O CSS DO ARRASTE (.s7-session-row ...) AQUI */
+    </style>
+</head>
     </script>
 </body>
 </html>
