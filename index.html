@@ -8992,6 +8992,7 @@
                     row => (row.getAttribute('data-serie') || '').trim().toLowerCase() !== 'reconhecimento'
                 ).length;
                 setsWrapper.appendChild(criarLinhaSerieExecucao(`${validCount + 1}ª Válida`));
+                aplicarPlanoTemporarioNaTela4();
             });
 
             btnMinus.addEventListener('click', () => {
@@ -9135,6 +9136,7 @@
             const sessaoAtual = obterSessaoAtualTela4();
             criarCardExercicioTela4({ nome: exerciseName, series: ['Reconhecimento', '1ª Válida'] }, sessaoAtual, true);
             renderizarAjusteTaticoTela4();
+            aplicarPlanoTemporarioNaTela4();
             showToast(`"${exerciseName}" adicionado ao treino!`);
         }
 
@@ -9329,6 +9331,7 @@
             atualizarTodosCardsTelemetriaTela4();
             renderizarCardRelogioTela4();
             renderizarAjusteTaticoTela4();
+            aplicarPlanoTemporarioNaTela4();
             await carregarRelatoEmpiricoTela4();
         }
 
@@ -9355,6 +9358,7 @@
                 carregarRelatoEmpiricoTela4()
             ]);
             renderizarAjusteTaticoTela4();
+            atualizarBarraPlanoIA();
         }
 
         sessionSelect.addEventListener('change', async (e) => {
