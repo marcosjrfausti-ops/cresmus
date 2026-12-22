@@ -17841,7 +17841,7 @@
             };
         }
 
-        /* --- Helper Universal: Baixa na Web e Salva/Compartilha no App (Capacitor) --- */
+       /* --- Helper Universal: Baixa na Web e Salva direto em Documentos/Tracker no App (Capacitor) --- */
         async function salvarOuCompartilharPDF(pdf, nomeArquivo) {
             const isNative = Boolean(
                 window.Capacitor &&
@@ -17851,35 +17851,53 @@
 
             // Versão Web: mantém o download normal do navegador
             if (!isNative) {
-                await salvarOuCompartilharPDF(pdf, nomeArquivo);
+                pdf.save(nomeArquivo);
                 return { modo: 'web' };
             }
 
-            // Versão App (Android): grava no cache e abre o menu nativo (Salvar / Abrir / Compartilhar)
+            // Versão App (Android): salva direto em Documentos/Tracker
             const plugins = window.Capacitor.Plugins || {};
             const Filesystem = plugins.Filesystem;
             const Share = plugins.Share;
 
-            if (!Filesystem || !Share) {
-                throw new Error('Plugins Filesystem ou Share não disponíveis no Capacitor.');
+            if (!Filesystem) {
+                throw new Error('Plugin Filesystem não disponível no Capacitor.');
             }
 
             const dataUri = pdf.output('datauristring');
             const base64Data = dataUri.split(',')[1];
+            const caminhoArquivo = `Tracker/${nomeArquivo}`;
 
-            const arquivoSalvo = await Filesystem.writeFile({
-                path: nomeArquivo,
-                data: base64Data,
-                directory: 'CACHE'
-            });
+            try {
+                const arquivoSalvo = await Filesystem.writeFile({
+                    path: caminhoArquivo,
+                    data: base64Data,
+                    directory: 'DOCUMENTS',
+                    recursive: true
+                });
 
-            await Share.share({
-                title: nomeArquivo,
-                url: arquivoSalvo.uri,
-                dialogTitle: 'Salvar ou abrir PDF'
-            });
+                return { modo: 'app-documentos', uri: arquivoSalvo.uri, path: caminhoArquivo };
+            } catch (errDocs) {
+                console.warn('Falha ao gravar em DOCUMENTS, tentando cache + compartilhar:', errDocs);
 
-            return { modo: 'app', uri: arquivoSalvo.uri };
+                if (!Share) {
+                    throw errDocs;
+                }
+
+                const arquivoCache = await Filesystem.writeFile({
+                    path: nomeArquivo,
+                    data: base64Data,
+                    directory: 'CACHE'
+                });
+
+                await Share.share({
+                    title: nomeArquivo,
+                    url: arquivoCache.uri,
+                    dialogTitle: 'Salvar ou abrir PDF'
+                });
+
+                return { modo: 'app-share', uri: arquivoCache.uri };
+            }
         }
         
         /* --- Orquestrador Principal: Montagem do PDF Leve (Somente Texto e Tabelas) --- */
