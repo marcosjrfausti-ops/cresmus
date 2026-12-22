@@ -9163,6 +9163,23 @@
             }
         }
 
+        async function salvarRelatoEmpiricoTela4() {
+            if (!usuarioAtivo || !rotinaAtivaAtual || !dateInput.value) return;
+
+            const textareaEl = document.getElementById('exec-relato-text');
+            const btnSave = document.getElementById('btn-save-relato');
+            const texto = (textareaEl?.value || '').trim();
+            const tags = Array.from(execRelatoCardEl.querySelectorAll('.exec-relato-tag-btn.active'))
+                .map(b => b.dataset.tag)
+                .filter(Boolean);
+
+            const sessaoAtual = obterSessaoAtualTela4();
+            const docId = gerarDocIdRelatoSessao(
+                usuarioAtivo,
+                dateInput.value,
+                rotinaAtivaAtual.nomeRotina,
+                sessaoAtual.nomeSessao
+            );
         let salvouComConteudo = false;
             try {
                 if (btnSave) {
@@ -9205,6 +9222,7 @@
                 if (btnSave) btnSave.disabled = false;
                 aplicarEstadoBloqueioRelatoTela4(salvouComConteudo);
             }
+        }
 
         // Helper reutilizável para PDF Tático e Backup JSON
         window.TrackerBuscarRelatosEmpiricos = async function(filtros = {}) {
