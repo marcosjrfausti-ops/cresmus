@@ -6188,21 +6188,33 @@
             atualizarVisorTeclado();
         }
 
+        function obterProximoCampoTeclado(triggerBtn) {
+            if (!triggerBtn) return null;
+            const card = triggerBtn.closest('.carousel-card');
+            if (!card) return null;
+
+            const campos = Array.from(card.querySelectorAll('.exec-set-row .num-picker-btn:not(:disabled)'));
+            const idxAtual = campos.indexOf(triggerBtn);
+            if (idxAtual === -1 || idxAtual >= campos.length - 1) return null;
+            return campos[idxAtual + 1];
+        }
         function confirmarTeclado() {
             if (!activeNumberTriggerBtn) return;
 
+            const btnAtual = activeNumberTriggerBtn;
+
             if (keypadValue === '') {
-                activeNumberTriggerBtn.dataset.value = '';
-                activeNumberTriggerBtn.textContent = '';
-                activeNumberTriggerBtn.classList.add('is-empty');
+                btnAtual.dataset.value = '';
+                btnAtual.textContent = '';
+                btnAtual.classList.add('is-empty');
             } else {
                 const valorFinal = Number(keypadValue) || 0;
-                activeNumberTriggerBtn.dataset.value = valorFinal;
-                activeNumberTriggerBtn.textContent = valorFinal;
-                activeNumberTriggerBtn.classList.remove('is-empty');
+                btnAtual.dataset.value = valorFinal;
+                btnAtual.textContent = valorFinal;
+                btnAtual.classList.remove('is-empty');
 
-                const setRow = activeNumberTriggerBtn.closest('.exec-set-row');
-                const card = activeNumberTriggerBtn.closest('.carousel-card');
+                const setRow = btnAtual.closest('.exec-set-row');
+                const card = btnAtual.closest('.carousel-card');
                 if (setRow && card && card.dataset.modoCorrecao !== 'true') {
                     setRow.dataset.preenchidoEm = new Date().toISOString();
                     if (typeof atualizarTelemetriaCardTela4 === 'function') {
@@ -6211,7 +6223,12 @@
                 }
             }
 
-            closeNumberPicker();
+            const proximoBtn = obterProximoCampoTeclado(btnAtual);
+            if (proximoBtn) {
+                proximoBtn.click();
+            } else {
+                closeNumberPicker();
+            }
         }
 
         function openNumberPicker(triggerBtn, maxNumber, titleText) {
@@ -6254,10 +6271,11 @@
 
             numberPickerGrid.appendChild(gridEl);
 
+           const temProximoCampo = Boolean(obterProximoCampoTeclado(triggerBtn));
             const confirmBtn = document.createElement('button');
             confirmBtn.type = 'button';
             confirmBtn.className = 'keypad-confirm-btn';
-            confirmBtn.textContent = 'CONFIRMAR';
+            confirmBtn.textContent = temProximoCampo ? 'PRÓXIMO' : 'CONFIRMAR';
             confirmBtn.addEventListener('click', confirmarTeclado);
             numberPickerGrid.appendChild(confirmBtn);
 
