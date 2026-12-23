@@ -9137,7 +9137,7 @@
 
                     if (meta && meta.isCustom) {
                         dadosExercicio.criadoPor = ex.criadoPor || meta.criadoPor || usuarioAtivo;
-                        dadosExercicio.pendenteRevisaoMME = ex.pendenteRevisaoMME !== undefined ? ex.pendenteRevisaoMME : true;
+                        dadosExercicio.pendenteRevisaoMME = ex.pendenteRevisaoMME ?? meta.pendenteRevisaoMME ?? true;
                     }
 
                     try {
