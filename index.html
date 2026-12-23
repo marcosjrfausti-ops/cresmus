@@ -11760,15 +11760,16 @@
             };
         }
 
-        function construirDadosBase100() {
+      function construirDadosBase100() {
             const registros = obterRegistrosFiltradosBase100();
+            const pesoInput = obterPesoCorporalInput();
             const periodosMap = new Map();          // periodKey -> { key, labelCurto, labelTooltip }
             const acumuladorExercicios = new Map(); // grupo -> Map(exChave -> Map(periodKey -> { somaVC, qtdSeries, somaE1RM, qtdExec }))
             const acumuladorGrupoReal = new Map();  // grupo -> Map(periodKey -> { somaVC, qtdSeries, somaE1RM, qtdExec })
 
             registros.forEach(docItem => {
                 if (!docItem.dataExecucao || !docItem.exercicio || !Array.isArray(docItem.series)) return;
-                const validas = docItem.series.filter(isSerieValidaE1RM);
+                const validas = docItem.series.filter(s => isSerieValidaE1RM(s, docItem.exercicio));
                 if (validas.length === 0) return;
 
                 const periodo = obterChavePeriodoBase100(docItem.dataExecucao, granularidadeBase100);
@@ -11777,6 +11778,10 @@
                 const grupo = classificarGrupoMuscularExercicio(docItem.exercicio, docItem.musculo);
                 const exChave = normalizarParaClassificacao(docItem.exercicio);
                 if (!exChave) return;
+
+                const k = obterFatorPesoCorporal(docItem.exercicio);
+                const pesoDoc = obterPesoCorporalDoRegistro(docItem, pesoInput);
+                const calcularCargaEfetiva = (kgExterno) => kgExterno + (k * pesoDoc);
 
                 if (!periodosMap.has(periodo.key)) {
                     periodosMap.set(periodo.key, periodo);
@@ -11807,19 +11812,21 @@
                 const celEx = mapaPeriodosEx.get(periodo.key);
                 const celGrupo = mapaRealGrupo.get(periodo.key);
 
-                // Opção A: Volume-Carga por Série
+                // Opção A: Volume-Carga Efetivo por Série
                 validas.forEach(s => {
-                    const vc = Number(s.kg) * Number(s.reps);
+                    const cargaEfetiva = calcularCargaEfetiva(Number(s.kg));
+                    const vc = cargaEfetiva * Number(s.reps);
                     celEx.somaVC += vc;
                     celEx.qtdSeries += 1;
                     celGrupo.somaVC += vc;
                     celGrupo.qtdSeries += 1;
                 });
 
-                // Opção B: e1RM Médio (1ª Série Válida do exercício)
+                // Opção B: e1RM Efetivo Médio (1ª Série Válida do exercício)
                 const primeiraValida = validas.find(s => /^1[ªa]/.test(normalizarTexto(s.serie))) || validas[0];
                 if (primeiraValida) {
-                    const e1rmVal = calcularEpley(Number(primeiraValida.kg), Number(primeiraValida.reps));
+                    const cargaEfetiva = calcularCargaEfetiva(Number(primeiraValida.kg));
+                    const e1rmVal = calcularEpley(cargaEfetiva, Number(primeiraValida.reps));
                     celEx.somaE1RM += e1rmVal;
                     celEx.qtdExec += 1;
                     celGrupo.somaE1RM += e1rmVal;
@@ -13705,6 +13712,7 @@
             }
             atualizarGraficoSimetria();
             renderizarGraficoE1RM();
+            atualizarGraficoBase100();
         });
 
         // Eventos do Modal de Informação do Gráfico 5
