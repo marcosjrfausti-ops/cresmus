@@ -8968,6 +8968,33 @@
          return row;
      }
 
+        function resolverPesoCorporalParaSalvar(existingDocId, pesoJaSalvo, dataExecucao) {
+            const salvoNum = Number(pesoJaSalvo);
+            if (existingDocId && Number.isFinite(salvoNum) && salvoNum > 0) {
+                return salvoNum;
+            }
+
+            let pesoFallback = typeof obterPesoCorporalInput === 'function' ? obterPesoCorporalInput() : 0;
+            if (!(pesoFallback > 0)) {
+                try {
+                    const rawSalvo = localStorage.getItem(obterChavePesoCorporalUsuario());
+                    const parsed = rawSalvo !== null ? parseFloat(String(rawSalvo).replace(',', '.')) : NaN;
+                    if (Number.isFinite(parsed) && parsed > 0) {
+                        pesoFallback = parsed;
+                    }
+                } catch (_) { /* ignore */ }
+            }
+            if (!(pesoFallback > 0)) {
+                pesoFallback = (typeof PESO_CORPORAL_PADRAO === 'number' && PESO_CORPORAL_PADRAO > 0)
+                    ? PESO_CORPORAL_PADRAO
+                    : 56;
+            }
+
+            if (typeof obterPesoCorporalDoRegistro === 'function') {
+                return obterPesoCorporalDoRegistro({ dataExecucao }, pesoFallback);
+            }
+            return pesoFallback;
+        }
         function criarCardExercicioTela4(ex, session, autoScroll = false) {
             const emptyMsg = execContainer.querySelector('.empty-msg');
             if (emptyMsg) emptyMsg.remove();
@@ -9118,6 +9145,14 @@
                         btnAction.textContent = "SALVANDO...";
 
                         const existingDocId = card.dataset.firestoreId;
+                        const pesoParaSalvar = resolverPesoCorporalParaSalvar(
+                            existingDocId,
+                            card.dataset.pesoCorporal,
+                            dateInput.value
+                        );
+                        if (pesoParaSalvar > 0) {
+                            dadosExercicio.pesoCorporal = pesoParaSalvar;
+                        }
 
                         if (!existingDocId) {
                             const docRef = doc(collection(db, "treinos_executados"));
@@ -9131,6 +9166,9 @@
                         }
 
                         card.classList.add('card-salvo');
+                        if (pesoParaSalvar > 0) {
+                            card.dataset.pesoCorporal = String(pesoParaSalvar);
+                        }
                         card.dataset.modoCorrecao = 'false';
                         card.querySelectorAll('.num-picker-btn, .btn-control, .btn-remove-card').forEach(b => b.disabled = true);
                         btnAction.textContent = 'CORRIGIR';
@@ -9185,6 +9223,13 @@
             card.dataset.firestoreId = registroSalvo.id;
             card.dataset.registradoEm = registroSalvo.registradoEm || registroSalvo.atualizadoEm || '';
             card.dataset.modoCorrecao = 'false';
+            const pesoSalvo = registroSalvo.pesoCorporal ?? registroSalvo.pesoCorporalKg;
+            const pesoSalvoNum = Number(pesoSalvo);
+            if (Number.isFinite(pesoSalvoNum) && pesoSalvoNum > 0) {
+                card.dataset.pesoCorporal = String(pesoSalvoNum);
+            } else {
+                delete card.dataset.pesoCorporal;
+            }
 
             if (Array.isArray(registroSalvo.series) && registroSalvo.series.length > 0) {
                 const setsWrapper = card.querySelector('.exec-sets-wrapper');
