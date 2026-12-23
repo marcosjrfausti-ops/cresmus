@@ -11572,12 +11572,17 @@
                                 },
                                 label: (ctx) => {
                                     if (ctx.datasetIndex === 0) {
-                                    const p = pontos[ctx.dataIndex];
-                                    const detalheCarga = p.usaPesoCorporal
-                                        ? `${formatarNumeroBR(p.cargaEfetiva, 1)} kg efetivos [${p.kg} kg + PC]`
-                                        : `${p.kg} kg`;
-                                    return ` e1RM: ${formatarNumeroBR(p.e1rm, 1)} kg (${detalheCarga} × ${p.reps} reps)`;
-                                }
+                                        const p = pontos[ctx.dataIndex];
+                                        const detalheCarga = p.usaPesoCorporal
+                                            ? `${formatarNumeroBR(p.cargaEfetiva, 1)} kg efetivos [${p.kg} kg + PC]`
+                                            : `${p.kg} kg`;
+                                        return ` e1RM: ${formatarNumeroBR(p.e1rm, 1)} kg (${detalheCarga} × ${p.reps} reps)`;
+                                    }
+                                    if (ctx.parsed.y !== null) {
+                                        return ` Tendência: ${formatarNumeroBR(ctx.parsed.y, 1)} kg`;
+                                    }
+                                    return null;
+                                },
                                 afterBody: (items) => {
                                     const idx = items[0]?.dataIndex;
                                     if (idx === undefined) return '';
