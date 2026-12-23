@@ -12343,7 +12343,7 @@
 
             dadosDashboardFiltrados.forEach(docItem => {
                 if (!docItem.exercicio || !Array.isArray(docItem.series)) return;
-                if (!docItem.series.some(isSerieValidaE1RM)) return;
+                if (!docItem.series.some(s => isSerieValidaE1RM(s, docItem.exercicio))) return;
                 const grupo = classificarGrupoMuscularExercicio(docItem.exercicio, docItem.musculo);
                 gruposSet.add(grupo);
             });
@@ -12377,7 +12377,7 @@
             if (grupoSelecionado) {
                 dadosDashboardFiltrados.forEach(docItem => {
                     if (!docItem.exercicio || !Array.isArray(docItem.series)) return;
-                    if (!docItem.series.some(isSerieValidaE1RM)) return;
+                    if (!docItem.series.some(s => isSerieValidaE1RM(s, docItem.exercicio))) return;
                     const grupo = classificarGrupoMuscularExercicio(docItem.exercicio, docItem.musculo);
                     if (grupo !== grupoSelecionado) return;
 
@@ -12410,6 +12410,7 @@
                 ? normalizarTexto(exercicioSelecionado)
                 : null;
 
+            const pesoInput = obterPesoCorporalInput();
             const porPeriodo = new Map();
 
             dadosDashboardFiltrados.forEach(docItem => {
@@ -12420,7 +12421,7 @@
 
                 if (filtroExNorm && normalizarTexto(docItem.exercicio) !== filtroExNorm) return;
 
-                const validas = docItem.series.filter(isSerieValidaE1RM);
+                const validas = docItem.series.filter(s => isSerieValidaE1RM(s, docItem.exercicio));
                 if (validas.length === 0) return;
 
                 const periodo = obterChavePeriodoVcSerie(docItem.dataExecucao, granularidadeVcSerie);
@@ -12435,11 +12436,15 @@
                     });
                 }
 
+                const k = obterFatorPesoCorporal(docItem.exercicio);
+                const pesoDoc = obterPesoCorporalDoRegistro(docItem, pesoInput);
                 const cel = porPeriodo.get(periodo.key);
+
                 validas.forEach(s => {
-                    const kg = Number(s.kg);
+                    const kgExterno = Number(s.kg);
+                    const cargaEfetiva = kgExterno + (k * pesoDoc);
                     const reps = Number(s.reps);
-                    cel.somaVC += kg * reps;
+                    cel.somaVC += cargaEfetiva * reps;
                     cel.somaReps += reps;
                     cel.totalSeries += 1;
                 });
@@ -13713,6 +13718,7 @@
             atualizarGraficoSimetria();
             renderizarGraficoE1RM();
             atualizarGraficoBase100();
+            renderizarGraficoVCSerie();
         });
 
         // Eventos do Modal de Informação do Gráfico 5
