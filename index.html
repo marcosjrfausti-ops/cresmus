@@ -13775,6 +13775,7 @@
             renderizarGraficoE1RM();
             atualizarGraficoBase100();
             renderizarGraficoVCSerie();
+            atualizarGraficoDropOff();
         });
 
         // Eventos do Modal de Informação do Gráfico 5
@@ -13913,7 +13914,7 @@
 
             registrosBase.forEach(docItem => {
                 if (!docItem.exercicio || !Array.isArray(docItem.series)) return;
-                if (docItem.series.filter(isSerieValidaE1RM).length === 0) return;
+                if (docItem.series.filter(s => isSerieValidaE1RM(s, docItem.exercicio)).length === 0) return; // <-- SUBSTITUIR ESTA LINHA
                 const grupo = classificarGrupoMuscularExercicio(docItem.exercicio, docItem.musculo);
                 gruposSet.add(grupo);
             });
@@ -13933,6 +13934,7 @@
 
         function construirDadosDropOff(registrosBase) {
             const grupoSelecionado = selectDropOffGrupo.value || 'TODOS';
+            const pesoInput = obterPesoCorporalInput();
 
             // 1) Ordena registros cronologicamente para preservar a ordem das séries em caso de múltiplos docs no mesmo dia
             const registrosOrdenados = registrosBase
@@ -13954,7 +13956,11 @@
             const sessoesExercicio = new Map();
 
             registrosOrdenados.forEach(docItem => {
-                const validas = docItem.series.filter(isSerieValidaE1RM);
+                const pesoDoc = obterPesoCorporalDoRegistro(docItem, pesoInput);
+                const validas = docItem.series
+                    .filter(s => isSerieValidaE1RM(s, docItem.exercicio))
+                    .map(s => ({ ...s, _pesoCorporal: pesoDoc }));
+
                 if (validas.length === 0) return;
 
                 const exNorm = normalizarTexto(docItem.exercicio);
@@ -13968,6 +13974,7 @@
                         atualizadoEm: docItem.atualizadoEm || '',
                         exNorm,
                         exercicio: docItem.exercicio.trim(),
+                        k: obterFatorPesoCorporal(docItem.exercicio),
                         seriesValidas: []
                     });
                 }
@@ -13993,8 +14000,11 @@
                 const kgUlt = Number(ultima.kg);
                 const repsUlt = Number(ultima.reps);
 
-                const vcPrimeira = kg1 * reps1;
-                const vcUltima = kgUlt * repsUlt;
+                const cargaEfetiva1 = Number((kg1 + (sessao.k * primeira._pesoCorporal)).toFixed(2));
+                const cargaEfetivaUlt = Number((kgUlt + (sessao.k * ultima._pesoCorporal)).toFixed(2));
+
+                const vcPrimeira = cargaEfetiva1 * reps1;
+                const vcUltima = cargaEfetivaUlt * repsUlt;
                 if (vcPrimeira <= 0) return;
 
                 const dropOffSessao = (1 - (vcUltima / vcPrimeira)) * 100;
@@ -14002,6 +14012,7 @@
                 if (!agregadoPorExercicio.has(sessao.exNorm)) {
                     agregadoPorExercicio.set(sessao.exNorm, {
                         exercicio: sessao.exercicio,
+                        usaPesoCorporal: sessao.k > 0,
                         somaDropOff: 0,
                         qtdSessoes: 0,
                         ultimaOcorrencia: null
@@ -14023,8 +14034,8 @@
                     agg.ultimaOcorrencia = {
                         dataExecucao: sessao.dataExecucao,
                         atualizadoEm: sessao.atualizadoEm,
-                        primeira: { kg: kg1, reps: reps1 },
-                        ultima: { kg: kgUlt, reps: repsUlt }
+                        primeira: { kg: kg1, cargaEfetiva: cargaEfetiva1, reps: reps1 },
+                        ultima: { kg: kgUlt, cargaEfetiva: cargaEfetivaUlt, reps: repsUlt }
                     };
                 }
             });
@@ -14037,6 +14048,7 @@
                     const faixa = obterFaixaDropOff(pctExibido);
                     return {
                         exercicio: agg.exercicio,
+                        usaPesoCorporal: agg.usaPesoCorporal,
                         dropOffMedio,
                         pctExibido,
                         valorVisual: Number(Math.max(dropOffMedio, 0).toFixed(2)),
@@ -14170,9 +14182,13 @@
                                         ? '1 sessão analisada'
                                         : `${l.qtdSessoes} sessões analisadas`;
 
+                                    const fmtCarga = (s) => l.usaPesoCorporal
+                                        ? `${formatarValorCompacto(s.cargaEfetiva)} kg [${formatarValorCompacto(s.kg)}+PC]`
+                                        : `${formatarValorCompacto(s.kg)} kg`;
+
                                     const linhasTooltip = [
                                         `Drop-off médio: ${l.pctExibido}% (${l.faixa.status})`,
-                                        `Última (${formatarDataCompleta(occ.dataExecucao)}): 1ª série: ${formatarValorCompacto(occ.primeira.kg)} kg × ${occ.primeira.reps} reps → Última: ${formatarValorCompacto(occ.ultima.kg)} kg × ${occ.ultima.reps} reps`,
+                                        `Última (${formatarDataCompleta(occ.dataExecucao)}): 1ª série: ${fmtCarga(occ.primeira)} × ${occ.primeira.reps} reps → Última: ${fmtCarga(occ.ultima)} × ${occ.ultima.reps} reps`,
                                         `Base: ${pluralSessoes}`
                                     ];
 
