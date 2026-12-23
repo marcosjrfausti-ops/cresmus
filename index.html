@@ -12889,7 +12889,7 @@
             const registrosValidos = dadosDashboardFiltrados.filter(docItem =>
                 docItem.dataExecucao &&
                 Array.isArray(docItem.series) &&
-                docItem.series.some(isSerieValidaE1RM)
+                docItem.series.some(s => isSerieValidaE1RM(s, docItem.exercicio))
             );
 
             const { semanas } = calcularSemanasPeriodoFrac(registrosValidos);
@@ -12917,7 +12917,7 @@
             }
 
             registrosValidos.forEach(docItem => {
-                const qtdValidas = docItem.series.filter(isSerieValidaE1RM).length;
+                const qtdValidas = docItem.series.filter(s => isSerieValidaE1RM(s, docItem.exercicio)).length;
                 if (qtdValidas === 0) return;
 
                 const mme = docItem.mme || criarEstruturaMmeFallback(docItem.musculo).mme;
@@ -13079,7 +13079,7 @@
             // Se o filtro de data global estiver vazio, alinha ao intervalo dos treinos válidos do G4
             if (!inicioIso || !fimIso) {
                 const datasTreino = dadosDashboardFiltrados
-                    .filter(d => d.dataExecucao && Array.isArray(d.series) && d.series.some(isSerieValidaE1RM))
+                    .filter(d => d.dataExecucao && Array.isArray(d.series) && d.series.some(s => isSerieValidaE1RM(s, d.exercicio)))
                     .map(d => d.dataExecucao)
                     .sort((a, b) => a.localeCompare(b));
 
