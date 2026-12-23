@@ -11314,14 +11314,17 @@
         let criterioSerieE1RM = 'primeira'; // 'primeira' | 'melhor'
         let chartE1RMInstance = null;
 
-        function isSerieValidaE1RM(serieObj) {
-            if (!serieObj) return false;
-            const nome = normalizarTexto(serieObj.serie || '');
-            if (nome.includes('reconhecimento') || nome.includes('aquecimento')) return false;
-            const kg = Number(serieObj.kg);
-            const reps = Number(serieObj.reps);
-            return kg > 0 && reps > 0;
-        }
+        function isSerieValidaE1RM(serieObj, nomeExercicio = '') {
+        if (!serieObj) return false;
+        const nome = normalizarTexto(serieObj.serie || '');
+        if (nome.includes('reconhecimento') || nome.includes('aquecimento')) return false;
+        const kg = Number(serieObj.kg);
+        const reps = Number(serieObj.reps);
+        if (!Number.isFinite(kg) || !Number.isFinite(reps) || reps <= 0 || kg < 0) return false;
+    
+        const k = obterFatorPesoCorporal(nomeExercicio);
+        return kg > 0 || k > 0;
+    }
 
         function calcularEpley(kg, reps) {
             if (reps === 1) return kg;
@@ -11350,7 +11353,7 @@
 
             dadosDashboardFiltrados.forEach(docItem => {
                 if (!docItem.exercicio || !Array.isArray(docItem.series)) return;
-                const temSerieValida = docItem.series.some(isSerieValidaE1RM);
+                const temSerieValida = docItem.series.some(s => isSerieValidaE1RM(s, docItem.exercicio));
                 if (!temSerieValida) return;
 
                 const chave = normalizarTexto(docItem.exercicio);
@@ -11387,61 +11390,71 @@
         }
 
         function montarSerieTemporalE1RM(exercicioSelecionado) {
-            if (!exercicioSelecionado) return [];
-
-            const alvoNorm = normalizarTexto(exercicioSelecionado);
-            const porData = new Map();
-
-            dadosDashboardFiltrados.forEach(docItem => {
-                if (normalizarTexto(docItem.exercicio) !== alvoNorm) return;
-                if (!docItem.dataExecucao || !Array.isArray(docItem.series)) return;
-
-                const validas = docItem.series.filter(isSerieValidaE1RM);
-                if (validas.length === 0) return;
-
-                if (!porData.has(docItem.dataExecucao)) {
-                    porData.set(docItem.dataExecucao, []);
-                }
-                porData.get(docItem.dataExecucao).push(...validas);
+        if (!exercicioSelecionado) return [];
+    
+        const alvoNorm = normalizarTexto(exercicioSelecionado);
+        const k = obterFatorPesoCorporal(exercicioSelecionado);
+        const pesoInput = obterPesoCorporalInput();
+        const porData = new Map();
+    
+        dadosDashboardFiltrados.forEach(docItem => {
+            if (normalizarTexto(docItem.exercicio) !== alvoNorm) return;
+            if (!docItem.dataExecucao || !Array.isArray(docItem.series)) return;
+    
+            const pesoDoc = obterPesoCorporalDoRegistro(docItem, pesoInput);
+            const validas = docItem.series
+                .filter(s => isSerieValidaE1RM(s, docItem.exercicio))
+                .map(s => ({ ...s, _pesoCorporal: pesoDoc }));
+    
+            if (validas.length === 0) return;
+    
+            if (!porData.has(docItem.dataExecucao)) {
+                porData.set(docItem.dataExecucao, []);
+            }
+            porData.get(docItem.dataExecucao).push(...validas);
+        });
+    
+        const datasOrdenadas = Array.from(porData.keys()).sort((a, b) => a.localeCompare(b));
+        const anosDistintos = new Set(datasOrdenadas.map(d => d.split('-')[0]));
+        const exibirAnoNoEixo = anosDistintos.size > 1;
+    
+        const calcularCargaEfetiva = (serie) => Number(serie.kg) + (k * serie._pesoCorporal);
+        const pontos = [];
+    
+        datasOrdenadas.forEach(dataIso => {
+            const seriesValidas = porData.get(dataIso);
+            let escolhida = null;
+    
+            if (criterioSerieE1RM === 'primeira') {
+                escolhida = seriesValidas.find(s => /^1[ªa]/.test(normalizarTexto(s.serie))) || seriesValidas[0];
+            } else {
+                escolhida = seriesValidas.reduce((melhor, atual) => {
+                    const e1rmAtual = calcularEpley(calcularCargaEfetiva(atual), Number(atual.reps));
+                    const e1rmMelhor = calcularEpley(calcularCargaEfetiva(melhor), Number(melhor.reps));
+                    return e1rmAtual > e1rmMelhor ? atual : melhor;
+                }, seriesValidas[0]);
+            }
+    
+            const kg = Number(escolhida.kg);
+            const cargaEfetiva = Number(calcularCargaEfetiva(escolhida).toFixed(2));
+            const reps = Number(escolhida.reps);
+            const e1rm = Number(calcularEpley(cargaEfetiva, reps).toFixed(1));
+    
+            pontos.push({
+                dataIso,
+                labelX: formatarDataCurta(dataIso, exibirAnoNoEixo),
+                dataCompleta: formatarDataCompleta(dataIso),
+                e1rm,
+                kg,
+                cargaEfetiva,
+                usaPesoCorporal: k > 0,
+                reps,
+                serie: escolhida.serie || 'Série Válida'
             });
-
-            const datasOrdenadas = Array.from(porData.keys()).sort((a, b) => a.localeCompare(b));
-            const anosDistintos = new Set(datasOrdenadas.map(d => d.split('-')[0]));
-            const exibirAnoNoEixo = anosDistintos.size > 1;
-
-            const pontos = [];
-
-            datasOrdenadas.forEach(dataIso => {
-                const seriesValidas = porData.get(dataIso);
-                let escolhida = null;
-
-               if (criterioSerieE1RM === 'primeira') {
-                    escolhida = seriesValidas.find(s => /^1[ªa]/.test(normalizarTexto(s.serie))) || seriesValidas[0];
-                } else {
-                    escolhida = seriesValidas.reduce((melhor, atual) => {
-                        const e1rmAtual = calcularEpley(Number(atual.kg), Number(atual.reps));
-                        const e1rmMelhor = calcularEpley(Number(melhor.kg), Number(melhor.reps));
-                        return e1rmAtual > e1rmMelhor ? atual : melhor;
-                    }, seriesValidas[0]);
-                }
-
-                const kg = Number(escolhida.kg);
-                const reps = Number(escolhida.reps);
-                const e1rm = Number(calcularEpley(kg, reps).toFixed(1));
-
-                pontos.push({
-                    dataIso,
-                    labelX: formatarDataCurta(dataIso, exibirAnoNoEixo),
-                    dataCompleta: formatarDataCompleta(dataIso),
-                    e1rm,
-                    kg,
-                    reps,
-                    serie: escolhida.serie || 'Série Válida'
-                });
-            });
-
-            return pontos;
-        }
+        });
+    
+        return pontos;
+    }
 
         function calcularMediaMovel3(pontos) {
             return pontos.map((_, idx) => {
@@ -11559,14 +11572,12 @@
                                 },
                                 label: (ctx) => {
                                     if (ctx.datasetIndex === 0) {
-                                        const p = pontos[ctx.dataIndex];
-                                        return ` e1RM: ${formatarNumeroBR(p.e1rm, 1)} kg (${p.kg} kg × ${p.reps} reps)`;
-                                    }
-                                    if (ctx.parsed.y !== null) {
-                                        return ` Tendência: ${formatarNumeroBR(ctx.parsed.y, 1)} kg`;
-                                    }
-                                    return null;
-                                },
+                                    const p = pontos[ctx.dataIndex];
+                                    const detalheCarga = p.usaPesoCorporal
+                                        ? `${formatarNumeroBR(p.cargaEfetiva, 1)} kg efetivos [${p.kg} kg + PC]`
+                                        : `${p.kg} kg`;
+                                    return ` e1RM: ${formatarNumeroBR(p.e1rm, 1)} kg (${detalheCarga} × ${p.reps} reps)`;
+                                }
                                 afterBody: (items) => {
                                     const idx = items[0]?.dataIndex;
                                     if (idx === undefined) return '';
@@ -13688,6 +13699,7 @@
                 } catch (_) { /* ignore storage quota errors */ }
             }
             atualizarGraficoSimetria();
+            renderizarGraficoE1RM();
         });
 
         // Eventos do Modal de Informação do Gráfico 5
