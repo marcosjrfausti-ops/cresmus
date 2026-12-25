@@ -12985,10 +12985,8 @@
             const startFiltroMs = parseIsoParaUtcMs(biGlobalStart.value);
             const endFiltroMs = parseIsoParaUtcMs(biGlobalEnd.value);
 
-            // Início: data inicial do filtro ou 1º treino válido no recorte
             const inicioMs = startFiltroMs !== null ? startFiltroMs : minRegistroMs;
 
-            // Fim: limitado à data de hoje
             let fimMs = null;
             if (endFiltroMs !== null) {
                 fimMs = Math.min(endFiltroMs, hojeMs);
@@ -12999,14 +12997,18 @@
             }
 
             if (inicioMs === null || fimMs === null) {
-                return { semanas: 1, diasDecorridos: 0 };
+                return { semanas: 1, diasDecorridos: 0, diasPreservacao: 0 };
             }
 
-            const MS_POR_DIA = 86400000;
-            const diasDecorridosNoFiltro = Math.max(1, Math.floor((fimMs - inicioMs) / MS_POR_DIA) + 1);
-            const semanas = Math.max(1, diasDecorridosNoFiltro / 7);
+            const inicioIso = new Date(inicioMs).toISOString().slice(0, 10);
+            const fimIso = new Date(fimMs).toISOString().slice(0, 10);
+            const resumo = obterResumoPreservacaoPeriodo(inicioIso, fimIso);
 
-            return { semanas, diasDecorridos: diasDecorridosNoFiltro };
+            return {
+                semanas: resumo.semanasAtivas,
+                diasDecorridos: resumo.diasCorridos,
+                diasPreservacao: resumo.diasPreservacao
+            };
         }
 
         function construirDadosSeriesFracionadas() {
@@ -13016,8 +13018,9 @@
                 docItem.series.some(s => isSerieValidaE1RM(s, docItem.exercicio))
             );
 
-            const { semanas } = calcularSemanasPeriodoFrac(registrosValidos);
+            const { semanas, diasPreservacao } = calcularSemanasPeriodoFrac(registrosValidos);
             const mapaMusculos = new Map();
+            
 
             function acumular(nomeFinal, tipo, qtdFracionada, nomeExercicio) {
                 if (!nomeFinal || qtdFracionada <= 0) return;
@@ -13102,7 +13105,7 @@
                 .filter(item => item.total > 0.01)
                 .sort((a, b) => b.total - a.total);
 
-            return { linhas, semanas, totalRegistros: registrosValidos.length };
+            return { linhas, semanas, diasPreservacao, totalRegistros: registrosValidos.length };
         }
 
         // Plugin: Faixa sutil 8–14 com duas linhas tracejadas e micro-rótulos no topo
@@ -13287,7 +13290,7 @@
 
         function atualizarGraficoSeriesFracionadas() {
             atualizarSeloSonoGrafico4();
-            const { linhas, semanas, totalRegistros } = construirDadosSeriesFracionadas();
+            const { linhas, semanas, diasPreservacao, totalRegistros } = construirDadosSeriesFracionadas();
 
             fracLegendIndireta.style.display = modoContagemFrac === 'fracionado' ? 'inline-flex' : 'none';
 
@@ -13296,7 +13299,10 @@
             } else {
                 const semanasFormatado = formatarNumeroBR(semanas, 1);
                 const unidadeSemana = Number(semanas.toFixed(1)) === 1 ? 'semana' : 'semanas';
-                fracSubtitleEl.textContent = `Média semanal • ${semanasFormatado} ${unidadeSemana}`;
+                const sufixoPreserv = diasPreservacao > 0
+                    ? ` ativas (${diasPreservacao}d preservação descontados)`
+                    : '';
+                fracSubtitleEl.textContent = `Média semanal • ${semanasFormatado} ${unidadeSemana}${sufixoPreserv}`;
             }
 
             if (chartFracInstance) {
