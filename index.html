@@ -17925,7 +17925,9 @@
                 const reg = regiaoProtagonista(prot);
                 if (reg === 'CORE') return;
 
-                const k = fatorK(docItem.exercicio);
+                const k = obterFatorPesoCorporal(docItem.exercicio);
+                const pesoDoc = obterPesoCorporalDoRegistro(docItem, peso);
+
                 (docItem.series || []).forEach(s => {
                     const nomeSerie = normalizarTexto(s?.serie || '');
                     if (nomeSerie.includes('aquecimento') || nomeSerie.includes('reconhecimento')) return;
@@ -17934,7 +17936,7 @@
                     if (reps <= 0) return;
                     if (cargaExt <= 0 && k <= 0) return;
 
-                    const vcEfetivo = (cargaExt + k * peso) * reps;
+                    const vcEfetivo = (cargaExt + k * pesoDoc) * reps;
                     if (reg === 'SUP') vcSup += vcEfetivo;
                     else vcInf += vcEfetivo;
                 });
