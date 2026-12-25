@@ -17683,6 +17683,7 @@
 
         // 2) Calcula Drop-off (Gráfico 6) para um exercício nas sessões/período selecionados
         function calcularDropOffExercicioPdf(exNorm, registrosSessaoPeriodo) {
+            const pesoInput = obterPesoCorporalInput();
             const ordenados = registrosSessaoPeriodo
                 .filter(r => normalizarTexto(r.exercicio) === exNorm)
                 .sort((a, b) => {
@@ -17692,11 +17693,15 @@
 
             const porSessao = new Map();
             ordenados.forEach(docItem => {
-                const validas = docItem.series.filter(isSerieValidaE1RM);
+                const validas = docItem.series.filter(s => isSerieValidaE1RM(s, docItem.exercicio));
                 if (validas.length === 0) return;
+
+                const k = obterFatorPesoCorporal(docItem.exercicio);
+                const pesoDoc = obterPesoCorporalDoRegistro(docItem, pesoInput);
                 const rot = (docItem.nomeRotina || '').trim().toUpperCase();
                 const treino = (docItem.nomeTreino || '').trim().toUpperCase();
                 const chave = `${docItem.dataExecucao}||${rot}||${treino}`;
+
                 if (!porSessao.has(chave)) {
                     porSessao.set(chave, {
                         dataExecucao: docItem.dataExecucao,
@@ -17705,7 +17710,9 @@
                     });
                 }
                 const entry = porSessao.get(chave);
-                entry.seriesValidas.push(...validas);
+                entry.seriesValidas.push(
+                    ...validas.map(s => ({ ...s, _cargaEfetiva: Number(s.kg) + (k * pesoDoc) }))
+                );
                 if (docItem.atualizadoEm && docItem.atualizadoEm > entry.atualizadoEm) {
                     entry.atualizadoEm = docItem.atualizadoEm;
                 }
@@ -17719,8 +17726,8 @@
                 if (sess.seriesValidas.length < 2) return;
                 const primeira = sess.seriesValidas[0];
                 const ultSerie = sess.seriesValidas[sess.seriesValidas.length - 1];
-                const vc1 = Number(primeira.kg) * Number(primeira.reps);
-                const vcUlt = Number(ultSerie.kg) * Number(ultSerie.reps);
+                const vc1 = primeira._cargaEfetiva * Number(primeira.reps);
+                const vcUlt = ultSerie._cargaEfetiva * Number(ultSerie.reps);
                 if (vc1 <= 0) return;
 
                 const dropSessao = (1 - (vcUlt / vc1)) * 100;
@@ -17738,13 +17745,24 @@
 
         // 3) Monta e1RM (1ª Série Válida + MM3) e VC/Série por sessão no período
         function montarMetricasExercicioPdf(exNorm, registrosRotinaPeriodo) {
+            const pesoInput = obterPesoCorporalInput();
             const porData = new Map();
+
             registrosRotinaPeriodo.forEach(docItem => {
                 if (normalizarTexto(docItem.exercicio) !== exNorm) return;
-                const validas = docItem.series.filter(isSerieValidaE1RM);
+                const validas = docItem.series.filter(s => isSerieValidaE1RM(s, docItem.exercicio));
                 if (validas.length === 0) return;
+
+                const k = obterFatorPesoCorporal(docItem.exercicio);
+                const pesoDoc = obterPesoCorporalDoRegistro(docItem, pesoInput);
+                const validasComCarga = validas.map(s => ({
+                    ...s,
+                    _cargaEfetiva: Number(s.kg) + (k * pesoDoc),
+                    _usaPC: k > 0
+                }));
+
                 if (!porData.has(docItem.dataExecucao)) porData.set(docItem.dataExecucao, []);
-                porData.get(docItem.dataExecucao).push(...validas);
+                porData.get(docItem.dataExecucao).push(...validasComCarga);
             });
 
             const datas = Array.from(porData.keys()).sort((a, b) => a.localeCompare(b));
@@ -17754,15 +17772,14 @@
             const pontos = datas.map(dataIso => {
                 const validas = porData.get(dataIso);
                 const escolhida = validas.find(s => /^1[ªa]/.test(normalizarTexto(s.serie))) || validas[0];
-                const kg1 = Number(escolhida.kg);
+                const carga1 = escolhida._cargaEfetiva;
                 const reps1 = Number(escolhida.reps);
 
                 let somaVC = 0;
                 let somaReps = 0;
                 validas.forEach(s => {
-                    const k = Number(s.kg);
                     const r = Number(s.reps);
-                    somaVC += k * r;
+                    somaVC += s._cargaEfetiva * r;
                     somaReps += r;
                     if (r < minReps) minReps = r;
                     if (r > maxReps) maxReps = r;
@@ -17771,11 +17788,14 @@
                 return {
                     dataIso,
                     dataCurta: formatarDataCurta(dataIso, true),
-                    e1rm: Number(calcularEpley(kg1, reps1).toFixed(1)),
+                    e1rm: Number(calcularEpley(carga1, reps1).toFixed(1)),
                     vcSerie: Number((somaVC / validas.length).toFixed(1)),
                     cargaMediaRep: somaReps > 0 ? Number((somaVC / somaReps).toFixed(1)) : 0,
                     qtdSeries: validas.length,
-                    seriesTexto: validas.map(s => `${formatarValorCompacto(Number(s.kg))}x${s.reps}`).join(' | ')
+                    seriesTexto: validas.map(s => s._usaPC
+                        ? `${formatarValorCompacto(Number(s._cargaEfetiva.toFixed(1)))}x${s.reps}(${formatarValorCompacto(Number(s.kg))}+PC)`
+                        : `${formatarValorCompacto(Number(s.kg))}x${s.reps}`
+                    ).join(' | ')
                 };
             });
 
