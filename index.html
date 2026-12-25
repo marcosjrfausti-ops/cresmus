@@ -17218,7 +17218,7 @@
                 const treinosPorData = new Map();
                 (rawTreinosExecutados || []).forEach(docItem => {
                     if (!docItem.dataExecucao || !docItem.exercicio || !Array.isArray(docItem.series)) return;
-                    const validas = docItem.series.filter(isSerieValidaE1RM);
+                    const validas = docItem.series.filter(s => isSerieValidaE1RM(s, docItem.exercicio));
                     if (validas.length === 0) return;
 
                     if (!treinosPorData.has(docItem.dataExecucao)) treinosPorData.set(docItem.dataExecucao, []);
@@ -17832,7 +17832,7 @@
             }
 
             registrosRotinaPeriodo.forEach(docItem => {
-                const qtdValidas = docItem.series.filter(isSerieValidaE1RM).length;
+                const qtdValidas = docItem.series.filter(s => isSerieValidaE1RM(s, docItem.exercicio)).length;
                 if (qtdValidas === 0) return;
                 const mme = docItem.mme || criarEstruturaMmeFallback(docItem.musculo).mme;
                 if (!mme) return;
@@ -18075,7 +18075,7 @@
                 // Histórico completo da rotina para MM3 fiel na Prontidão
                 const historicoRotinaCompleto = rawTreinosExecutados.filter(docItem => {
                     if (!docItem.dataExecucao || !docItem.exercicio || !Array.isArray(docItem.series)) return false;
-                    if (!docItem.series.some(isSerieValidaE1RM)) return false;
+                    if (!docItem.series.some(s => isSerieValidaE1RM(s, docItem.exercicio))) return false;
                     if (pRotina !== 'TODAS' && (docItem.nomeRotina || '').trim().toUpperCase() !== pRotina) return false;
                     return true;
                 });
@@ -18120,7 +18120,7 @@
 
                 const datasUnicasTreino = new Set(registrosSessaoPeriodo.map(r => r.dataExecucao));
                 const totalSeriesValidas = registrosSessaoPeriodo.reduce(
-                    (acc, r) => acc + r.series.filter(isSerieValidaE1RM).length,
+                    (acc, r) => acc + r.series.filter(s => isSerieValidaE1RM(s, r.exercicio)).length,
                     0
                 );
 
