@@ -10588,17 +10588,21 @@
 
         function calcularProntidaoPreSessaoTatico(dataAlvoIso) {
             const porExercicio = new Map();
+            const pesoInput = obterPesoCorporalInput();
 
             taticoCacheTreinos.forEach(docItem => {
                 const dataIso = docItem.dataExecucao || '';
                 if (!dataIso || dataIso >= dataAlvoIso) return; // Apenas histórico anterior à data selecionada
                 if (!docItem.exercicio || !Array.isArray(docItem.series)) return;
 
-                const validas = docItem.series.filter(isSerieValidaE1RM);
+                const validas = docItem.series.filter(s => isSerieValidaE1RM(s, docItem.exercicio));
                 if (validas.length === 0) return;
 
                 const primeira = validas.find(s => /^1[ªa]/.test(normalizarTexto(s.serie))) || validas[0];
-                const e1rm = calcularEpley(Number(primeira.kg), Number(primeira.reps));
+                const k = obterFatorPesoCorporal(docItem.exercicio);
+                const pesoDoc = obterPesoCorporalDoRegistro(docItem, pesoInput);
+                const cargaEfetiva = Number(primeira.kg) + (k * pesoDoc);
+                const e1rm = calcularEpley(cargaEfetiva, Number(primeira.reps));
                 if (!Number.isFinite(e1rm) || e1rm <= 0) return;
 
                 const exNorm = normalizarParaClassificacao(docItem.exercicio);
@@ -16417,7 +16421,7 @@
             });
 
             const treinosFiltrados = (rawTreinosExecutados || []).filter(r => {
-                if (!r.dataExecucao || !Array.isArray(r.series) || !r.series.some(isSerieValidaE1RM)) return false;
+                if (!r.dataExecucao || !Array.isArray(r.series) || !r.series.some(s => isSerieValidaE1RM(s, r.exercicio))) return false;
                 if (sStart && r.dataExecucao < sStart) return false;
                 if (sEnd && r.dataExecucao > sEnd) return false;
                 return true;
@@ -16581,7 +16585,7 @@
 
                 // Histórico completo de treinos para MM3 fiel na Prontidão
                 const treinosValidosTodos = (rawTreinosExecutados || []).filter(docItem =>
-                    docItem.dataExecucao && docItem.exercicio && Array.isArray(docItem.series) && docItem.series.some(isSerieValidaE1RM)
+                    docItem.dataExecucao && docItem.exercicio && Array.isArray(docItem.series) && docItem.series.some(s => isSerieValidaE1RM(s, docItem.exercicio))
                 );
                 const eventosProntidaoTodos = calcularHistoricoDeltasPorExercicio(treinosValidosTodos);
                 const todosExSet = new Set(treinosValidosTodos.map(r => normalizarTexto(r.exercicio)));
@@ -16603,7 +16607,7 @@
                     const entry = sessoesPorData.get(docItem.dataExecucao);
                     const label = [docItem.nomeRotina, docItem.nomeTreino].filter(Boolean).join(' • ').toUpperCase();
                     if (label) entry.nomes.add(label);
-                    entry.seriesValidas += docItem.series.filter(isSerieValidaE1RM).length;
+                    entry.seriesValidas += docItem.series.filter(s => isSerieValidaE1RM(s, docItem.exercicio)).length;
                 });
 
                 // Cálculos de Médias de Sono & SNC
