@@ -16020,15 +16020,15 @@
                     const kgFim = Number(sFim.kg);
                     const repsFim = Number(sFim.reps);
 
-                    const cargaEfIni = Number((kgIni + (k * sIni._pesoCorporal)).toFixed(1));
-                    const cargaEfFim = Number((kgFim + (k * sFim._pesoCorporal)).toFixed(1));
+                    const cargaEfIni = kgIni + (k * sIni._pesoCorporal);
+                    const cargaEfFim = kgFim + (k * sFim._pesoCorporal);
 
                     const e1Ini = calcularEpley(cargaEfIni, repsIni);
                     const e1Fim = calcularEpley(cargaEfFim, repsFim);
                     const deltaE1Pct = e1Ini > 0 ? ((e1Fim - e1Ini) / e1Ini) * 100 : 0;
 
                     const fmtSerie = (kgExt, cargaEf, reps) => k > 0
-                        ? `${formatarValorCompacto(cargaEf)}x${reps} (${formatarValorCompacto(kgExt)}+PC)`
+                        ? `${formatarValorCompacto(Number(cargaEf.toFixed(1)))}x${reps} (${formatarValorCompacto(kgExt)}+PC)`
                         : `${formatarValorCompacto(kgExt)}x${reps}`;
 
                     comparativoEx.push({
