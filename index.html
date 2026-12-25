@@ -13776,6 +13776,7 @@
             atualizarGraficoBase100();
             renderizarGraficoVCSerie();
             atualizarGraficoDropOff();
+            atualizarCorrelacaoPessoalSono();
         });
 
         // Eventos do Modal de Informação do Gráfico 5
@@ -14763,8 +14764,11 @@
 
             if (p.modoIndividual) {
                 const d = p.detalheUnico;
+                const detalheCarga = d.usaPesoCorporal
+                    ? `${formatarValorCompacto(d.cargaEfetiva)} kg efetivos [${formatarValorCompacto(d.kg)} kg + PC]`
+                    : `${formatarValorCompacto(d.kg)} kg`;
                 html += `<div class="bi-p-tt-row">e1RM: <strong>${formatarNumeroBR(d.e1rmAtual, 1)} kg</strong> <span class="bi-p-tt-muted">vs. MM3: ${formatarNumeroBR(d.mm3, 1)} kg</span></div>`;
-                html += `<div class="bi-p-tt-row bi-p-tt-muted">1ª Série Válida: ${formatarValorCompacto(d.kg)} kg × ${d.reps} reps</div>`;
+                html += `<div class="bi-p-tt-row bi-p-tt-muted">1ª Série Válida: ${detalheCarga} × ${d.reps} reps</div>`;
                 if (d.baseEmFormacao) {
                     html += `<div class="bi-p-tt-row bi-p-tt-muted">Base em formação: ${d.baseCount}/3 sessões</div>`;
                 }
@@ -14813,12 +14817,14 @@
                 if (gRotina && gRotina !== 'TODAS') {
                     if ((docItem.nomeRotina || '').toUpperCase() !== gRotina.toUpperCase()) return false;
                 }
-                return docItem.series.some(isSerieValidaE1RM);
+                return docItem.series.some(s => isSerieValidaE1RM(s, docItem.exercicio));
             });
         }
 
         // Calcula o deltaPct individual por exercício sobre todo o histórico cronológico
         function calcularHistoricoDeltasPorExercicio(registrosHistorico) {
+            const pesoInput = obterPesoCorporalInput();
+
             // Ordena para manter determinismo quando houver múltiplos documentos no mesmo dia
             const ordenados = [...registrosHistorico].sort((a, b) => {
                 const cmpData = (a.dataExecucao || '').localeCompare(b.dataExecucao || '');
@@ -14827,10 +14833,10 @@
             });
 
             // 1) Consolida 1ª série válida por (exercício, data)
-            const mapaExercicios = new Map(); // exNorm -> { nome, grupo, porData: Map(dataIso -> { kg, reps, e1rm }) }
+            const mapaExercicios = new Map(); // exNorm -> { nome, grupo, k, porData: Map(dataIso -> { kg, cargaEfetiva, reps, e1rm }) }
 
             ordenados.forEach(docItem => {
-                const validas = docItem.series.filter(isSerieValidaE1RM);
+                const validas = docItem.series.filter(s => isSerieValidaE1RM(s, docItem.exercicio));
                 if (validas.length === 0) return;
 
                 const exNorm = normalizarTexto(docItem.exercicio);
@@ -14841,6 +14847,7 @@
                         exNorm,
                         nome: docItem.exercicio.trim(),
                         grupo,
+                        k: obterFatorPesoCorporal(docItem.exercicio),
                         porData: new Map()
                     });
                 }
@@ -14852,11 +14859,14 @@
                     const primeiraValida = validas.find(s => /^1[ªa]/.test(normalizarTexto(s.serie))) || validas[0];
                     const kg = Number(primeiraValida.kg);
                     const reps = Number(primeiraValida.reps);
-                    const e1rm = calcularEpleyProntidao(kg, reps);
+                    const pesoDoc = obterPesoCorporalDoRegistro(docItem, pesoInput);
+                    const cargaEfetiva = Number((kg + (exEntry.k * pesoDoc)).toFixed(2));
+                    const e1rm = calcularEpleyProntidao(cargaEfetiva, reps);
 
                     exEntry.porData.set(docItem.dataExecucao, {
                         dataIso: docItem.dataExecucao,
                         kg,
+                        cargaEfetiva,
                         reps,
                         e1rm
                     });
@@ -14890,6 +14900,8 @@
                         mm3,
                         deltaPct,
                         kg: atual.kg,
+                        cargaEfetiva: atual.cargaEfetiva,
+                        usaPesoCorporal: exEntry.k > 0,
                         reps: atual.reps,
                         baseCount,
                         baseEmFormacao: baseCount < 3
@@ -15279,11 +15291,12 @@
                     return cmp !== 0 ? cmp : (a.atualizadoEm || '').localeCompare(b.atualizadoEm || '');
                 });
 
-            // 2) Drop-off intra-sessão (G6)
+           // 2) Drop-off intra-sessão (G6) e Qualidade por Série com Carga Efetiva (k)
+            const pesoInput = obterPesoCorporalInput();
             const sessoesDropOff = new Map();
 
             registrosOrdenados.forEach(docItem => {
-                const validas = docItem.series.filter(isSerieValidaE1RM);
+                const validas = docItem.series.filter(s => isSerieValidaE1RM(s, docItem.exercicio));
                 if (validas.length === 0) return;
 
                 const dataIso = docItem.dataExecucao;
@@ -15295,20 +15308,24 @@
                 if (bucket === 'bom') diasBom.add(dataIso);
                 else diasCurto.add(dataIso);
 
-                // Acumula VC/Série
+                const k = obterFatorPesoCorporal(docItem.exercicio);
+                const pesoDoc = obterPesoCorporalDoRegistro(docItem, pesoInput);
+                const cargaEf = (s) => Number(s.kg) + (k * pesoDoc);
+
+                // Acumula VC/Série (Carga Efetiva)
                 validas.forEach(s => {
-                    qual[bucket].somaVC += Number(s.kg) * Number(s.reps);
+                    qual[bucket].somaVC += cargaEf(s) * Number(s.reps);
                     qual[bucket].qtdSeries += 1;
                 });
 
-                // Acumula e1RM da 1ª série válida
+                // Acumula e1RM da 1ª série válida (Carga Efetiva)
                 const primeira = validas.find(s => /^1[ªa]/.test(normalizarTexto(s.serie))) || validas[0];
                 if (primeira) {
-                    qual[bucket].somaE1RM += calcularEpley(Number(primeira.kg), Number(primeira.reps));
+                    qual[bucket].somaE1RM += calcularEpley(cargaEf(primeira), Number(primeira.reps));
                     qual[bucket].qtdEx += 1;
                 }
 
-                // Agrupa para Drop-off
+                // Agrupa para Drop-off já levando a carga efetiva de cada série
                 const rotNorm = (docItem.nomeRotina || '').trim().toUpperCase();
                 const treinoNorm = (docItem.nomeTreino || '').trim().toUpperCase();
                 const exNorm = normalizarTexto(docItem.exercicio);
@@ -15317,7 +15334,9 @@
                 if (!sessoesDropOff.has(chave)) {
                     sessoesDropOff.set(chave, { bucket, seriesValidas: [] });
                 }
-                sessoesDropOff.get(chave).seriesValidas.push(...validas);
+                sessoesDropOff.get(chave).seriesValidas.push(
+                    ...validas.map(s => ({ ...s, _cargaEfetiva: cargaEf(s) }))
+                );
             });
 
             const dropOff = {
@@ -15329,14 +15348,13 @@
                 if (sess.seriesValidas.length < 2) return;
                 const prim = sess.seriesValidas[0];
                 const ult = sess.seriesValidas[sess.seriesValidas.length - 1];
-                const vc1 = Number(prim.kg) * Number(prim.reps);
-                const vcUlt = Number(ult.kg) * Number(ult.reps);
+                const vc1 = prim._cargaEfetiva * Number(prim.reps);
+                const vcUlt = ult._cargaEfetiva * Number(ult.reps);
                 if (vc1 <= 0) return;
 
                 dropOff[sess.bucket].soma += (1 - vcUlt / vc1) * 100;
                 dropOff[sess.bucket].qtd += 1;
             });
-
             // 3) Prontidão média (G7 — MM3 sobre histórico completo da rotina)
             const eventosDelta = calcularHistoricoDeltasPorExercicio(obterHistoricoCompletoProntidao())
                 .filter(ev => {
