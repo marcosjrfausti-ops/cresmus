@@ -18503,7 +18503,8 @@
                 ]);
 
                 const extrair = (snap) => snap ? snap.docs.map(d => ({ id: d.id, ...d.data() })) : [];
-
+                const relatosEmpiricos = await window.TrackerBuscarRelatosEmpiricos({ usuario: usuarioAtivo }) || [];
+                
                 const pacote = {
                     app: 'Tracker de Treinos',
                     versaoBackup: 1,
@@ -18515,14 +18516,14 @@
                         treinos_executados: snapTreinos ? snapTreinos.size : 0,
                         registros_sono: snapSono ? snapSono.size : 0,
                         exercicios_customizados: snapCustom ? snapCustom.size : 0,
-                        relatos_sessao: pacote.relatos_sessao.length
+                        relatos_sessao: relatosEmpiricos.length
                     },
                     dados: {
                         rotinas: extrair(snapRotinas),
                         treinos_executados: extrair(snapTreinos),
                         registros_sono: extrair(snapSono),
                         exercicios_customizados: extrair(snapCustom),
-                        relatos_sessao: await window.TrackerBuscarRelatosEmpiricos({ usuario: usuarioAtivo })
+                        relatos_sessao: relatosEmpiricos
                     }
                 };
 
