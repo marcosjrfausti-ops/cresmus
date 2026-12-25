@@ -15529,7 +15529,7 @@
 
             return rawTreinosExecutados.filter(docItem => {
                 if (!docItem.dataExecucao || !docItem.exercicio || !Array.isArray(docItem.series)) return false;
-                if (!docItem.series.some(isSerieValidaE1RM)) return false;
+                if (!docItem.series.some(s => isSerieValidaE1RM(s, docItem.exercicio))) return false;
 
                 if (pRotina !== 'TODAS') {
                     if ((docItem.nomeRotina || '').trim().toUpperCase() !== pRotina) return false;
@@ -15698,7 +15698,7 @@
         function obterJanelaAutomaticaCiclo(rotinaVal, numSemanas) {
             const regsRotina = rawTreinosExecutados.filter(docItem => {
                 if (!docItem.dataExecucao || !docItem.exercicio || !Array.isArray(docItem.series)) return false;
-                if (!docItem.series.some(isSerieValidaE1RM)) return false;
+                if (!docItem.series.some(s => isSerieValidaE1RM(s, docItem.exercicio))) return false;
                 if (rotinaVal && rotinaVal !== 'TODAS') {
                     if ((docItem.nomeRotina || '').trim().toUpperCase() !== rotinaVal) return false;
                 }
@@ -15815,6 +15815,8 @@
 
         // Calcula evolução proporcional Base 100 por Grupo Muscular (sem efeito mix: normaliza exercício por exercício)
         function calcularEvolucaoBase100CicloPdf(registrosCiclo) {
+            const pesoInput = obterPesoCorporalInput();
+
             function obterChaveSemanaIso(dataIso) {
                 const ms = parseIsoParaUtcMs(dataIso);
                 if (ms === null) return dataIso;
@@ -15824,16 +15826,20 @@
                 return new Date(segMs).toISOString().slice(0, 10);
             }
 
-            // Mapa: grupo -> exNorm -> semanaKey -> { somaVC, qtdSeries, e1rm1a }
+            // Mapa: grupo -> exNorm -> semanaKey -> { somaVC, qtdSeries, somaE1rm, qtdSess }
             const porGrupo = new Map();
 
             registrosCiclo.forEach(docItem => {
-                const validas = docItem.series.filter(isSerieValidaE1RM);
+                const validas = docItem.series.filter(s => isSerieValidaE1RM(s, docItem.exercicio));
                 if (validas.length === 0) return;
 
                 const grupo = classificarGrupoMuscularExercicio(docItem.exercicio, docItem.musculo) || 'OUTROS';
                 const exNorm = normalizarTexto(docItem.exercicio);
                 const semKey = obterChaveSemanaIso(docItem.dataExecucao);
+
+                const k = obterFatorPesoCorporal(docItem.exercicio);
+                const pesoDoc = obterPesoCorporalDoRegistro(docItem, pesoInput);
+                const cargaEf = (s) => Number(s.kg) + (k * pesoDoc);
 
                 if (!porGrupo.has(grupo)) porGrupo.set(grupo, new Map());
                 const mapaEx = porGrupo.get(grupo);
@@ -15846,12 +15852,12 @@
                 const cell = mapaSem.get(semKey);
 
                 validas.forEach(s => {
-                    cell.somaVC += Number(s.kg) * Number(s.reps);
+                    cell.somaVC += cargaEf(s) * Number(s.reps);
                     cell.qtdSeries += 1;
                 });
 
                 const s1 = validas.find(s => /^1[ªa]/.test(normalizarTexto(s.serie))) || validas[0];
-                cell.somaE1rm += calcularEpley(Number(s1.kg), Number(s1.reps));
+                cell.somaE1rm += calcularEpley(cargaEf(s1), Number(s1.reps));
                 cell.qtdSess += 1;
             });
 
@@ -15931,7 +15937,7 @@
                 let totalSeriesValidas = 0;
 
                 regsCiclo.forEach(r => {
-                    const validas = r.series.filter(isSerieValidaE1RM);
+                    const validas = r.series.filter(s => isSerieValidaE1RM(s, r.exercicio));
                     totalSeriesValidas += validas.length;
                     const nomeSessao = (r.nomeTreino || 'SEM SESSAO').trim().toUpperCase();
                     if (!datasPorSessao.has(nomeSessao)) datasPorSessao.set(nomeSessao, new Set());
@@ -15947,7 +15953,7 @@
                 const resumoSono = resumirSonoPeriodoPdf(cStart, cEnd);
                 const historicoRotinaCompleto = rawTreinosExecutados.filter(docItem => {
                     if (!docItem.dataExecucao || !docItem.exercicio || !Array.isArray(docItem.series)) return false;
-                    if (!docItem.series.some(isSerieValidaE1RM)) return false;
+                    if (!docItem.series.some(s => isSerieValidaE1RM(s, docItem.exercicio))) return false;
                     if (pRotina !== 'TODAS' && (docItem.nomeRotina || '').trim().toUpperCase() !== pRotina) return false;
                     return true;
                 });
@@ -15981,11 +15987,16 @@
                 let atingiramMeta20kg = 0;
 
                 mapaEx.forEach(exObj => {
+                    const k = obterFatorPesoCorporal(exObj.nome);
                     const porData = new Map();
+
                     regsCiclo
                         .filter(r => normalizarTexto(r.exercicio) === exObj.exNorm)
                         .forEach(r => {
-                            const validas = r.series.filter(isSerieValidaE1RM);
+                            const pesoDoc = obterPesoCorporalDoRegistro(r, pesoAtual);
+                            const validas = r.series
+                                .filter(s => isSerieValidaE1RM(s, r.exercicio))
+                                .map(s => ({ ...s, _pesoCorporal: pesoDoc }));
                             if (validas.length === 0) return;
                             if (!porData.has(r.dataExecucao)) porData.set(r.dataExecucao, []);
                             porData.get(r.dataExecucao).push(...validas);
@@ -16006,18 +16017,25 @@
                     const kgFim = Number(sFim.kg);
                     const repsFim = Number(sFim.reps);
 
-                    const e1Ini = calcularEpley(kgIni, repsIni);
-                    const e1Fim = calcularEpley(kgFim, repsFim);
+                    const cargaEfIni = Number((kgIni + (k * sIni._pesoCorporal)).toFixed(1));
+                    const cargaEfFim = Number((kgFim + (k * sFim._pesoCorporal)).toFixed(1));
+
+                    const e1Ini = calcularEpley(cargaEfIni, repsIni);
+                    const e1Fim = calcularEpley(cargaEfFim, repsFim);
                     const deltaE1Pct = e1Ini > 0 ? ((e1Fim - e1Ini) / e1Ini) * 100 : 0;
 
                     const bateuMeta = kgFim >= 20 && repsFim >= 8;
                     if (bateuMeta) atingiramMeta20kg += 1;
 
+                    const fmtSerie = (kgExt, cargaEf, reps) => k > 0
+                        ? `${formatarValorCompacto(cargaEf)}x${reps} (${formatarValorCompacto(kgExt)}+PC)`
+                        : `${formatarValorCompacto(kgExt)}x${reps}`;
+
                     comparativoEx.push({
                         ...exObj,
                         sessoes: datas.length,
-                        iniStr: `${formatarValorCompacto(kgIni)}x${repsIni}`,
-                        fimStr: `${formatarValorCompacto(kgFim)}x${repsFim}`,
+                        iniStr: fmtSerie(kgIni, cargaEfIni, repsIni),
+                        fimStr: fmtSerie(kgFim, cargaEfFim, repsFim),
                         e1Ini,
                         e1Fim,
                         deltaE1Pct,
