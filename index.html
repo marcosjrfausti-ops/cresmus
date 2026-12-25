@@ -11174,6 +11174,68 @@
             atualizarGraficoProntidao();
             atualizarCorrelacaoPessoalSono();
         }
+        let rawCheckinsDiarios = [];
+
+        async function carregarCheckinsDiariosBI() {
+            if (!usuarioAtivo) {
+                rawCheckinsDiarios = [];
+                return;
+            }
+            try {
+                const q = query(
+                    collection(db, 'checkins_diarios'),
+                    where('usuario', '==', usuarioAtivo)
+                );
+                const snap = await getDocs(q);
+                rawCheckinsDiarios = snap.docs.map(d => d.data());
+            } catch (err) {
+                console.error('Erro ao carregar checkins_diarios no BI:', err);
+                rawCheckinsDiarios = [];
+            }
+        }
+
+        function obterResumoPreservacaoPeriodo(dataInicioIso, dataFimIso) {
+            if (!dataInicioIso || !dataFimIso || dataInicioIso > dataFimIso) {
+                return {
+                    diasCorridos: 0,
+                    diasPreservacao: 0,
+                    diasFeriado: 0,
+                    diasAtivos: 0,
+                    semanasCorridas: 1,
+                    semanasAtivas: 1
+                };
+            }
+
+            const hojeIso = obterHojeIsoLocal();
+            const fimEfetivo = dataFimIso > hojeIso ? hojeIso : dataFimIso;
+
+            const dtIni = new Date(`${dataInicioIso}T00:00:00`);
+            const dtFim = new Date(`${fimEfetivo}T00:00:00`);
+            const diasCorridos = Math.max(1, Math.floor((dtFim - dtIni) / 86400000) + 1);
+
+            const datasPreservacao = new Set();
+            const datasFeriado = new Set();
+
+            (rawCheckinsDiarios || []).forEach(item => {
+                const d = item?.data || '';
+                if (!d || d < dataInicioIso || d > fimEfetivo) return;
+                if (item.preservacao === true) datasPreservacao.add(d);
+                if (item.feriado === true) datasFeriado.add(d);
+            });
+
+            const diasPreservacao = datasPreservacao.size;
+            const diasFeriado = datasFeriado.size;
+            const diasAtivos = Math.max(1, diasCorridos - diasPreservacao);
+
+            return {
+                diasCorridos,
+                diasPreservacao,
+                diasFeriado,
+                diasAtivos,
+                semanasCorridas: Math.max(1, diasCorridos / 7),
+                semanasAtivas: Math.max(1, diasAtivos / 7)
+            };
+        }
 
         let mapaSonoPorDataG7 = new Map();
 
@@ -11304,7 +11366,8 @@
                     snapSono.forEach(docSnap => listaSonoG7.push({ id: docSnap.id, ...docSnap.data() }));
                 }
                 indexarRegistrosSonoG7(listaSonoG7);
-
+                await carregarCheckinsDiariosBI();
+                
                 await popularSelectsDoDashboard();
                 aplicarFiltrosGlobaisBI();
                 showToast("Dados atualizados!");
