@@ -15988,7 +15988,6 @@
                 });
 
                 const comparativoEx = [];
-                let atingiramMeta20kg = 0;
 
                 mapaEx.forEach(exObj => {
                     const k = obterFatorPesoCorporal(exObj.nome);
@@ -16028,9 +16027,6 @@
                     const e1Fim = calcularEpley(cargaEfFim, repsFim);
                     const deltaE1Pct = e1Ini > 0 ? ((e1Fim - e1Ini) / e1Ini) * 100 : 0;
 
-                    const bateuMeta = kgFim >= 20 && repsFim >= 8;
-                    if (bateuMeta) atingiramMeta20kg += 1;
-
                     const fmtSerie = (kgExt, cargaEf, reps) => k > 0
                         ? `${formatarValorCompacto(cargaEf)}x${reps} (${formatarValorCompacto(kgExt)}+PC)`
                         : `${formatarValorCompacto(kgExt)}x${reps}`;
@@ -16043,12 +16039,10 @@
                         e1Ini,
                         e1Fim,
                         deltaE1Pct,
-                        bateuMeta
                     });
                 });
 
                 comparativoEx.sort((a, b) => b.deltaE1Pct - a.deltaE1Pct);
-                const pctMeta20kg = comparativoEx.length > 0 ? (atingiramMeta20kg / comparativoEx.length) * 100 : 0;
 
                 // Montagem do PDF A4 (100% textual/tabular)
                 const { jsPDF } = window.jspdf;
@@ -16291,16 +16285,15 @@
                 }
 
                 // =========================================================
-                // 4. RANKING DE EXERCICIOS NO CICLO + STATUS META 20 KG
+                // 4. RANKING DE EXERCICIOS NO CICLO
                 // =========================================================
-                escreverTituloSecao(`4. PROGRESSAO POR EXERCICIO NO CICLO & META 20 KG (${atingiramMeta20kg}/${comparativoEx.length} = ${formatarNumeroBR(pctMeta20kg, 0)}%)`);
+                escreverTituloSecao(`4. PROGRESSAO POR EXERCICIO NO CICLO (${comparativoEx.length} EXERCICIOS)`);
                 const colsExCiclo = [
-                    { label: 'Exercicio (Protagonista)', w: 54, align: 'left' },
+                    { label: 'Exercicio (Protagonista)', w: 64, align: 'left' },
                     { label: 'Sess.', w: 12, align: 'right' },
-                    { label: '1a Serie (Ini -> Fim)', w: 42, align: 'left' },
-                    { label: 'e1RM (Ini -> Fim)', w: 40, align: 'left' },
-                    { label: 'Delta %', w: 20, align: 'right' },
-                    { label: 'Meta 20kg', w: 22, align: 'left' }
+                    { label: '1a Serie (Ini -> Fim)', w: 50, align: 'left' },
+                    { label: 'e1RM (Ini -> Fim)', w: 42, align: 'left' },
+                    { label: 'Delta %', w: 22, align: 'right' }
                 ];
                 const rowsExCiclo = comparativoEx.map(e => {
                     const sinal = e.deltaE1Pct >= 0 ? '+' : '';
@@ -16309,8 +16302,7 @@
                         String(e.sessoes),
                         `${e.iniStr} -> ${e.fimStr}`,
                         `${formatarNumeroBR(e.e1Ini, 1)} -> ${formatarNumeroBR(e.e1Fim, 1)}`,
-                        e.sessoes > 1 ? `${sinal}${formatarNumeroBR(e.deltaE1Pct, 1)}%` : '--',
-                        e.bateuMeta ? 'OK (>=20)' : 'Em curso'
+                        e.sessoes > 1 ? `${sinal}${formatarNumeroBR(e.deltaE1Pct, 1)}%` : '--'
                     ];
                 });
                 desenharTabela(colsExCiclo, rowsExCiclo, 7.1);
