@@ -15970,7 +15970,7 @@
                 const simetria = calcularSimetriaPdf(regsCiclo, pesoAtual);
 
                 // 3. Volume Fracionado + Base 100 por Grupo
-                const { linhas: linhasFrac } = calcularMapaSeriesFracionadasPdf(regsCiclo, cStart, cEnd);
+                const { linhas: linhasFrac } = calcularMapaSeriesFracionadasPdf(regsCiclo, cStart, cEnd, semanasReais);
                 const base100Grupos = calcularEvolucaoBase100CicloPdf(regsCiclo);
 
                 // 4. Evolução por Exercício + Auditoria Meta 1 (20 kg na 1ª série em 8-12 reps)
@@ -17810,7 +17810,7 @@
         }
 
         // 4) Calcula Séries Válidas Fracionadas (Meta 8-14/sem) + Máximo de séries em 1 sessão (Anti-Volume Lixo)
-        function calcularMapaSeriesFracionadasPdf(registrosRotinaPeriodo, pStart, pEnd) {
+        function calcularMapaSeriesFracionadasPdf(registrosRotinaPeriodo, pStart, pEnd, semanasOverride = null) {
             const hojeMs = parseIsoParaUtcMs(obterHojeIsoLocal());
             const datas = registrosRotinaPeriodo
                 .map(r => r.dataExecucao)
@@ -17831,7 +17831,9 @@
             const dias = (inicioMs !== null && fimMs !== null)
                 ? Math.max(1, Math.floor((fimMs - inicioMs) / 86400000) + 1)
                 : 7;
-            const semanas = Math.max(1, dias / 7);
+            const semanas = (Number.isFinite(semanasOverride) && semanasOverride > 0)
+                ? Math.max(1, semanasOverride)
+                : Math.max(1, dias / 7);
 
             const mapa = new Map();
             const porSessaoMacro = new Map(); // chave: data||rot||treino||macro -> series fracionadas na sessão
