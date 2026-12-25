@@ -17893,12 +17893,22 @@
             else if (startMs !== null) fimMs = hojeMs;
             else if (maxRegMs !== null) fimMs = Math.min(maxRegMs, hojeMs);
 
-            const dias = (inicioMs !== null && fimMs !== null)
-                ? Math.max(1, Math.floor((fimMs - inicioMs) / 86400000) + 1)
-                : 7;
-            const semanas = (Number.isFinite(semanasOverride) && semanasOverride > 0)
-                ? Math.max(1, semanasOverride)
-                : Math.max(1, dias / 7);
+            let dias = 7;
+            let diasPreservacao = 0;
+            let semanas = 1;
+
+            if (inicioMs !== null && fimMs !== null) {
+                const inicioIso = new Date(inicioMs).toISOString().slice(0, 10);
+                const fimIso = new Date(fimMs).toISOString().slice(0, 10);
+                const resumoPreserv = obterResumoPreservacaoPeriodo(inicioIso, fimIso);
+                dias = resumoPreserv.diasCorridos;
+                diasPreservacao = resumoPreserv.diasPreservacao;
+                semanas = (Number.isFinite(semanasOverride) && semanasOverride > 0)
+                    ? Math.max(1, semanasOverride)
+                    : resumoPreserv.semanasAtivas;
+            } else if (Number.isFinite(semanasOverride) && semanasOverride > 0) {
+                semanas = Math.max(1, semanasOverride);
+            }
 
             const mapa = new Map();
             const porSessaoMacro = new Map(); // chave: data||rot||treino||macro -> series fracionadas na sessão
@@ -17960,7 +17970,7 @@
             });
 
             linhas.sort((a, b) => b.total - a.total);
-            return { linhas, semanas, dias };
+            return { linhas, semanas, dias, diasPreservacao };
         }
 
         // 5) Calcula Simetria Superiores vs. Inferiores (Carga Efetiva com fator k, Core excluído)
