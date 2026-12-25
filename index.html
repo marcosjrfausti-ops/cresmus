@@ -15779,7 +15779,7 @@
             });
 
             if (regsRotina.length === 0) {
-                return { cStart: '', cEnd: '', registros: [], diasTreinados: 0, semanasReais: numSemanas };
+                return { cStart: '', cEnd: '', registros: [], diasTreinados: 0, semanasReais: numSemanas, diasDecorridos: 0, diasPreservacao: 0, diasFeriado: 0 };
             }
 
             const datasOrdenadas = Array.from(new Set(regsRotina.map(r => r.dataExecucao))).sort((a, b) => a.localeCompare(b));
@@ -15792,17 +15792,18 @@
             const registrosNoCiclo = regsRotina.filter(r => r.dataExecucao >= cStart && r.dataExecucao <= cEnd);
             const datasCiclo = Array.from(new Set(registrosNoCiclo.map(r => r.dataExecucao))).sort((a, b) => a.localeCompare(b));
 
-            const primeiroDiaRealMs = datasCiclo.length > 0 ? parseIsoParaUtcMs(datasCiclo[0]) : startMs;
-            const diasDecorridos = Math.max(1, Math.floor((endMs - primeiroDiaRealMs) / 86400000) + 1);
-            const semanasReais = Math.max(1, diasDecorridos / 7);
+            const primeiroDiaRealIso = datasCiclo.length > 0 ? datasCiclo[0] : cStart;
+            const resumoPreserv = obterResumoPreservacaoPeriodo(primeiroDiaRealIso, cEnd);
 
             return {
                 cStart,
                 cEnd,
                 registros: registrosNoCiclo,
                 diasTreinados: datasCiclo.length,
-                semanasReais,
-                diasDecorridos
+                semanasReais: resumoPreserv.semanasAtivas,
+                diasDecorridos: resumoPreserv.diasCorridos,
+                diasPreservacao: resumoPreserv.diasPreservacao,
+                diasFeriado: resumoPreserv.diasFeriado
             };
         }
 
@@ -16002,7 +16003,7 @@
             btnConfirmGenerateCiclo.textContent = 'GERANDO AUDITORIA...';
 
             try {
-                const { cStart, cEnd, registros: regsCiclo, diasTreinados, semanasReais, diasDecorridos } = info;
+               const { cStart, cEnd, registros: regsCiclo, diasTreinados, semanasReais, diasDecorridos, diasPreservacao } = info;
 
                 // 1. Consistência e Sessões executadas
                 const contagemSessoes = new Map();
@@ -16230,8 +16231,12 @@
                 pdf.setTextColor(229, 231, 235);
                 pdf.setFont('helvetica', 'normal');
                 pdf.setFontSize(8);
+                const textoJanelaDias = diasPreservacao > 0
+                    ? `${diasDecorridos}d - ${diasPreservacao}d preserv. / ${formatarNumeroBR(semanasReais, 1)} sem ativas`
+                    : `${diasDecorridos}d / ${formatarNumeroBR(semanasReais, 1)} sem reais`;
+
                 pdf.text(
-                    limparTextoPDF(`Rotina: ${pRotina}  |  Janela: ${formatarDataCompleta(cStart)} a ${formatarDataCompleta(cEnd)} (${diasDecorridos}d / ${formatarNumeroBR(semanasReais, 1)} sem reais)`),
+                    limparTextoPDF(`Rotina: ${pRotina}  |  Janela: ${formatarDataCompleta(cStart)} a ${formatarDataCompleta(cEnd)} (${textoJanelaDias})`),
                     marginX + 3.5,
                     y + 12.5
                 );
@@ -16248,7 +16253,6 @@
                     y + 22
                 );
                 y += 29;
-
                 // =========================================================
                 // 1. RECUPERACAO SISTEMICA, SONO E PRONTIDAO DO CICLO
                 // =========================================================
