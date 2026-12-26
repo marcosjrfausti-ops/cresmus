@@ -11274,36 +11274,6 @@
 
             return intervalos.join(', ');
         }
-            const hojeIso = obterHojeIsoLocal();
-            const fimEfetivo = dataFimIso > hojeIso ? hojeIso : dataFimIso;
-
-            const dtIni = new Date(`${dataInicioIso}T00:00:00`);
-            const dtFim = new Date(`${fimEfetivo}T00:00:00`);
-            const diasCorridos = Math.max(1, Math.floor((dtFim - dtIni) / 86400000) + 1);
-
-            const datasPreservacao = new Set();
-            const datasFeriado = new Set();
-
-            (rawCheckinsDiarios || []).forEach(item => {
-                const d = item?.data || '';
-                if (!d || d < dataInicioIso || d > fimEfetivo) return;
-                if (item.preservacao === true) datasPreservacao.add(d);
-                if (item.feriado === true) datasFeriado.add(d);
-            });
-
-            const diasPreservacao = datasPreservacao.size;
-            const diasFeriado = datasFeriado.size;
-            const diasAtivos = Math.max(1, diasCorridos - diasPreservacao);
-
-            return {
-                diasCorridos,
-                diasPreservacao,
-                diasFeriado,
-                diasAtivos,
-                semanasCorridas: Math.max(1, diasCorridos / 7),
-                semanasAtivas: Math.max(1, diasAtivos / 7)
-            };
-        }
 
         let mapaSonoPorDataG7 = new Map();
 
