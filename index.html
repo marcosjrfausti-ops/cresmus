@@ -11199,6 +11199,7 @@
                 return {
                     diasCorridos: 0,
                     diasPreservacao: 0,
+                    datasPreservacao: [],
                     diasFeriado: 0,
                     diasAtivos: 0,
                     semanasCorridas: 1,
@@ -11206,6 +11207,73 @@
                 };
             }
 
+            const hojeIso = obterHojeIsoLocal();
+            const fimEfetivo = dataFimIso > hojeIso ? hojeIso : dataFimIso;
+
+            const dtIni = new Date(`${dataInicioIso}T00:00:00`);
+            const dtFim = new Date(`${fimEfetivo}T00:00:00`);
+            const diasCorridos = Math.max(1, Math.floor((dtFim - dtIni) / 86400000) + 1);
+
+            const datasPreservacao = new Set();
+            const datasFeriado = new Set();
+
+            (rawCheckinsDiarios || []).forEach(item => {
+                const d = item?.data || '';
+                if (!d || d < dataInicioIso || d > fimEfetivo) return;
+                if (item.preservacao === true) datasPreservacao.add(d);
+                if (item.feriado === true) datasFeriado.add(d);
+            });
+
+            const diasPreservacao = datasPreservacao.size;
+            const diasFeriado = datasFeriado.size;
+            const diasAtivos = Math.max(1, diasCorridos - diasPreservacao);
+
+            return {
+                diasCorridos,
+                diasPreservacao,
+                datasPreservacao: Array.from(datasPreservacao).sort((a, b) => a.localeCompare(b)),
+                diasFeriado,
+                diasAtivos,
+                semanasCorridas: Math.max(1, diasCorridos / 7),
+                semanasAtivas: Math.max(1, diasAtivos / 7)
+            };
+        }
+
+        function formatarIntervalosDatasPreservacao(datasIso = []) {
+            if (!Array.isArray(datasIso) || datasIso.length === 0) return '';
+            const ordenadas = Array.from(new Set(datasIso)).sort((a, b) => a.localeCompare(b));
+            const intervalos = [];
+            let inicio = ordenadas[0];
+            let fim = ordenadas[0];
+
+            const isDiaSeguinte = (isoA, isoB) => {
+                const msA = parseIsoParaUtcMs(isoA);
+                const msB = parseIsoParaUtcMs(isoB);
+                return msA !== null && msB !== null && (msB - msA) === 86400000;
+            };
+
+            for (let i = 1; i < ordenadas.length; i++) {
+                if (isDiaSeguinte(fim, ordenadas[i])) {
+                    fim = ordenadas[i];
+                } else {
+                    intervalos.push(
+                        inicio === fim
+                            ? formatarDataCurta(inicio)
+                            : `${formatarDataCurta(inicio)}-${formatarDataCurta(fim)}`
+                    );
+                    inicio = ordenadas[i];
+                    fim = ordenadas[i];
+                }
+            }
+
+            intervalos.push(
+                inicio === fim
+                    ? formatarDataCurta(inicio)
+                    : `${formatarDataCurta(inicio)}-${formatarDataCurta(fim)}`
+            );
+
+            return intervalos.join(', ');
+        }
             const hojeIso = obterHojeIsoLocal();
             const fimEfetivo = dataFimIso > hojeIso ? hojeIso : dataFimIso;
 
@@ -17895,6 +17963,7 @@
 
             let dias = 7;
             let diasPreservacao = 0;
+            let datasPreservacao = [];
             let semanas = 1;
 
             if (inicioMs !== null && fimMs !== null) {
@@ -17903,6 +17972,7 @@
                 const resumoPreserv = obterResumoPreservacaoPeriodo(inicioIso, fimIso);
                 dias = resumoPreserv.diasCorridos;
                 diasPreservacao = resumoPreserv.diasPreservacao;
+                datasPreservacao = resumoPreserv.datasPreservacao || [];
                 semanas = (Number.isFinite(semanasOverride) && semanasOverride > 0)
                     ? Math.max(1, semanasOverride)
                     : resumoPreserv.semanasAtivas;
@@ -17970,7 +18040,7 @@
             });
 
             linhas.sort((a, b) => b.total - a.total);
-            return { linhas, semanas, dias, diasPreservacao };
+            return { linhas, semanas, dias, diasPreservacao, datasPreservacao };
         }
 
         // 5) Calcula Simetria Superiores vs. Inferiores (Carga Efetiva com fator k, Core excluído)
@@ -18142,7 +18212,9 @@
             }
         }
         
-        /* --- Orquestrador Principal: Montagem do PDF Leve (Somente Texto e Tabelas) --- */
+        /* =========================================================================
+           EXPORTAÇÃO PDF 1: DOSSIÊ NUMÉRICO DE TREINO (TEXTO E TABELAS)
+           ========================================================================= */
         async function gerarRelatorioTaticoPDF() {
             if (!window.jspdf || !window.jspdf.jsPDF) {
                 showToast('Biblioteca jsPDF não carregada. Verifique sua conexão.');
@@ -18180,7 +18252,13 @@
                 });
                 const eventosProntidaoTodos = calcularHistoricoDeltasPorExercicio(historicoRotinaCompleto);
 
-                const { linhas: linhasFrac, semanas: semanasFrac, dias: diasFrac } = calcularMapaSeriesFracionadasPdf(
+                const {
+                    linhas: linhasFrac,
+                    semanas: semanasFrac,
+                    dias: diasFrac,
+                    diasPreservacao: diasPreservFrac,
+                    datasPreservacao: datasPreservFrac
+                } = calcularMapaSeriesFracionadasPdf(
                     registrosRotinaPeriodo,
                     pStart,
                     pEnd
@@ -18344,11 +18422,18 @@
                 pdf.setTextColor(229, 231, 235);
                 pdf.setFont('helvetica', 'normal');
                 pdf.setFontSize(8);
-                pdf.text(
-                    limparTextoPDF(`Periodo: ${periodoTexto} (${diasFrac}d / ${formatarNumeroBR(semanasFrac, 1)} sem) | Rotina: ${pRotina}`),
-                    marginX + 3.5,
-                    y + 12.5
-                );
+
+                const textoDatasPreserv = formatarIntervalosDatasPreservacao(datasPreservFrac);
+                const textoPeriodoDias = diasPreservFrac > 0
+                    ? `${diasFrac}d - ${diasPreservFrac}d preserv.${textoDatasPreserv ? ` [${textoDatasPreserv}]` : ''} / ${formatarNumeroBR(semanasFrac, 1)} sem ativas`
+                    : `${diasFrac}d / ${formatarNumeroBR(semanasFrac, 1)} sem`;
+
+                const linhaPeriodo = pdf.splitTextToSize(
+                    limparTextoPDF(`Periodo: ${periodoTexto} (${textoPeriodoDias}) | Rotina: ${pRotina}`),
+                    contentW - 7
+                )[0];
+                pdf.text(linhaPeriodo, marginX + 3.5, y + 12.5);
+
                 const sessoesLinha = pdf.splitTextToSize(limparTextoPDF(`Sessoes: ${sessoesTexto}`), contentW - 7)[0];
                 pdf.text(sessoesLinha, marginX + 3.5, y + 17.2);
 
