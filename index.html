@@ -15817,7 +15817,7 @@
             });
 
             if (regsRotina.length === 0) {
-                return { cStart: '', cEnd: '', registros: [], diasTreinados: 0, semanasReais: numSemanas, diasDecorridos: 0, diasPreservacao: 0, diasFeriado: 0 };
+                return { cStart: '', cEnd: '', registros: [], diasTreinados: 0, semanasReais: numSemanas, diasDecorridos: 0, diasPreservacao: 0, datasPreservacao: [], diasFeriado: 0 };
             }
 
             const datasOrdenadas = Array.from(new Set(regsRotina.map(r => r.dataExecucao))).sort((a, b) => a.localeCompare(b));
@@ -15841,6 +15841,7 @@
                 semanasReais: resumoPreserv.semanasAtivas,
                 diasDecorridos: resumoPreserv.diasCorridos,
                 diasPreservacao: resumoPreserv.diasPreservacao,
+                datasPreservacao: resumoPreserv.datasPreservacao || [],
                 diasFeriado: resumoPreserv.diasFeriado
             };
         }
@@ -16041,8 +16042,7 @@
             btnConfirmGenerateCiclo.textContent = 'GERANDO AUDITORIA...';
 
             try {
-               const { cStart, cEnd, registros: regsCiclo, diasTreinados, semanasReais, diasDecorridos, diasPreservacao } = info;
-
+               const { cStart, cEnd, registros: regsCiclo, diasTreinados, semanasReais, diasDecorridos, diasPreservacao, datasPreservacao } = info;
                 // 1. Consistência e Sessões executadas
                 const contagemSessoes = new Map();
                 const datasPorSessao = new Map();
@@ -16198,8 +16198,9 @@
                     const rowPadY = 1.6;
                     const lineH = fontSize * 0.42;
 
-                    function desenharCabecalho() {
-                        garantirEspaco(7);
+                   function desenharCabecalho() {
+                        garantirEspaco(10);
+                        y += 1.5;
                         pdf.setFillColor(31, 41, 55);
                         pdf.rect(marginX, y - 3.6, contentW, 5.4, 'F');
                         pdf.setFont('helvetica', 'bold');
@@ -16212,7 +16213,7 @@
                             pdf.text(txt, tx, y, { align: col.align || 'left' });
                             x += col.w;
                         });
-                        y += 3.2;
+                        y += 4.6;
                     }
 
                     desenharCabecalho();
@@ -16269,15 +16270,18 @@
                 pdf.setTextColor(229, 231, 235);
                 pdf.setFont('helvetica', 'normal');
                 pdf.setFontSize(8);
+
+                const textoDatasPreserv = formatarIntervalosDatasPreservacao(datasPreservacao);
                 const textoJanelaDias = diasPreservacao > 0
-                    ? `${diasDecorridos}d - ${diasPreservacao}d preserv. / ${formatarNumeroBR(semanasReais, 1)} sem ativas`
+                    ? `${diasDecorridos}d - ${diasPreservacao}d preserv.${textoDatasPreserv ? ` [${textoDatasPreserv}]` : ''} / ${formatarNumeroBR(semanasReais, 1)} sem ativas`
                     : `${diasDecorridos}d / ${formatarNumeroBR(semanasReais, 1)} sem reais`;
 
-                pdf.text(
+                const linhaJanela = pdf.splitTextToSize(
                     limparTextoPDF(`Rotina: ${pRotina}  |  Janela: ${formatarDataCompleta(cStart)} a ${formatarDataCompleta(cEnd)} (${textoJanelaDias})`),
-                    marginX + 3.5,
-                    y + 12.5
-                );
+                    contentW - 7
+                )[0];
+                pdf.text(linhaJanela, marginX + 3.5, y + 12.5);
+
                 pdf.text(
                     limparTextoPDF(`Frequencia: ${diasTreinados} dias treinados (${formatarNumeroBR(diasTreinados / semanasReais, 1)}x/sem)  |  Series Validas: ${totalSeriesValidas}  |  Peso ref.: ${formatarNumeroBR(pesoAtual, 1)} kg`),
                     marginX + 3.5,
