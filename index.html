@@ -16170,7 +16170,7 @@
                 }
 
                 function escreverTituloSecao(titulo) {
-                    garantirEspaco(9);
+                    garantirEspaco(18);
                     y += 2;
                     pdf.setFillColor(243, 244, 246);
                     pdf.rect(marginX, y - 4, contentW, 6.2, 'F');
@@ -16801,7 +16801,7 @@
                 }
 
                 function escreverTituloSecao(titulo) {
-                    garantirEspaco(9);
+                    garantirEspaco(18);
                     y += 2;
                     pdf.setFillColor(243, 244, 246);
                     pdf.rect(marginX, y - 4, contentW, 6.2, 'F');
@@ -17463,7 +17463,7 @@
                 }
 
                 function escreverTituloSecao(titulo) {
-                    garantirEspaco(9);
+                    garantirEspaco(18);
                     y += 2;
                     pdf.setFillColor(243, 244, 246);
                     pdf.rect(marginX, y - 4, contentW, 6.2, 'F');
@@ -18292,7 +18292,7 @@
                 }
 
                 function escreverTituloSecao(titulo) {
-                    garantirEspaco(9);
+                    garantirEspaco(18);
                     y += 2;
                     pdf.setFillColor(243, 244, 246);
                     pdf.rect(marginX, y - 4, contentW, 6.2, 'F');
@@ -18321,8 +18321,9 @@
                     const rowPadY = 1.6;
                     const lineH = fontSize * 0.42;
 
-                    function desenharCabecalho() {
-                        garantirEspaco(7);
+                   function desenharCabecalho() {
+                        garantirEspaco(10);
+                        y += 1.5;
                         pdf.setFillColor(31, 41, 55);
                         pdf.rect(marginX, y - 3.6, contentW, 5.4, 'F');
                         pdf.setFont('helvetica', 'bold');
@@ -18335,7 +18336,7 @@
                             pdf.text(txt, tx, y, { align: col.align || 'left' });
                             x += col.w;
                         });
-                        y += 3.2;
+                        y += 4.6;
                     }
 
                     desenharCabecalho();
